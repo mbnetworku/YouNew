@@ -365,6 +365,35 @@ record_button() { # $1 screen, $2 button, $3 result
 
 # Taps the thing whose text or description is $3 (looked up in ui-fp.xml) and records whether the screen changed.
 # Leaves the new screen in ui-fp.xml.
+# Gallery for the README: when the file .github/scripts/dump-shots exists, named screenshots are taken at the
+# interesting moments and printed at the end of the run as small JPEG pictures in base64 (SHOT_BEGIN ... SHOT_END),
+# because the build artifacts cannot be downloaded from the sandbox that prepares the README. Nothing happens
+# without that file.
+shot_if_wanted() { # $1 name
+  [ -f .github/scripts/dump-shots ] || return 0
+  local slug
+  slug=$(printf '%s' "$1" | tr -c 'A-Za-z0-9' '_')
+  adb shell screencap -p /data/local/tmp/gallery.png > /dev/null 2>&1 && adb pull /data/local/tmp/gallery.png "shot-$slug.png" > /dev/null 2>&1 || true
+}
+
+emit_shots() {
+  [ -f .github/scripts/dump-shots ] || return 0
+  python3 -m pip install -q pillow > /dev/null 2>&1 || true
+  python3 - <<'PY'
+import glob, base64, io
+from PIL import Image
+for f in sorted(glob.glob('shot-*.png')):
+    im = Image.open(f).convert('RGB')
+    if im.width > 1400:
+        im = im.resize((1400, int(im.height * 1400 / im.width)))
+    b = io.BytesIO()
+    im.save(b, 'JPEG', quality=80)
+    print('SHOT_BEGIN %s %dx%d' % (f, im.width, im.height))
+    print(base64.b64encode(b.getvalue()).decode())
+    print('SHOT_END')
+PY
+}
+
 press_and_record() { # $1 screen, $2 button name, $3 text or description to tap
   local coords before after win_before win_after
   coords=$(python3 - ui-fp.xml "$3" <<'PY'
@@ -389,6 +418,7 @@ PY
   adb shell input tap $coords
   sleep 3
   case "$2" in "Open channel") sleep 5 ;; esac # the channel is looked up first
+  case "$2" in "Advanced playback settings"|"Video speed"|"Add to playlist") shot_if_wanted "btn-$1-$2" ;; esac
   check_crash "button $1 / $2"
   after=$(fingerprint)
   win_after=$(front_window)
@@ -424,6 +454,7 @@ audit_sidebar_buttons() {
       continue
     fi
     sleep 6
+    shot_if_wanted "sidebar-$name"
     check_crash "sidebar $name"
     after=$(fingerprint)
     if [ "$before" != "$after" ]; then
@@ -654,6 +685,7 @@ if adb root > /dev/null 2>&1; then
     adb shell dumpsys window windows | grep -E "mCurrentFocus" || true
     check_crash "settings page $page"
     adb shell screencap -p /data/local/tmp/settings-$page.png && adb pull /data/local/tmp/settings-$page.png settings-$page.png || true
+    shot_if_wanted "settings-page-$page"
     adb shell input keyevent KEYCODE_BACK || true
     sleep 2
   done
@@ -664,6 +696,7 @@ if adb root > /dev/null 2>&1; then
   adb shell input keyevent KEYCODE_DPAD_CENTER || true
   sleep 2
   adb shell screencap -p /data/local/tmp/settings-choice-open.png && adb pull /data/local/tmp/settings-choice-open.png settings-choice-open.png || true
+  shot_if_wanted "settings-choice-open"
   adb shell input keyevent KEYCODE_DPAD_DOWN || true
   adb shell input keyevent KEYCODE_DPAD_CENTER || true
   sleep 3
@@ -686,6 +719,7 @@ if adb root > /dev/null 2>&1; then
   sleep 6
   adb shell dumpsys window windows | grep -E "mCurrentFocus" || true
   adb shell screencap -p /data/local/tmp/settings-home.png && adb pull /data/local/tmp/settings-home.png settings-home.png || true
+  shot_if_wanted "settings-in-home"
   # Pixel check: the area next to the sidebar must not be empty (looks at the picture, not at the view tree)
   python3 -m pip install -q pillow > /dev/null 2>&1 || true
   measure_lit() {
@@ -892,6 +926,7 @@ PY
     fi
     check_crash "search typing"
     adb shell screencap -p /data/local/tmp/search-typed.png && adb pull /data/local/tmp/search-typed.png search-typed.png || true
+  shot_if_wanted "search-typed"
 
     adb shell settings put system accelerometer_rotation 0 || true
     adb shell settings put system user_rotation 1 || true
@@ -936,6 +971,7 @@ PY
     echo "CHECK endless Home: WARNING (only $TITLES different titles after 16 scrolls; YouTube may not have answered, or the list ended)"
   fi
   adb shell screencap -p /data/local/tmp/home-scrolled.png && adb pull /data/local/tmp/home-scrolled.png home-scrolled.png || true
+  shot_if_wanted "home-scrolled"
   check_crash "home scrolled"
 
   audit_sidebar_buttons
@@ -946,7 +982,9 @@ PY
   # recommended videos show. The network of the CI machine decides whether YouTube answers, so only a crash fails;
   # the other checks are reported as OK or WARNING.
   adb shell am start -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=jNQXAC9IVRw" "$PKG" || true
-  sleep 30
+  sleep 2
+  shot_if_wanted "player-loading"
+  sleep 28
   check_crash "player opened"
   if adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -q "PlaybackActivity"; then
     echo "CHECK player screen: OK (in front)"
@@ -959,6 +997,7 @@ PY
   adb shell input keyevent KEYCODE_DPAD_CENTER || true
   sleep 2
   adb shell screencap -p /data/local/tmp/player-controls.png && adb pull /data/local/tmp/player-controls.png player-controls.png || true
+  shot_if_wanted "player-controls"
   if ui_dump player-controls; then
     BUTTONS=$(grep -o 'content-desc="[^"]\+"' ui-player-controls.xml | sed 's/content-desc="//;s/"$//' | sort -u | tr '\n' '|')
     echo "CHECK player buttons on the screen: ${BUTTONS:-none found}"
@@ -983,6 +1022,7 @@ PY
   sleep 4
   check_crash "player suggestions"
   adb shell screencap -p /data/local/tmp/player-suggestions.png && adb pull /data/local/tmp/player-suggestions.png player-suggestions.png || true
+  shot_if_wanted "player-suggestions"
   if ui_dump player-suggestions; then
     CARDS=$(grep -o ' text="[^"]\{12,\}"' ui-player-suggestions.xml | wc -l)
     if [ "$CARDS" -gt 2 ]; then
@@ -1010,6 +1050,7 @@ PY
   cat "$BUTTON_REPORT"
   echo "===== works: $(grep -c ': WORKS' "$BUTTON_REPORT"), no visible reaction: $(grep -c 'NO VISIBLE REACTION' "$BUTTON_REPORT"), not on the screen: $(grep -c 'NOT ON THE SCREEN' "$BUTTON_REPORT")"
   adb logcat -d > logcat.txt
+  emit_shots
 else
   echo "adb root not available: sign-in screen not checked"
 fi
