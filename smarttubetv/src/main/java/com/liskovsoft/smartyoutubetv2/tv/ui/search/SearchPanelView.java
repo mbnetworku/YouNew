@@ -139,7 +139,7 @@ public class SearchPanelView extends FrameLayout {
 
             int[] place = new int[2];
             mKeyboard.getLocationOnScreen(place);
-            int over = place[0] + mKeyboard.getWidth() - (getResources().getDisplayMetrics().widthPixels - dp(8));
+            int over = place[0] + mKeyboard.getWidth() - (com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this) - dp(8));
 
             if (over > 0) {
                 mRoot.setPadding(mRoot.getPaddingLeft(), mRoot.getPaddingTop(), basePadding + over, mRoot.getPaddingBottom());
@@ -151,7 +151,7 @@ public class SearchPanelView extends FrameLayout {
     private int visibleWidth() {
         int[] place = new int[2];
         getLocationOnScreen(place);
-        int screen = getResources().getDisplayMetrics().widthPixels;
+        int screen = com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this);
         int visible = Math.min(getWidth(), screen - Math.max(0, place[0]));
         return visible > 0 ? visible : getWidth();
     }

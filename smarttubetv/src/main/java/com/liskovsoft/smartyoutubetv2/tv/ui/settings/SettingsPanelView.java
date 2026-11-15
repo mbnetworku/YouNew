@@ -124,12 +124,13 @@ public class SettingsPanelView extends FrameLayout {
      */
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        DisplayMetrics metrics = getResources().getDisplayMetrics();
         int[] at = new int[2];
         getLocationOnScreen(at);
 
-        widthMeasureSpec = fitSpec(widthMeasureSpec, metrics.widthPixels - Math.max(0, at[0]));
-        heightMeasureSpec = fitSpec(heightMeasureSpec, metrics.heightPixels - Math.max(0, at[1]));
+        // YouNew: the size of the window, not Resources' display metrics (they can be the upright size of a phone
+        // that is turned sideways: Settings then used only the left half of the screen)
+        widthMeasureSpec = fitSpec(widthMeasureSpec, com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this) - Math.max(0, at[0]));
+        heightMeasureSpec = fitSpec(heightMeasureSpec, com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.height(this) - Math.max(0, at[1]));
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
 
@@ -222,6 +223,7 @@ public class SettingsPanelView extends FrameLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        post(this::requestLayout); // measure again once the window's size is known
         getViewTreeObserver().addOnPreDrawListener(mWatchPlace);
     }
 
