@@ -114,10 +114,13 @@ public class SettingsPanelView extends FrameLayout {
             showOptions(true, false);
         }
 
+        mFocusPage = start;
         if (takeFocus && start < mPageViews.size()) {
             mPageViews.get(start).requestFocus();
         }
     }
+
+    private int mFocusPage = -1;
 
     /**
      * The Home screen moves this panel to the right when the sidebar is expanded, but gives it the same width as
@@ -228,6 +231,16 @@ public class SettingsPanelView extends FrameLayout {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         post(this::requestLayout); // measure again once the window's size is known
+
+        // The focus request in the constructor came too early (the view was not on the screen): the back arrow, the
+        // first thing that can take the focus, got it. The chosen page gets it now.
+        if (mTakeFocus) {
+            post(() -> {
+                if (mFocusPage >= 0 && mFocusPage < mPageViews.size() && !mPageViews.get(mFocusPage).hasFocus()) {
+                    mPageViews.get(mFocusPage).requestFocus();
+                }
+            });
+        }
         getViewTreeObserver().addOnPreDrawListener(mWatchPlace);
     }
 
