@@ -569,7 +569,7 @@ audit_settings_pages() {
     esc=$(printf '%s' "$page" | sed 's/&/\&amp;/g')
     if ! grep -qF "text=\"$esc\"" ui-fp.xml; then
       # the row of tabs is wider than the screen: scroll it sideways once (on the line of the tabs)
-      local row
+      local row col
       row=$(python3 - <<'PY'
 import re
 s = open('ui-fp.xml', errors='ignore').read()
@@ -583,6 +583,20 @@ for n in re.findall(r'<node[^>]*>', s):
 PY
 )
       adb shell input swipe 700 "${row:-150}" 100 "${row:-150}" 300 || true
+      # YouTube TV look: the pages are a list down the left: scroll that list up (on the x of a page name)
+      col=$(python3 - <<'PY'
+import re
+s = open('ui-fp.xml', errors='ignore').read()
+for n in re.findall(r'<node[^>]*>', s):
+    t = re.search(r' text="([^"]*)"', n)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+    if t and b and t.group(1) in ('Accounts', 'General', 'Player', 'Language &amp; Location', 'Subtitles', 'Appearance', 'About'):
+        x1, y1, x2, y2 = map(int, b.groups())
+        print((x1 + x2) // 2)
+        break
+PY
+)
+      adb shell input swipe "${col:-120}" 280 "${col:-120}" 90 300 || true
       sleep 1
       fingerprint > /dev/null
     fi
