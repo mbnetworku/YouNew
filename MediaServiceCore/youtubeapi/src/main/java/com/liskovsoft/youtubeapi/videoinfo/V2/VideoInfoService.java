@@ -363,17 +363,43 @@ public class VideoInfoService extends VideoInfoServiceBase {
     }
 
     private void persistRecentTypeIfNeeded(VideoInfo videoInfo) {
-        if (videoInfo == null || videoInfo.isUnplayable() || videoInfo.getClient() == mActualClient) {
+        if (videoInfo == null || videoInfo.isUnplayable()) {
             return;
         }
 
-        mActualClient = videoInfo.getClient();
-        persistClient();
-
-        // YouNew: a client other than the first one was needed: remember it, so the next video starts with it
-        if (mActualClient != CLIENT_LIST[0] && (mNextClient != null || recallWorkingClient() != null)) {
-            rememberWorkingClient(mActualClient);
+        // YouNew: a client other than the first one was needed (the player switched after an error, or one is
+        // remembered already): remember it, so the next video and the next app start begin with it. The memory is
+        // now also kept fresh while that client keeps working. Before, it was written only when the client changed,
+        // so it ran out a day after the switch even though the client still worked, and after the next app start
+        // the slow 403 round (first client, error, cache reset, switch) came back.
+        // A single video that the first client cannot play (no switch) is still not remembered: the first client
+        // is the only one with the signed-in features.
+        AppClient client = videoInfo.getClient();
+        if (client != null && client != CLIENT_LIST[0] && (mNextClient != null || recallWorkingClient() != null)) {
+            refreshWorkingClient(client);
         }
+
+        if (client == mActualClient) {
+            return;
+        }
+
+        mActualClient = client;
+        persistClient();
+    }
+
+    private static long sLastRememberMs;
+
+    /** Writes the memory at most once an hour while the same client keeps working. */
+    private static void refreshWorkingClient(AppClient client) {
+        long now = System.currentTimeMillis();
+        AppClient recalled = recallWorkingClient();
+
+        if (recalled == client && now - sLastRememberMs < 60L * 60 * 1000) {
+            return;
+        }
+
+        sLastRememberMs = now;
+        rememberWorkingClient(client);
     }
 
     private static boolean shouldObtainExtendedFormats(VideoInfo result) {

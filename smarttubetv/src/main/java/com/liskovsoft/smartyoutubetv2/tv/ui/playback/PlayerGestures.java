@@ -127,11 +127,20 @@ public class PlayerGestures {
         mMode = MODE_NONE;
         mOverlayWasShown = mHost.isGestureOverlayShown();
 
+        // YouNew: the size of the window, not Resources.getDisplayMetrics(): on a phone turned sideways by the
+        // landscape lock the metrics can still report the upright size (height and width swapped). Then the
+        // bottom area kept for the player controls started below the screen and gestures started there too.
         Activity activity = mHost.getGestureActivity();
         if (activity != null) {
-            android.util.DisplayMetrics m = activity.getResources().getDisplayMetrics();
-            mScreenWidth = m.widthPixels;
-            mScreenHeight = m.heightPixels;
+            android.view.View decor = activity.getWindow() != null ? activity.getWindow().getDecorView() : null;
+            if (decor != null && decor.getWidth() > 0 && decor.getHeight() > 0) {
+                mScreenWidth = decor.getWidth();
+                mScreenHeight = decor.getHeight();
+            } else {
+                android.util.DisplayMetrics m = activity.getResources().getDisplayMetrics();
+                mScreenWidth = m.widthPixels;
+                mScreenHeight = m.heightPixels;
+            }
         }
 
         // Buttons, the top bar area and the bottom control area belong to the normal controls

@@ -67,6 +67,21 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         }
     }
 
+    @Override
+    public void onViewCreated(android.view.View view, Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        // YouNew: load the next videos also when the list is scrolled by touch or mouse (no focus change)
+        ListEndWatcher.attach(getBrowseGrid(),
+                isShorts() ? ViewUtil.GRID_SCROLL_CONTINUE_NUM * 2 : ViewUtil.GRID_SCROLL_CONTINUE_NUM,
+                () -> mGridAdapter,
+                item -> {
+                    if (mMainPresenter != null) {
+                        mMainPresenter.onScrollEnd(item);
+                    }
+                });
+    }
+
     protected VideoGroupPresenter getMainPresenter() {
         return BrowsePresenter.instance(getContext());
     }

@@ -280,6 +280,13 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
         }
     }
 
+    @Override
+    protected void onRowScrollEnd(Video lastItem) {
+        if (mSearchPresenter != null) {
+            mSearchPresenter.onScrollEnd(lastItem);
+        }
+    }
+
     private VideoGroupObjectAdapter getItemResultsAdapter(Video item) {
         for (VideoGroupObjectAdapter adapter : mSearchGroupAdapters.values()) {
             int index = adapter.indexOf(item);

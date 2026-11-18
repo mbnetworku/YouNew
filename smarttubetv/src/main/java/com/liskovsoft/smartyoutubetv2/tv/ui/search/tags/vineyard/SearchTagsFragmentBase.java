@@ -62,7 +62,23 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         super.onCreate(savedInstanceState);
 
         mProgressBarManager = new ProgressBarManager();
-        mResultsPresenter = new CustomListRowPresenter();
+        mResultsPresenter = new CustomListRowPresenter() {
+            @Override
+            protected void initializeRowViewHolder(androidx.leanback.widget.RowPresenter.ViewHolder holder) {
+                super.initializeRowViewHolder(holder);
+                // YouNew: result rows also load more videos when moved sideways by touch or mouse
+                if (holder instanceof ListRowPresenter.ViewHolder) {
+                    ListRowPresenter.ViewHolder rowHolder = (ListRowPresenter.ViewHolder) holder;
+                    com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.ListEndWatcher.attach(rowHolder.getGridView(),
+                            com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil.ROW_SCROLL_CONTINUE_NUM, () -> {
+                                androidx.leanback.widget.Row row = rowHolder.getRow(); // the holder is reused for other rows
+                                return row instanceof androidx.leanback.widget.ListRow
+                                        && ((androidx.leanback.widget.ListRow) row).getAdapter() instanceof com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter ?
+                                        (com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter) ((androidx.leanback.widget.ListRow) row).getAdapter() : null;
+                            }, SearchTagsFragmentBase.this::onRowScrollEnd);
+                }
+            }
+        };
         mResultsPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
         mResultsAdapter = new ArrayObjectAdapter(mResultsPresenter);
         mTagsPresenter = new TagPresenter();
@@ -118,7 +134,10 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         // YouNew: compact, on the right under the search bar (like YouTube TV). On a narrow upright phone there is
         // no room beside the suggestions, so the keyboard takes the full width and the results go below it.
         android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
-        boolean narrow = metrics.widthPixels / density < 620;
+        // YouNew: the app is landscape only, but on a phone the metrics can still report the upright size here
+        // (the window is not laid out yet). The longer side is the real width of the landscape screen.
+        int screenWidth = Math.max(metrics.widthPixels, metrics.heightPixels);
+        boolean narrow = screenWidth / density < 620;
         int keyboardWidth = OnScreenKeyboard.getWidthPx(getContext());
         int keyboardHeight = OnScreenKeyboard.getHeightPx(getContext());
 
@@ -183,7 +202,7 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         // The search bar must not be wider than the screen
         View bar = root.findViewById(androidx.leanback.R.id.lb_search_bar_items);
         if (bar != null && bar.getLayoutParams() != null) {
-            int maxBar = metrics.widthPixels - (int) (150 * density);
+            int maxBar = screenWidth - (int) (150 * density);
             if (bar.getLayoutParams().width > maxBar) {
                 bar.getLayoutParams().width = maxBar;
                 bar.setLayoutParams(bar.getLayoutParams());
@@ -275,6 +294,10 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         } else {
             mProgressBarManager.hide();
         }
+    }
+
+    /** YouNew: the end of a result row came on the screen by touch or mouse: load more. */
+    protected void onRowScrollEnd(com.liskovsoft.smartyoutubetv2.common.app.models.data.Video lastItem) {
     }
 
     protected abstract void onItemViewSelected(Object item);

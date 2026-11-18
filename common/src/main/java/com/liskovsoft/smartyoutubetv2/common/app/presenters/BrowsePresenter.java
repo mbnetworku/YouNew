@@ -73,10 +73,15 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private final AppDataSourceManager mDataSourcePresenter;
     private final BrowseProcessorManager mBrowseProcessor;
     private final List<Disposable> mActions;
+    /** YouNew: lists whose next page is being loaded right now (compared by identity). */
+    private final java.util.Set<VideoGroup> mContinuing =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private final Runnable mRefreshSection = this::refresh;
     // YouNew: endless Home
     private AtomicInteger mGroupIndex = new AtomicInteger(-1);
     private boolean mLoadingMoreRows;
+    /** YouNew: the most rows the endless Home shows (about 15 loads of more rows). */
+    private static final int MAX_HOME_ROWS = 70;
     private static boolean sLocalHistoryNoticeShown;
     // YouNew: the loading arrow must never spin forever (a request that neither answers nor fails)
     private static final long PROGRESS_TIMEOUT_MS = 25_000;
@@ -545,6 +550,14 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
+        // YouNew: the endless Home added 4 rows each time the end was reached, with no limit. Every row keeps its
+        // cards and pictures in memory, so after a long scroll the Home screen got slow and jerky (worst on the
+        // 32-bit Android 5 TV box). Stop at a limit; going to another section and back starts Home fresh.
+        if (mGroupIndex.get() >= MAX_HOME_ROWS) {
+            Log.d(TAG, "onRowsEnd: Home row limit reached (%s)", MAX_HOME_ROWS);
+            return;
+        }
+
         mLoadingMoreRows = true;
         final BrowseSection section = mCurrentSection;
         final int[] added = {0};
@@ -957,6 +970,14 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
+        // YouNew: one request per list at a time. The remote (every card near the end) and the touch/mouse scroll
+        // watcher both ask for the next page; two requests for the same page added the same videos twice.
+        if (mContinuing.contains(group)) {
+            Log.d(TAG, "continueGroup: already loading: " + group.getTitle());
+            return;
+        }
+        mContinuing.add(group);
+
         Log.d(TAG, "continueGroup: start continue group: " + group.getTitle());
 
         // Small amount of items == small load time. Loading bar are useless?
@@ -979,6 +1000,12 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         Disposable continueAction = continuation
                 .subscribe(
                         continueGroup -> {
+                            mContinuing.remove(group);
+
+                            if (getView() == null) {
+                                return;
+                            }
+
                             getView().showProgressBar(false);
 
                             VideoGroup videoGroup = VideoGroup.from(group, continueGroup);
@@ -988,12 +1015,14 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                             continueGroupIfNeeded(videoGroup, showLoading);
                         },
                         error -> {
+                            mContinuing.remove(group);
                             Log.e(TAG, "continueGroup error: %s", error.getMessage());
                             if (getView() != null) {
                                 getView().showProgressBar(false);
                             }
                         },
                         () -> {
+                            mContinuing.remove(group);
                             if (getView() != null) {
                                 getView().showProgressBar(false);
                             }
@@ -1060,6 +1089,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     private void disposeActions() {
         RxHelper.disposeActions(mActions);
+        mContinuing.clear(); // a disposed request never reports back
         Utils.removeCallbacks(mRefreshSection);
         Utils.removeCallbacks(mProgressWatchdog);
         mLoadingMoreRows = false;

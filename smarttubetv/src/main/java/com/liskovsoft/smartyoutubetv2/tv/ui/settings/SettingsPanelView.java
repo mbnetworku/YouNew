@@ -299,7 +299,8 @@ public class SettingsPanelView extends FrameLayout {
         if (mVertical) {
             return buildVerticalScreen();
         }
-        boolean narrow = getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density < 600f;
+        // YouNew: the window's real width (the display metrics can report the upright size of a phone held sideways)
+        boolean narrow = com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this) / getResources().getDisplayMetrics().density < 600f;
 
         LinearLayout root = new LinearLayout(getContext());
         root.setOrientation(LinearLayout.VERTICAL);

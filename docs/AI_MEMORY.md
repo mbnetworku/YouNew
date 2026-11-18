@@ -153,3 +153,31 @@ Found by reading the custom code and building locally; fixed on branch `claude/b
   not a capture glitch. Likely cause: the enter transition (`settings_enter`, alpha 0 to 1) stuck when two Settings
   screens were started one after the other. Fix: `SettingsScreenActivity` uses no transition (also the owner's wish: no
   animations). Not verified on a real device. If black pictures remain, look at the `SHOTRETRY` lines in the log.
+
+### Code check 2026-11-18: scrolling, playback, Settings > Player (branch `claude/project-thread-ueoap2`, not released)
+Owner asked to check the whole app, focus on scrolling, playing videos and the player settings. Found by reading the
+code; built and tested only by the CI emulators (cannot show touch scrolling or real playback):
+- SCROLLING: lists loaded their next page only when the remote's focus reached one of the last cards. A finger, a
+  mouse drag or the wheel scrolls without moving the focus, so History, Subscriptions, a channel's videos, the Shorts
+  grid and every Home row stopped after the first page on the phone and with the TV box mouse (the same cause as the
+  33.08 endless-Home fix, which covered only the Home rows going down). New `ListEndWatcher` (browse/video) watches the
+  scrolling of each row (`MultipleRowsFragment`) and grid (`VideoGridFragment`, `MultiVideoGridFragment` grid 2).
+  `BrowsePresenter.continueGroup` now loads one page per list at a time (`mContinuing`); before, two requests for the
+  same page could add the same videos twice.
+- PLAYER GESTURES: `PlayerGestures` took the screen size from `getDisplayMetrics()` (upright size on a phone held
+  sideways, see 33.19): the bottom area kept for the controls was off the screen. Now the window's size.
+- PLAYBACK (403 / slow start): `VideoInfoService` remembered the working client only when the client changed, so the
+  memory ran out a day after the switch even while it kept working; after the next app start the slow 403 round
+  came back. It is refreshed now (at most once an hour) while the client keeps working.
+- SETTINGS > PLAYER: "Video speed" was a button that opened an old-style pop-up over Settings (only page that did).
+  Speed and "Remember speed" now unfold inside the page like every other option, in Home and on the Settings screen.
+- Layout: `SearchTagsFragmentBase` (narrow check, search bar width) and `SettingsPanelView.buildScreen` no longer read
+  the upright width from `getDisplayMetrics()`.
+- SPEED (owner chose "fix the slow parts one by one" over a rewrite of the whole app, 2026-11-18): endless Home now
+  stops at 70 rows (`BrowsePresenter.MAX_HOME_ROWS`); before it grew without limit and slowed the TV box after a
+  long scroll. Leaving Home and coming back starts it fresh. Next candidates: measure video start on a device.
+- Batch 2: the player's suggestion rows and the Search result rows load more by touch/mouse too (`ListEndWatcher`
+  is public now; `SearchTagsFragmentBase.onRowScrollEnd`); `SuggestionsController.continueGroup` loads one page per
+  row at a time (requests with a callback still always run).
+- Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
+  right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.
