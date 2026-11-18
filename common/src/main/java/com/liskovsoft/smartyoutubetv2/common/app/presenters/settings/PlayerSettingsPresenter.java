@@ -184,13 +184,12 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
     }
 
     private void appendVideoSpeedCategory(AppDialogPresenter settingsPresenter) {
-        settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.video_speed), optionItem -> {
-            AppDialogPresenter settingsPresenter2 = AppDialogPresenter.instance(getContext());
-            settingsPresenter2.appendCategory(AppDialogUtil.createSpeedListCategory(getContext(), null));
-            settingsPresenter2.appendCategory(AppDialogUtil.createRememberSpeedCategory(getContext()));
-            settingsPresenter2.appendCategory(AppDialogUtil.createSpeedMiscCategory(getContext()));
-            settingsPresenter2.showDialog(getContext().getString(R.string.video_speed));
-        }));
+        // YouNew: the speed choices unfold inside the page like every other option. Before, "Video speed" was a
+        // button that opened a second, old-style pop-up window over the Settings screen (only on this page), so
+        // Settings > Player looked and behaved differently from the other pages. The long/extra long speed list
+        // switches (createSpeedMiscCategory) are hidden here (fewer settings); their saved values still apply.
+        settingsPresenter.appendCategory(AppDialogUtil.createSpeedListCategory(getContext(), null));
+        settingsPresenter.appendCategory(AppDialogUtil.createRememberSpeedCategory(getContext()));
     }
 
     private void appendScreenOffTimeoutCategory(AppDialogPresenter settingsPresenter) {

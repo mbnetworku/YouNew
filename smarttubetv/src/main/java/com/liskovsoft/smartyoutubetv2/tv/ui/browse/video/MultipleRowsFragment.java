@@ -133,7 +133,27 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         }
 
         if (mRowsAdapter == null) {
-            mRowPresenter = new CustomListRowPresenter();
+            mRowPresenter = new CustomListRowPresenter() {
+                @Override
+                protected void initializeRowViewHolder(RowPresenter.ViewHolder holder) {
+                    super.initializeRowViewHolder(holder);
+                    // YouNew: a finger, a mouse drag or a fling moves a row sideways without moving the focus, so
+                    // the "focus is near the end of the row" check never ran and the row stopped after its first
+                    // cards. Also watch the row's own scrolling.
+                    if (holder instanceof ListRowPresenter.ViewHolder) {
+                        ListRowPresenter.ViewHolder rowHolder = (ListRowPresenter.ViewHolder) holder;
+                        ListEndWatcher.attach(rowHolder.getGridView(), ViewUtil.ROW_SCROLL_CONTINUE_NUM, () -> {
+                            Row row = rowHolder.getRow(); // the holder is reused for other rows
+                            return row instanceof ListRow && ((ListRow) row).getAdapter() instanceof VideoGroupObjectAdapter ?
+                                    (VideoGroupObjectAdapter) ((ListRow) row).getAdapter() : null;
+                        }, item -> {
+                            if (mMainPresenter != null) {
+                                mMainPresenter.onScrollEnd(item);
+                            }
+                        });
+                    }
+                }
+            };
             mRowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
 
             ClassPresenterSelector presenterSelector = new ClassPresenterSelector();

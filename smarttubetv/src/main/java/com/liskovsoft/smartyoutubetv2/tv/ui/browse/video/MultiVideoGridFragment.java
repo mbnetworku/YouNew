@@ -79,6 +79,13 @@ public class MultiVideoGridFragment extends MultiGridFragment implements VideoSe
         super.onViewCreated(view, savedInstanceState);
 
         removePadding();
+
+        // YouNew: load the next videos also when the list is scrolled by touch or mouse (no focus change)
+        ListEndWatcher.attach(getBrowseGrid2(), ViewUtil.GRID_SCROLL_CONTINUE_NUM, () -> mGridAdapter2, item -> {
+            if (mMainPresenter != null) {
+                mMainPresenter.onScrollEnd(item);
+            }
+        });
     }
 
     @Override

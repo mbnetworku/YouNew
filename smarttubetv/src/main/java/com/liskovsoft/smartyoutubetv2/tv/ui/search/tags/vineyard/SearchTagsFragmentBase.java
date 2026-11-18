@@ -118,7 +118,10 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         // YouNew: compact, on the right under the search bar (like YouTube TV). On a narrow upright phone there is
         // no room beside the suggestions, so the keyboard takes the full width and the results go below it.
         android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
-        boolean narrow = metrics.widthPixels / density < 620;
+        // YouNew: the app is landscape only, but on a phone the metrics can still report the upright size here
+        // (the window is not laid out yet). The longer side is the real width of the landscape screen.
+        int screenWidth = Math.max(metrics.widthPixels, metrics.heightPixels);
+        boolean narrow = screenWidth / density < 620;
         int keyboardWidth = OnScreenKeyboard.getWidthPx(getContext());
         int keyboardHeight = OnScreenKeyboard.getHeightPx(getContext());
 
@@ -183,7 +186,7 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         // The search bar must not be wider than the screen
         View bar = root.findViewById(androidx.leanback.R.id.lb_search_bar_items);
         if (bar != null && bar.getLayoutParams() != null) {
-            int maxBar = metrics.widthPixels - (int) (150 * density);
+            int maxBar = screenWidth - (int) (150 * density);
             if (bar.getLayoutParams().width > maxBar) {
                 bar.getLayoutParams().width = maxBar;
                 bar.setLayoutParams(bar.getLayoutParams());
