@@ -18,11 +18,11 @@ public class SignInError implements ErrorFragmentData {
 
     @Override
     public String getMessage() {
-        return mContext.getString(R.string.library_signin_to_show_more);
+        return mContext.getString(R.string.younew_signin_screen_message);
     }
 
     @Override
     public String getActionText() {
-        return mContext.getString(R.string.action_signin);
+        return mContext.getString(R.string.younew_signin_button);
     }
 }

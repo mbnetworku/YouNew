@@ -30,6 +30,6 @@ public class NoSubscriptionsError implements ErrorFragmentData {
 
     @Override
     public String getActionText() {
-        return mContext.getString(R.string.younew_search_videos);
+        return mContext.getString(R.string.younew_find_channels);
     }
 }

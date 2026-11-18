@@ -65,6 +65,18 @@ adb install -r YouTvPlus.apk
 > **First time only:** if an older build of the app is installed and Android says the update conflicts
 > (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), uninstall the old one once, then install this one.
 
+## How it looks
+
+These pictures were taken by the automatic test on an Android emulator (small 640x320 screen, no Google account, no real
+videos), so they show the layout, not your own channels. A real TV or phone shows the same screens larger.
+
+| | |
+| --- | --- |
+| ![Settings next to the sidebar](docs/screenshots/settings_in_home.jpg) Settings opens next to the sidebar, not on a screen of its own. | ![Player settings](docs/screenshots/settings_page_2.jpg) Player page of Settings: a short list, one option per row. |
+| ![Appearance](docs/screenshots/settings_page_5.jpg) Appearance page. | ![A choice list](docs/screenshots/settings_choice_open.jpg) A choice opens as a list in the same place. |
+| ![Empty history](docs/screenshots/sidebar_History.jpg) History before you sign in: it says what to do. | ![No subscriptions](docs/screenshots/sidebar_Subscriptions.jpg) Subscriptions before you sign in. |
+| ![Search](docs/screenshots/sidebar_Search.jpg) Search with the on-screen keyboard. | ![Loading](docs/screenshots/player_loading.jpg) The player while a video loads. |
+
 ## Questions and answers
 
 **Do I need a Google account?** No. Subscriptions are kept on the device. Sign in only if you want your own feed.

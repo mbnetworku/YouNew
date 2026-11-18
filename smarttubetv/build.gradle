@@ -66,8 +66,8 @@ android {
         applicationId "app.smarttube"
         minSdkVersion project.properties.minSdkVersion
         targetSdkVersion project.properties.targetSdkVersion
-        versionCode 2508
-        versionName "33.18"
+        versionCode 2509
+        versionName "33.19"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
         // YouNew: read by the updater (AppUpdater) to fetch the file of the same build

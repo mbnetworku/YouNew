@@ -85,6 +85,8 @@ public class SettingsPanelView extends FrameLayout {
     private int mLastLeft = -1;
     private int mLastTop = -1;
     private boolean mTwoPane;
+    /** YouTube TV look: the list of pages down the left, the options of the chosen page on the right (wide screens). */
+    private boolean mVertical;
     private boolean mShowingOptions;
     private int mCurrentPage = -1;
     private int mLoadId;
@@ -112,10 +114,13 @@ public class SettingsPanelView extends FrameLayout {
             showOptions(true, false);
         }
 
+        mFocusPage = start;
         if (takeFocus && start < mPageViews.size()) {
             mPageViews.get(start).requestFocus();
         }
     }
+
+    private int mFocusPage = -1;
 
     /**
      * The Home screen moves this panel to the right when the sidebar is expanded, but gives it the same width as
@@ -124,12 +129,13 @@ public class SettingsPanelView extends FrameLayout {
      */
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        DisplayMetrics metrics = getResources().getDisplayMetrics();
         int[] at = new int[2];
         getLocationOnScreen(at);
 
-        widthMeasureSpec = fitSpec(widthMeasureSpec, metrics.widthPixels - Math.max(0, at[0]));
-        heightMeasureSpec = fitSpec(heightMeasureSpec, metrics.heightPixels - Math.max(0, at[1]));
+        // YouNew: the size of the window, not Resources' display metrics (they can be the upright size of a phone
+        // that is turned sideways: Settings then used only the left half of the screen)
+        widthMeasureSpec = fitSpec(widthMeasureSpec, com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this) - Math.max(0, at[0]));
+        heightMeasureSpec = fitSpec(heightMeasureSpec, com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.height(this) - Math.max(0, at[1]));
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
 
@@ -160,13 +166,18 @@ public class SettingsPanelView extends FrameLayout {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
 
-        if (w > 0 && wantTwoPane(w) != mTwoPane) {
+        // The look is chosen by the WINDOW's width, not by the panel's own: the Home screen changes the panel's width
+        // while the sidebar opens and closes, and a look that flipped with it made the panel rebuild again and again
+        // (a blank panel when two loads crossed).
+        if (w > 0 && wantVertical(com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this)) != mVertical) {
             rebuild();
         }
     }
 
-    private boolean wantTwoPane(int widthPx) {
-        return true; // tabs on top and options below at every width
+    /** Wide enough (about 520 dp) for the YouTube TV look: pages on the left. Narrower: the pages are tabs on top. */
+    private boolean wantVertical(int widthPx) {
+        float density = getResources().getDisplayMetrics().density;
+        return widthPx / density >= 520f;
     }
 
     private void rebuild() {
@@ -183,6 +194,15 @@ public class SettingsPanelView extends FrameLayout {
         if (page >= 0) {
             showPage(page);
             showOptions(showing || mTwoPane, false);
+
+            if (mTakeFocus) { // a full screen: the chosen page keeps the remote focus after the rebuild
+                final int focusPage = page;
+                post(() -> {
+                    if (focusPage < mPageViews.size()) {
+                        mPageViews.get(focusPage).requestFocus();
+                    }
+                });
+            }
         }
     }
 
@@ -222,6 +242,22 @@ public class SettingsPanelView extends FrameLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        post(this::requestLayout); // measure again once the window's size is known
+        post(() -> { // the window's size is known now: the look may need to change once (never again while it is open)
+            if (isAttachedToWindow() && wantVertical(com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this)) != mVertical) {
+                rebuild();
+            }
+        });
+
+        // The focus request in the constructor came too early (the view was not on the screen): the back arrow, the
+        // first thing that can take the focus, got it. The chosen page gets it now.
+        if (mTakeFocus) {
+            post(() -> {
+                if (mFocusPage >= 0 && mFocusPage < mPageViews.size() && !mPageViews.get(mFocusPage).hasFocus()) {
+                    mPageViews.get(mFocusPage).requestFocus();
+                }
+            });
+        }
         getViewTreeObserver().addOnPreDrawListener(mWatchPlace);
     }
 
@@ -259,6 +295,10 @@ public class SettingsPanelView extends FrameLayout {
 
     private View buildScreen() {
         mTwoPane = true;
+        mVertical = wantVertical(com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this));
+        if (mVertical) {
+            return buildVerticalScreen();
+        }
         boolean narrow = getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density < 600f;
 
         LinearLayout root = new LinearLayout(getContext());
@@ -296,6 +336,8 @@ public class SettingsPanelView extends FrameLayout {
             tab.setPadding(dp(20), 0, dp(20), 0);
             tab.setFocusable(true);
             tab.setClickable(true);
+            tab.setFocusableInTouchMode(true); // see the pages of the YouTube TV look: the remote works after a mouse click
+            com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil.enableSingleClick(tab);
             tab.setBackground(pageBackground());
 
             TextView label = text(mPages.get(i).title, 18, TEXT, false);
@@ -330,6 +372,106 @@ public class SettingsPanelView extends FrameLayout {
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         cardParams.setMargins(dp(narrow ? 8 : 24), dp(4), dp(narrow ? 8 : 24), dp(12));
         root.addView(mScroll, cardParams);
+
+        return root;
+    }
+
+    /**
+     * YouTube TV look: black screen, "Settings" with the back arrow on top left, the list of pages down the left
+     * (icon and name, the chosen page is a white pill), the options of the chosen page on the right without a box
+     * around them (title and small text on the left of a row, value or switch on the right).
+     */
+    private View buildVerticalScreen() {
+        float density = getResources().getDisplayMetrics().density;
+        int windowWidth = com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this);
+        int leftWidth = Math.max(dp(220), Math.min(dp(300), (int) (windowWidth * 0.32f)));
+
+        LinearLayout root = new LinearLayout(getContext());
+        root.setOrientation(LinearLayout.HORIZONTAL);
+
+        // Left: title and the pages
+        final ScrollView leftScroll = new ScrollView(getContext());
+        leftScroll.setVerticalScrollBarEnabled(false);
+        leftScroll.setClipToPadding(false);
+        mLeftPanel = leftScroll;
+        LinearLayout left = new LinearLayout(getContext());
+        mLeftList = left;
+        left.setOrientation(LinearLayout.VERTICAL);
+        left.setPadding(dp(20), dp(12), dp(12), dp(20));
+        leftScroll.addView(left, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(leftScroll, new LinearLayout.LayoutParams(leftWidth, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        LinearLayout titleRow = new LinearLayout(getContext());
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.setPadding(0, 0, 0, dp(10));
+        titleRow.addView(backArrow());
+        TextView title = text(getString(R.string.header_settings), 26, TEXT, true);
+        title.setPadding(dp(6), 0, 0, 0);
+        titleRow.addView(title);
+        left.addView(titleRow);
+
+        ColorStateList onPill = new ColorStateList(
+                new int[][]{{android.R.attr.state_selected}, {}}, new int[]{Color.BLACK, TEXT});
+
+        for (int i = 0; i < mPages.size(); i++) {
+            final int index = i;
+            LinearLayout item = new LinearLayout(getContext());
+            item.setOrientation(LinearLayout.HORIZONTAL);
+            item.setGravity(Gravity.CENTER_VERTICAL);
+            item.setPadding(dp(16), 0, dp(12), 0);
+            item.setFocusable(true);
+            item.setClickable(true);
+            // After a mouse click or a touch Android is in "touch mode", where only views that are focusable in touch
+            // mode can hold the focus: the first remote key then went to the back arrow (the first thing that could),
+            // and OK on it closed Settings. The pages can hold the focus now, and one click still opens a page.
+            item.setFocusableInTouchMode(true);
+            com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil.enableSingleClick(item);
+            item.setBackground(pageBackground());
+
+            ImageView itemIcon = icon(pageIcon(i), 26);
+            itemIcon.setImageTintList(onPill); // white on the black screen, black on the white chosen page
+            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(26), dp(26));
+            iconLp.setMarginEnd(dp(14));
+            item.addView(itemIcon, iconLp);
+
+            TextView label = text(mPages.get(i).title, 19, TEXT, false);
+            label.setMaxLines(2);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            label.setTextColor(onPill);
+            item.addView(label);
+
+            item.setOnClickListener(v -> showPage(index));
+            // The remote moves the focus (Up / Down): show that page after a short moment (not while moving fast)
+            item.setOnFocusChangeListener((v, hasFocus) -> {
+                if (hasFocus) {
+                    showPageDelayed(index);
+                }
+            });
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
+            lp.bottomMargin = dp(4);
+            left.addView(item, lp);
+            mPageViews.add(item);
+        }
+
+        // A thin line between the pages and the options
+        View line = new View(getContext());
+        line.setBackgroundColor(0xFF2A2A2A);
+        LinearLayout.LayoutParams lineLp = new LinearLayout.LayoutParams(dp(1), ViewGroup.LayoutParams.MATCH_PARENT);
+        lineLp.setMargins(0, dp(16), 0, dp(16));
+        root.addView(line, lineLp);
+
+        // Right: the options of the chosen page, no box around them
+        mScroll = new ScrollView(getContext());
+        mScroll.setFillViewport(true);
+        mScroll.setClipToPadding(false);
+        mScroll.setVerticalScrollBarEnabled(false);
+        mContent = new LinearLayout(getContext());
+        mContent.setOrientation(LinearLayout.VERTICAL);
+        mContent.setPadding(dp(28), dp(16), dp(36), dp(32));
+        mScroll.addView(mContent, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(mScroll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
 
         return root;
     }
@@ -661,10 +803,12 @@ public class SettingsPanelView extends FrameLayout {
         row.setClickable(true);
         row.setBackground(rowBackground());
 
-        ImageView icon = icon(iconFor(iconTitle), 36);
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(36), dp(36));
-        iconParams.setMarginEnd(dp(16));
-        row.addView(icon, iconParams);
+        if (!mVertical) { // the YouTube TV look has no icon in front of an option
+            ImageView icon = icon(iconFor(iconTitle), 36);
+            LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(36), dp(36));
+            iconParams.setMarginEnd(dp(16));
+            row.addView(icon, iconParams);
+        }
         return row;
     }
 

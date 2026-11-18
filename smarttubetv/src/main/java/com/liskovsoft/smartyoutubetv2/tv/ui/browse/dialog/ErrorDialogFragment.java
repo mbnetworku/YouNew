@@ -3,6 +3,7 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.browse.dialog;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -69,12 +70,41 @@ public class ErrorDialogFragment extends ErrorSupportFragment implements BrowseS
             return;
         }
 
-        if (mDialogData instanceof CategoryEmptyError || mDialogData instanceof SignInError || mDialogData instanceof NoSubscriptionsError
-                || mDialogData instanceof NoHistoryError) {
-            setImageDrawable(ContextCompat.getDrawable(getActivity(), R.drawable.lb_ic_sad_cloud));
+        // YouNew: an empty screen has its own picture in a round badge (History: clock, Subscriptions: subscriptions
+        // icon, sign-in: account), not the sad cloud, and a title line over a softer text. Only an error that could not
+        // load keeps the cloud.
+        int icon = R.drawable.lb_ic_sad_cloud;
+        boolean badge = true;
+        if (mDialogData instanceof NoHistoryError) {
+            icon = R.drawable.icon_history;
+        } else if (mDialogData instanceof NoSubscriptionsError) {
+            icon = R.drawable.icon_subscriptions;
+        } else if (mDialogData instanceof SignInError) {
+            icon = R.drawable.younew_ic_accounts;
+        } else if (mDialogData instanceof CategoryEmptyError) {
+            badge = false;
         }
 
-        setMessage(mDialogData.getMessage());
+        if (mDialogData instanceof CategoryEmptyError || mDialogData instanceof SignInError || mDialogData instanceof NoSubscriptionsError
+                || mDialogData instanceof NoHistoryError) {
+            setImageDrawable(ContextCompat.getDrawable(getActivity(), icon));
+        }
+
+        setMessage(styledMessage(mDialogData.getMessage()));
+
+        ImageView badgeView = (ImageView) Helpers.getField(this, "mImageView");
+        if (badge && badgeView != null) {
+            float density = getResources().getDisplayMetrics().density;
+            int pad = (int) (26 * density);
+            badgeView.setBackgroundResource(R.drawable.empty_state_circle);
+            badgeView.setPadding(pad, pad, pad, pad);
+            ViewGroup.LayoutParams lp = badgeView.getLayoutParams();
+            if (lp != null) {
+                lp.width = (int) (104 * density);
+                lp.height = (int) (104 * density);
+                badgeView.setLayoutParams(lp);
+            }
+        }
 
         TextView mTextView = (TextView) Helpers.getField(this, "mTextView");
         ImageView mImageView = (ImageView) Helpers.getField(this, "mImageView");
@@ -93,6 +123,17 @@ public class ErrorDialogFragment extends ErrorSupportFragment implements BrowseS
             if (button != null) {
                 button.setFocusableInTouchMode(true);
                 com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil.enableSingleClick(button);
+
+                // YouNew: rounded button, white when focused
+                float density = getResources().getDisplayMetrics().density;
+                button.setBackgroundResource(R.drawable.empty_state_button);
+                button.setAllCaps(false);
+                button.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17);
+                button.setTypeface(button.getTypeface(), android.graphics.Typeface.BOLD);
+                button.setPadding((int) (28 * density), (int) (10 * density), (int) (28 * density), (int) (10 * density));
+                button.setTextColor(new android.content.res.ColorStateList(
+                        new int[][]{{android.R.attr.state_pressed}, {android.R.attr.state_focused}, {}},
+                        new int[]{0xFF000000, 0xFF000000, 0xFFFFFFFF}));
             }
         } else {
             Button mButton = (Button) Helpers.getField(this, "mButton");
@@ -101,6 +142,25 @@ public class ErrorDialogFragment extends ErrorSupportFragment implements BrowseS
                 mButton.setVisibility(View.GONE);
             }
         }
+    }
+
+    /** The first line of a message is its title (bold, larger, white); the rest is the softer text under it. */
+    private CharSequence styledMessage(String message) {
+        if (message == null) {
+            return "";
+        }
+
+        int cut = message.indexOf('\n');
+        if (cut <= 0 || cut >= message.length() - 1) {
+            return message;
+        }
+
+        android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder(message);
+        text.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, cut, 0);
+        text.setSpan(new android.text.style.RelativeSizeSpan(1.35f), 0, cut, 0);
+        text.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFFFFF), 0, cut, 0);
+        text.setSpan(new android.text.style.ForegroundColorSpan(0xFFB5B5B5), cut, message.length(), 0);
+        return text;
     }
 
     @Override
