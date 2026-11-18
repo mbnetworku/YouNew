@@ -33,7 +33,7 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 2 | Small helpers and widgets | `tv/util`, `tv/ui/widgets/*` | |
 | 3 | Cards (how videos look in rows) | `tv/presenter`, `tv/adapter` | |
 | 4 | Dialogs and settings panel | `tv/ui/dialogs`, `tv/ui/settings` | |
-| 5 | Search page | `tv/ui/search` | |
+| 5 | Search screen | `tv/ui/search` | |
 | 6 | Sign-in, channel, add device, web | `tv/ui/signin`, `tv/ui/channel*`, `tv/ui/adddevice`, `tv/ui/webbrowser` | |
 | 7 | Home / browse | `tv/ui/browse`, `tv/ui/main`, `tv/ui/common`, `tv/ui/mod` | |
 | 8 | Player screen | `tv/ui/playback` | |
