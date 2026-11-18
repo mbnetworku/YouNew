@@ -1,0 +1,40 @@
+# Moving YouTv Plus from Java to Kotlin
+
+The owner asked (2026-11-18) to move the app's code from Java to Kotlin, in small batches, page by page.
+Each batch is one pull request: converted files, a green build and the emulator tests, then merge.
+
+## What gets converted
+- **Our app code:** `smarttubetv/` (about 200 files, 25,000 lines) and `common/` (about 210 files, 40,000 lines).
+- **`MediaServiceCore/youtubeapi`** is already about half Kotlin; its Java parts come after the app.
+
+## What stays Java, and why
+These folders are copies of other people's libraries, kept as source so they can be patched:
+`exoplayer-amzn-2.10.6/` (video player), `leanback-1.0.0/` (TV screens), `fragment-1.1.0/`, `SharedModules/`
+(commons-io, j2v8, ...), `chatkit/`, `filepicker-lib/`, `slidableactivity/`, `leanbackassistant/`.
+Converting them would change nothing for the user, would make updating them from their authors impossible, and
+would risk the player. Kotlin and Java run on the same Android runtime and call each other freely, so mixing is normal.
+
+## Honest notes for the owner
+- Kotlin does not make the app run faster: both become the same Android bytecode. The gain is code that is shorter,
+  safer against null crashes, and easier to change.
+- Kotlin has no effect on Google Play Protect warnings. Those depend on the signing key and on where the app is
+  installed from (see docs/CLAUDE.md rule 9).
+
+## How each batch is done
+1. Convert one page (folder) by hand, keeping every class name, method name and behaviour the same, so the Java
+   code that still calls it does not change. Java callers keep working: `@JvmStatic`, `const val`, `@JvmOverloads`,
+   `var x` (gives `getX()/setX()`).
+2. Push; the workflow builds both APKs and runs the emulator tests. Fix until green. Then a pull request.
+
+## Batches
+| # | Page | Folders | Status |
+| --- | --- | --- | --- |
+| 1 | Player buttons and app shortcuts | `tv/ui/playback/actions`, `tv/launchers` (36 files) | in progress |
+| 2 | Small helpers and widgets | `tv/util`, `tv/ui/widgets/*` | |
+| 3 | Cards (how videos look in rows) | `tv/presenter`, `tv/adapter` | |
+| 4 | Dialogs and settings panel | `tv/ui/dialogs`, `tv/ui/settings` | |
+| 5 | Search page | `tv/ui/search` | |
+| 6 | Sign-in, channel, add device, web | `tv/ui/signin`, `tv/ui/channel*`, `tv/ui/adddevice`, `tv/ui/webbrowser` | |
+| 7 | Home / browse | `tv/ui/browse`, `tv/ui/main`, `tv/ui/common`, `tv/ui/mod` | |
+| 8 | Player screen | `tv/ui/playback` | |
+| 9+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one folder per batch | |
