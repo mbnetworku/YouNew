@@ -241,8 +241,9 @@ for n in re.findall(r'<node[^>]*>', s):
     if b:
         nodes.append((t.group(1) if t else '', tuple(map(int, b.groups()))))
 width = max((b[2] for t, b in nodes), default=0)
-keys = [b for t, b in nodes if t in ('DELETE', 'SEARCH', 'G')]
-sys.exit(0 if keys and all(b[2] <= width for b in keys) else 1)
+# all three must be in the dump: a key outside the screen is left out of it, not reported outside
+keys = {t: b for t, b in nodes if t in ('DELETE', 'SEARCH', 'G')}
+sys.exit(0 if len(keys) == 3 and all(b[2] < width for b in keys.values()) else 1)
 PY
         then break; fi
         echo "keyboard still moving or not all inside (try $settle)"
