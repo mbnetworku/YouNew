@@ -1119,6 +1119,24 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private void initPresenters() {
         mRowPresenter = new CustomListRowPresenter() {
             @Override
+            protected void initializeRowViewHolder(RowPresenter.ViewHolder holder) {
+                super.initializeRowViewHolder(holder);
+                // YouNew: the suggestion rows also load more cards when moved sideways by touch or mouse
+                if (holder instanceof ListRowPresenter.ViewHolder) {
+                    ListRowPresenter.ViewHolder rowHolder = (ListRowPresenter.ViewHolder) holder;
+                    com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.ListEndWatcher.attach(rowHolder.getGridView(), 4, () -> {
+                        Row row = rowHolder.getRow(); // the holder is reused for other rows
+                        return row instanceof ListRow && ((ListRow) row).getAdapter() instanceof VideoGroupObjectAdapter ?
+                                (VideoGroupObjectAdapter) ((ListRow) row).getAdapter() : null;
+                    }, item -> {
+                        if (mPlaybackPresenter != null) {
+                            mPlaybackPresenter.onScrollEnd(item);
+                        }
+                    });
+                }
+            }
+
+            @Override
             protected void onBindRowViewHolder(RowPresenter.ViewHolder holder, Object item) {
                 super.onBindRowViewHolder(holder, item);
 

@@ -62,7 +62,23 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         super.onCreate(savedInstanceState);
 
         mProgressBarManager = new ProgressBarManager();
-        mResultsPresenter = new CustomListRowPresenter();
+        mResultsPresenter = new CustomListRowPresenter() {
+            @Override
+            protected void initializeRowViewHolder(androidx.leanback.widget.RowPresenter.ViewHolder holder) {
+                super.initializeRowViewHolder(holder);
+                // YouNew: result rows also load more videos when moved sideways by touch or mouse
+                if (holder instanceof ListRowPresenter.ViewHolder) {
+                    ListRowPresenter.ViewHolder rowHolder = (ListRowPresenter.ViewHolder) holder;
+                    com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.ListEndWatcher.attach(rowHolder.getGridView(),
+                            com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil.ROW_SCROLL_CONTINUE_NUM, () -> {
+                                androidx.leanback.widget.Row row = rowHolder.getRow(); // the holder is reused for other rows
+                                return row instanceof androidx.leanback.widget.ListRow
+                                        && ((androidx.leanback.widget.ListRow) row).getAdapter() instanceof com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter ?
+                                        (com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter) ((androidx.leanback.widget.ListRow) row).getAdapter() : null;
+                            }, SearchTagsFragmentBase.this::onRowScrollEnd);
+                }
+            }
+        };
         mResultsPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
         mResultsAdapter = new ArrayObjectAdapter(mResultsPresenter);
         mTagsPresenter = new TagPresenter();
@@ -278,6 +294,10 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         } else {
             mProgressBarManager.hide();
         }
+    }
+
+    /** YouNew: the end of a result row came on the screen by touch or mouse: load more. */
+    protected void onRowScrollEnd(com.liskovsoft.smartyoutubetv2.common.app.models.data.Video lastItem) {
     }
 
     protected abstract void onItemViewSelected(Object item);

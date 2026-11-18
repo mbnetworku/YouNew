@@ -13,12 +13,12 @@ import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter;
  * a mouse wheel scrolls the list without moving the focus, so on a phone or a TV box with a mouse the lists
  * (History, Subscriptions, a channel's videos, Shorts) stopped after the first page.
  */
-final class ListEndWatcher extends RecyclerView.OnScrollListener {
-    interface Source {
+public final class ListEndWatcher extends RecyclerView.OnScrollListener {
+    public interface Source {
         VideoGroupObjectAdapter getAdapter();
     }
 
-    interface Callback {
+    public interface Callback {
         void onListEnd(Video lastItem);
     }
 
@@ -37,7 +37,7 @@ final class ListEndWatcher extends RecyclerView.OnScrollListener {
     }
 
     /** Watches a vertical grid. threshold: how many cards before the end the next page is asked for. */
-    static void attach(RecyclerView grid, int threshold, Source source, Callback callback) {
+    public static void attach(RecyclerView grid, int threshold, Source source, Callback callback) {
         if (grid != null) {
             grid.addOnScrollListener(new ListEndWatcher(source, threshold, callback));
         }

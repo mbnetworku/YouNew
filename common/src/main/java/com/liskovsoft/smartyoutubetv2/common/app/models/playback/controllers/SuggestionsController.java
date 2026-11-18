@@ -40,6 +40,9 @@ import java.util.List;
 public class SuggestionsController extends BasePlayerController {
     private static final String TAG = SuggestionsController.class.getSimpleName();
     private final List<Disposable> mActions = new ArrayList<>();
+    /** YouNew: rows whose next cards are being loaded right now (compared by identity). */
+    private final java.util.Set<VideoGroup> mContinuing =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private MediaItemService mMediaItemService;
     private ContentService mContentService;
     private BrowseProcessorManager mBrowseProcessor;
@@ -178,6 +181,15 @@ public class SuggestionsController extends BasePlayerController {
             return;
         }
 
+        // YouNew: one "more cards" request per row at a time (the remote and the touch/mouse scroll watcher both
+        // ask; two requests for the same page added the same videos twice). Requests with a callback always run.
+        if (callback == null) {
+            if (mContinuing.contains(group)) {
+                return;
+            }
+            mContinuing.add(group);
+        }
+
         Log.d(TAG, "continueGroup: start continue group: " + group.getTitle());
 
         if (showLoading) {
@@ -189,6 +201,12 @@ public class SuggestionsController extends BasePlayerController {
         Disposable continueAction = mContentService.continueGroupObserve(mediaGroup)
                 .subscribe(
                         continueMediaGroup -> {
+                            mContinuing.remove(group);
+
+                            if (getPlayer() == null) {
+                                return;
+                            }
+
                             getPlayer().showProgressBar(false);
 
                             VideoGroup videoGroup = VideoGroup.from(group, continueMediaGroup);
@@ -204,12 +222,14 @@ public class SuggestionsController extends BasePlayerController {
                             }
                         },
                         error -> {
+                            mContinuing.remove(group);
                             Log.e(TAG, "continueGroup error: %s", error.getMessage());
                             if (getPlayer() != null) {
                                 getPlayer().showProgressBar(false);
                             }
                         },
                         () -> {
+                            mContinuing.remove(group);
                             if (getPlayer() != null) {
                                 getPlayer().showProgressBar(false);
                             }
@@ -849,6 +869,7 @@ public class SuggestionsController extends BasePlayerController {
 
     private void disposeActions() {
         RxHelper.disposeActions(mActions);
+        mContinuing.clear(); // a disposed request never reports back
         mChapters = null;
         mNextSectionVideo = null;
         if (mBrowseProcessor != null) {
