@@ -729,9 +729,13 @@ if adb root > /dev/null 2>&1; then
   adb shell input keyevent KEYCODE_DPAD_LEFT || true
   sleep 1
   for i in 1 2 3 4 5 6 7; do adb shell input keyevent KEYCODE_DPAD_DOWN || true; done
+  echo "--- before OK on the Settings entry of the sidebar:"
+  adb shell dumpsys window windows | grep -E "mCurrentFocus" || true
   adb shell input keyevent KEYCODE_DPAD_CENTER || true
   sleep 6
   adb shell dumpsys window windows | grep -E "mCurrentFocus" || true
+  echo "--- activities started in the last minute (what opened after OK?):"
+  adb logcat -d | grep -E "ActivityTaskManager: START|ActivityManager: START|Displayed " | tail -8 | cut -c1-230 || true
   adb shell screencap -p /data/local/tmp/settings-home.png && adb pull /data/local/tmp/settings-home.png settings-home.png || true
   shot_if_wanted "settings-in-home"
   # Pixel check: the area next to the sidebar must not be empty (looks at the picture, not at the view tree)
