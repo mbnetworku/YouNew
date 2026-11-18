@@ -183,5 +183,9 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
   ('phone' mode, keys A-E at x=531..640, G missing), the other 3 emulators green. Fix attempt (batch 3):
   `SearchPanelView` re-checks the keyboard's place after every layout of it (`pullKeyboardIn` from an
   OnLayoutChangeListener), not once right after `fitKeyboard`; `isNarrow` before layout uses the longer screen side.
+- Batch 3 push run green on all 4 emulators. PR #17's API 30 job failed twice with `adb: device offline` about
+  30 s after launch (no crash in logcat): the fresh emulator drops adb, `adb root` then failed and the test skipped
+  to "App process is not running". Fix in `smoke-test.sh`: `wait_device` (waits for adb to answer again) after the
+  first 30 s and before the final process check, and `get_root` (3 tries, checks `id -u` = 0).
 - Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.
