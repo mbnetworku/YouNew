@@ -700,6 +700,9 @@ if adb root > /dev/null 2>&1; then
     check_crash "settings page $page"
     adb shell screencap -p /data/local/tmp/settings-$page.png && adb pull /data/local/tmp/settings-$page.png settings-$page.png || true
     shot_if_wanted "settings-page-$page"
+    echo "page $page: app process id: $(adb shell pidof $PKG | tr -d '\r') (empty = the app is not running)"
+    adb logcat -d -b crash 2>/dev/null | tail -12 | cut -c1-200 || true
+    adb logcat -d -b events 2>/dev/null | grep -E "am_anr|am_crash|am_proc_died|am_kill" | tail -4 | cut -c1-200 || true
     adb shell input keyevent KEYCODE_BACK || true
     sleep 2
   done
