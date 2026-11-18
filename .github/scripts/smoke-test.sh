@@ -721,6 +721,10 @@ if adb root > /dev/null 2>&1; then
   # then move down, pick a choice and check that nothing crashes
   adb shell am start -n "$PKG/com.liskovsoft.smartyoutubetv2.tv.ui.settings.SettingsScreenActivity" --ei page 1 || true
   sleep 7
+  shot_if_wanted "settings-choice-before"
+  # the left list has the focus: Right moves into the options (first row), then OK unfolds it
+  adb shell input keyevent KEYCODE_DPAD_RIGHT || true
+  sleep 1
   adb shell input keyevent KEYCODE_DPAD_CENTER || true
   sleep 2
   adb shell screencap -p /data/local/tmp/settings-choice-open.png && adb pull /data/local/tmp/settings-choice-open.png settings-choice-open.png || true
