@@ -373,7 +373,14 @@ shot_if_wanted() { # $1 name
   [ -f .github/scripts/dump-shots ] || return 0
   local slug
   slug=$(printf '%s' "$1" | tr -c 'A-Za-z0-9' '_')
-  adb shell screencap -p /data/local/tmp/gallery.png > /dev/null 2>&1 && adb pull /data/local/tmp/gallery.png "shot-$slug.png" > /dev/null 2>&1 || true
+  local n
+  for n in 1 2 3; do
+    adb shell screencap -p /data/local/tmp/gallery.png > /dev/null 2>&1 && adb pull /data/local/tmp/gallery.png "shot-$slug.png" > /dev/null 2>&1 || true
+    # a black picture is a few KB at most: wait and take it again (tells a capture glitch from a really blank page)
+    [ "$(wc -c < "shot-$slug.png" 2>/dev/null || echo 0)" -gt 3000 ] && break
+    echo "SHOTRETRY $1 try $n: picture is black/empty"
+    sleep 3
+  done
 }
 
 emit_shots() {
