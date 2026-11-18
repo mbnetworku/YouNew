@@ -736,6 +736,10 @@ if adb root > /dev/null 2>&1; then
   adb shell dumpsys window windows | grep -E "mCurrentFocus" || true
   echo "--- activities started in the last minute (what opened after OK?):"
   adb logcat -d | grep -E "ActivityTaskManager: START|ActivityManager: START|Displayed " | tail -8 | cut -c1-230 || true
+  echo "--- the last 70 log lines after OK:"
+  adb logcat -d -v time | tail -70 | cut -c1-230 || true
+  echo "--- tasks and activities:"
+  adb shell dumpsys activity activities | grep -E "Task id|realActivity|mResumedActivity|topResumedActivity" | head -14 | cut -c1-200 || true
   adb shell screencap -p /data/local/tmp/settings-home.png && adb pull /data/local/tmp/settings-home.png settings-home.png || true
   shot_if_wanted "settings-in-home"
   # Pixel check: the area next to the sidebar must not be empty (looks at the picture, not at the view tree)
