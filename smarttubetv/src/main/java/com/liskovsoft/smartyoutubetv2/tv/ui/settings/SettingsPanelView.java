@@ -319,6 +319,8 @@ public class SettingsPanelView extends FrameLayout {
             tab.setPadding(dp(20), 0, dp(20), 0);
             tab.setFocusable(true);
             tab.setClickable(true);
+            tab.setFocusableInTouchMode(true); // see the pages of the YouTube TV look: the remote works after a mouse click
+            com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil.enableSingleClick(tab);
             tab.setBackground(pageBackground());
 
             TextView label = text(mPages.get(i).title, 18, TEXT, false);
@@ -403,6 +405,11 @@ public class SettingsPanelView extends FrameLayout {
             item.setPadding(dp(16), 0, dp(12), 0);
             item.setFocusable(true);
             item.setClickable(true);
+            // After a mouse click or a touch Android is in "touch mode", where only views that are focusable in touch
+            // mode can hold the focus: the first remote key then went to the back arrow (the first thing that could),
+            // and OK on it closed Settings. The pages can hold the focus now, and one click still opens a page.
+            item.setFocusableInTouchMode(true);
+            com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil.enableSingleClick(item);
             item.setBackground(pageBackground());
 
             ImageView itemIcon = icon(pageIcon(i), 26);
