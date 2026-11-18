@@ -186,6 +186,8 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
 - Batch 3 push run green on all 4 emulators. PR #17's API 30 job failed twice with `adb: device offline` about
   30 s after launch (no crash in logcat): the fresh emulator drops adb, `adb root` then failed and the test skipped
   to "App process is not running". Fix in `smoke-test.sh`: `wait_device` (waits for adb to answer again) after the
-  first 30 s and before the final process check, and `get_root` (3 tries, checks `id -u` = 0).
+  first 30 s and before the final process check, and `get_root` (3 tries, checks `uid=0(` in `id`; Android 5
+  has no `id -u`, a first version checked that and silently skipped all checks on API 21/22 while showing green).
+  A missing adb root is now `CHECK adb root: FAILED`, so a run can never go green without the screen checks.
 - Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.

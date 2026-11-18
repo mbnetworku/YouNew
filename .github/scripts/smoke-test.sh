@@ -7,8 +7,9 @@ FAILED=0
 # Waits until the emulator answers again (at most 90 s). A freshly booted emulator (seen on API 30) can drop
 # its adb connection for a few seconds ("adb: device offline"); that is the test machine, not the app.
 wait_device() {
+  local n
   timeout 90 adb wait-for-device 2>/dev/null || true
-  for i in 1 2 3 4 5 6 7 8 9 10; do
+  for n in 1 2 3 4 5 6 7 8 9 10; do
     [ "$(adb shell echo ok 2>/dev/null | tr -d '\r')" = "ok" ] && return 0
     sleep 3
   done
@@ -16,14 +17,16 @@ wait_device() {
 }
 
 # Restarts adb as root. Tries 3 times, because adbd restarts during "adb root" and the connection can drop.
+# Android 5 has no "id -u", so the check reads "uid=0(" from plain "id".
 get_root() {
-  for i in 1 2 3; do
+  local try
+  for try in 1 2 3; do
     wait_device
     adb root > /dev/null 2>&1
     sleep 3
     wait_device
-    [ "$(adb shell id -u 2>/dev/null | tr -d '\r')" = "0" ] && return 0
-    echo "adb root: attempt $i did not work, trying again"
+    adb shell id 2>/dev/null | grep -q "uid=0(" && return 0
+    echo "adb root: attempt $try did not work, trying again"
     sleep 5
   done
   return 1
@@ -1116,7 +1119,9 @@ PY
   adb logcat -d > logcat.txt
   emit_shots
 else
-  echo "adb root not available: sign-in screen not checked"
+  echo "adb root not available: the screen checks could not run"
+  echo "CHECK adb root: FAILED (no screen was checked, so this run proves nothing)"
+  FAILED=1
 fi
 
 if [ "$FAILED" != "0" ]; then
