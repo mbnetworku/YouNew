@@ -173,5 +173,8 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
   Speed and "Remember speed" now unfold inside the page like every other option, in Home and on the Settings screen.
 - Layout: `SearchTagsFragmentBase` (narrow check, search bar width) and `SettingsPanelView.buildScreen` no longer read
   the upright width from `getDisplayMetrics()`.
+- SPEED (owner chose "fix the slow parts one by one" over a rewrite of the whole app, 2026-11-18): endless Home now
+  stops at 70 rows (`BrowsePresenter.MAX_HOME_ROWS`); before it grew without limit and slowed the TV box after a
+  long scroll. Leaving Home and coming back starts it fresh. Next candidates: measure video start on a device.
 - Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.

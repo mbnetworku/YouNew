@@ -80,6 +80,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     // YouNew: endless Home
     private AtomicInteger mGroupIndex = new AtomicInteger(-1);
     private boolean mLoadingMoreRows;
+    /** YouNew: the most rows the endless Home shows (about 15 loads of more rows). */
+    private static final int MAX_HOME_ROWS = 70;
     private static boolean sLocalHistoryNoticeShown;
     // YouNew: the loading arrow must never spin forever (a request that neither answers nor fails)
     private static final long PROGRESS_TIMEOUT_MS = 25_000;
@@ -545,6 +547,14 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
      */
     public void onRowsEnd() {
         if (getView() == null || mLoadingMoreRows || mCurrentSection == null || !isHomeSection()) {
+            return;
+        }
+
+        // YouNew: the endless Home added 4 rows each time the end was reached, with no limit. Every row keeps its
+        // cards and pictures in memory, so after a long scroll the Home screen got slow and jerky (worst on the
+        // 32-bit Android 5 TV box). Stop at a limit; going to another section and back starts Home fresh.
+        if (mGroupIndex.get() >= MAX_HOME_ROWS) {
+            Log.d(TAG, "onRowsEnd: Home row limit reached (%s)", MAX_HOME_ROWS);
             return;
         }
 
