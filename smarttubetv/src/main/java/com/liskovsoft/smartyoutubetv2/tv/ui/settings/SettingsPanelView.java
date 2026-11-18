@@ -166,7 +166,10 @@ public class SettingsPanelView extends FrameLayout {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
 
-        if (w > 0 && wantVertical(w) != mVertical) {
+        // The look is chosen by the WINDOW's width, not by the panel's own: the Home screen changes the panel's width
+        // while the sidebar opens and closes, and a look that flipped with it made the panel rebuild again and again
+        // (a blank panel when two loads crossed).
+        if (w > 0 && wantVertical(com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this)) != mVertical) {
             rebuild();
         }
     }
@@ -191,6 +194,15 @@ public class SettingsPanelView extends FrameLayout {
         if (page >= 0) {
             showPage(page);
             showOptions(showing || mTwoPane, false);
+
+            if (mTakeFocus) { // a full screen: the chosen page keeps the remote focus after the rebuild
+                final int focusPage = page;
+                post(() -> {
+                    if (focusPage < mPageViews.size()) {
+                        mPageViews.get(focusPage).requestFocus();
+                    }
+                });
+            }
         }
     }
 
@@ -231,6 +243,11 @@ public class SettingsPanelView extends FrameLayout {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         post(this::requestLayout); // measure again once the window's size is known
+        post(() -> { // the window's size is known now: the look may need to change once (never again while it is open)
+            if (isAttachedToWindow() && wantVertical(com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this)) != mVertical) {
+                rebuild();
+            }
+        });
 
         // The focus request in the constructor came too early (the view was not on the screen): the back arrow, the
         // first thing that can take the focus, got it. The chosen page gets it now.
@@ -278,7 +295,7 @@ public class SettingsPanelView extends FrameLayout {
 
     private View buildScreen() {
         mTwoPane = true;
-        mVertical = wantVertical(getWidth() > 0 ? getWidth() : com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this));
+        mVertical = wantVertical(com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this));
         if (mVertical) {
             return buildVerticalScreen();
         }
