@@ -1,6 +1,6 @@
 # Moving YouTv Plus from Java to Kotlin
 
-The owner asked (2026-11-18) to move the app's code from Java to Kotlin, in small batches, page by page.
+The owner asked (2026-11-18) to move the app's code from Java to Kotlin, in numbered batches (batch 1, batch 2, batch 3, ...).
 Each batch is one pull request: converted files, a green build and the emulator tests, then merge.
 
 ## What gets converted
@@ -21,13 +21,13 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
   installed from (see docs/CLAUDE.md rule 9).
 
 ## How each batch is done
-1. Convert one page (folder) by hand, keeping every class name, method name and behaviour the same, so the Java
+1. Convert the batch's folders by hand, keeping every class name, method name and behaviour the same, so the Java
    code that still calls it does not change. Java callers keep working: `@JvmStatic`, `const val`, `@JvmOverloads`,
    `var x` (gives `getX()/setX()`).
 2. Push; the workflow builds both APKs and runs the emulator tests. Fix until green. Then a pull request.
 
 ## Batches
-| # | Page | Folders | Status |
+| Batch | What it covers | Folders | Status |
 | --- | --- | --- | --- |
 | 1 | Player buttons and app shortcuts | `tv/ui/playback/actions`, `tv/launchers` (36 files) | in progress |
 | 2 | Small helpers and widgets | `tv/util`, `tv/ui/widgets/*` | |
@@ -37,4 +37,4 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 6 | Sign-in, channel, add device, web | `tv/ui/signin`, `tv/ui/channel*`, `tv/ui/adddevice`, `tv/ui/webbrowser` | |
 | 7 | Home / browse | `tv/ui/browse`, `tv/ui/main`, `tv/ui/common`, `tv/ui/mod` | |
 | 8 | Player screen | `tv/ui/playback` | |
-| 9+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one folder per batch | |
+| 9+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |

@@ -23,7 +23,7 @@ buildscript {
 }
 
 apply plugin: 'com.android.application'
-// YouNew: the app is being moved from Java to Kotlin, page by page (see docs/KOTLIN-MIGRATION.md).
+// YouNew: the app is being moved from Java to Kotlin, batch by batch (see docs/KOTLIN-MIGRATION.md).
 apply plugin: 'kotlin-android'
 
 // YouNew: two builds of the same app. Default = "legacy" (Android 5.0 and newer, the file names are unchanged).
