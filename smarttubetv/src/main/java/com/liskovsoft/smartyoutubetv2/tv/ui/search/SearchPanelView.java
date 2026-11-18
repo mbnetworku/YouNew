@@ -73,7 +73,9 @@ public class SearchPanelView extends FrameLayout {
      */
     private boolean isNarrow(int widthPx) {
         android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
-        float widthDp = widthPx > 0 ? widthPx / metrics.density : metrics.widthPixels / metrics.density - 72;
+        // (the app is landscape only; before layout the metrics can still report a phone's upright size)
+        float widthDp = widthPx > 0 ? widthPx / metrics.density
+                : Math.max(metrics.widthPixels, metrics.heightPixels) / metrics.density - 72;
         return widthDp < 548;
     }
 
@@ -131,20 +133,22 @@ public class SearchPanelView extends FrameLayout {
         // Safety net, whatever the cause: when the layout is done, if the keyboard still reaches past the screen's
         // right edge (seen on an Android 5 emulator: keys A to E on the screen, the rest outside), pull the content
         // back in by exactly that overflow.
-        final int basePadding = mRoot != null ? mSide + Math.max(0, getWidth() - visible) : 0;
-        mKeyboard.post(() -> {
-            if (mReleased || mRoot == null || mKeyboard == null || mKeyboard.getWidth() <= 0) {
-                return;
-            }
+        mKeyboard.post(this::pullKeyboardIn);
+    }
 
-            int[] place = new int[2];
-            mKeyboard.getLocationOnScreen(place);
-            int over = place[0] + mKeyboard.getWidth() - (com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this) - dp(8));
+    /** If the keyboard reaches past the screen's right edge, pull the content back in by exactly that overflow. */
+    private void pullKeyboardIn() {
+        if (mReleased || mRoot == null || mKeyboard == null || mKeyboard.getWidth() <= 0) {
+            return;
+        }
 
-            if (over > 0) {
-                mRoot.setPadding(mRoot.getPaddingLeft(), mRoot.getPaddingTop(), basePadding + over, mRoot.getPaddingBottom());
-            }
-        });
+        int[] place = new int[2];
+        mKeyboard.getLocationOnScreen(place);
+        int over = place[0] + mKeyboard.getWidth() - (com.liskovsoft.smartyoutubetv2.tv.util.WindowSize.width(this) - dp(8));
+
+        if (over > 0) {
+            mRoot.setPadding(mRoot.getPaddingLeft(), mRoot.getPaddingTop(), mRoot.getPaddingRight() + over, mRoot.getPaddingBottom());
+        }
     }
 
     /** The part of this panel's width that is on the screen. */
@@ -269,6 +273,14 @@ public class SearchPanelView extends FrameLayout {
             @Override
             public void onSearch(String text) {
                 search(text);
+            }
+        });
+        // YouNew: check the keyboard's place after EVERY layout of it, not only once right after fitKeyboard(). The
+        // one-time check could run before the keyboard had its new size, and then nothing looked again: on the
+        // Android 5 emulator keys A to E stayed at the right edge and the rest outside the screen (an old flake).
+        mKeyboard.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || l != ol) {
+                post(this::pullKeyboardIn);
             }
         });
         MicButton mic = new MicButton(context);

@@ -179,5 +179,9 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
 - Batch 2: the player's suggestion rows and the Search result rows load more by touch/mouse too (`ListEndWatcher`
   is public now; `SearchTagsFragmentBase.onRowScrollEnd`); `SuggestionsController.continueGroup` loads one page per
   row at a time (requests with a callback still always run).
+- PR #16 (batches 1-2) MERGED 2026-11-18. Batch 2's run failed on API 21 only: the old Home search keyboard flake
+  ('phone' mode, keys A-E at x=531..640, G missing), the other 3 emulators green. Fix attempt (batch 3):
+  `SearchPanelView` re-checks the keyboard's place after every layout of it (`pullKeyboardIn` from an
+  OnLayoutChangeListener), not once right after `fitKeyboard`; `isNarrow` before layout uses the longer screen side.
 - Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.
