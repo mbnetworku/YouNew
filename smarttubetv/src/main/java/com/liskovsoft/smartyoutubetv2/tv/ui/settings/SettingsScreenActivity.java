@@ -8,7 +8,6 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 /**
  * YouNew: the Settings panel on a screen of its own (used when it is opened with a page number, and as a
  * fallback). In the Home screen the panel is shown by SettingsPanelFragment, next to the sidebar.
- * The screen fades and grows in and out.
  */
 public class SettingsScreenActivity extends MotherActivity {
     public static final String EXTRA_PAGE = "page";
@@ -23,7 +22,9 @@ public class SettingsScreenActivity extends MotherActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        overridePendingTransition(R.anim.settings_enter, R.anim.settings_stay);
+        // YouNew: no fade/grow transition: when two Settings screens were started one after the other the new window
+        // could stay at alpha 0 (black screen, app alive) in the emulator test
+        overridePendingTransition(0, 0);
 
         boolean pageGiven = getIntent().hasExtra(EXTRA_PAGE);
         int start = getIntent().getIntExtra(EXTRA_PAGE, 0);
@@ -44,6 +45,6 @@ public class SettingsScreenActivity extends MotherActivity {
     @Override
     public void finish() {
         super.finish();
-        overridePendingTransition(R.anim.settings_stay, R.anim.settings_exit);
+        overridePendingTransition(0, 0);
     }
 }

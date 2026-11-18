@@ -146,3 +146,10 @@ Found by reading the custom code and building locally; fixed on branch `claude/b
   function, no pop-ups and no extra screens.
 - Prefers plain language; wants the download link and install steps with each release.
 - For Windows helpers: a `.bat` that elevates itself and runs PowerShell.
+
+### Settings screen came out black in some emulator pictures (diagnosed 2026-11-18)
+- The gallery run showed black pictures of random Settings pages (not the same ones each run) while the app was alive,
+  the screen on, `SettingsScreenActivity` resumed and focused, but no texts in `uiautomator dump`. So a real blank window,
+  not a capture glitch. Likely cause: the enter transition (`settings_enter`, alpha 0 to 1) stuck when two Settings
+  screens were started one after the other. Fix: `SettingsScreenActivity` uses no transition (also the owner's wish: no
+  animations). Not verified on a real device. If black pictures remain, look at the `SHOTRETRY` lines in the log.
