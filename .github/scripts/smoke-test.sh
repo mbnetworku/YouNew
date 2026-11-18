@@ -379,6 +379,10 @@ shot_if_wanted() { # $1 name
     # a black picture is a few KB at most: wait and take it again (tells a capture glitch from a really blank page)
     [ "$(wc -c < "shot-$slug.png" 2>/dev/null || echo 0)" -gt 3000 ] && break
     echo "SHOTRETRY $1 try $n: picture is black/empty"
+    adb shell dumpsys activity activities 2>/dev/null | grep -E "topResumedActivity|mResumedActivity" | head -2 | cut -c1-200
+    adb shell dumpsys power 2>/dev/null | grep -E "mWakefulness=|Display Power: state=" | head -2
+    adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2 | cut -c1-200
+    adb shell uiautomator dump /data/local/tmp/black.xml >/dev/null 2>&1; adb shell "grep -o 'text=\"[^\"]*\"' /data/local/tmp/black.xml | head -5" 2>/dev/null
     sleep 3
   done
 }
