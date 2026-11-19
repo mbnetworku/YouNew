@@ -50,7 +50,7 @@ import java.io.InputStream
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-open class ExoMediaSourceFactory(private val mContext: Context?) {
+open class ExoMediaSourceFactory(private val mContext: Context) {
     private var mTrackErrorFixer: TrackErrorFixer? = null
     private var mMediaDataSourceFactory: DataSource.Factory? = null
     private var mSabrMediaDataSourceFactory: DataSource.Factory? = null
