@@ -43,6 +43,6 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 10 | Home / browse | `tv/ui/browse` (20 files) | tests running (PR #21) |
 | 11 | App start and shared screen parts | `tv/ui/main`, `tv/ui/common` (8 files) | tests running (PR #21) |
 | 12 | Player screen helpers | `tv/ui/playback` surfaces, seek previews, gestures, fragment bases (14 files) | tests running (PR #21) |
-| 13 | Player screen overlays and controls | `PlaybackActivity`, `PlayerOverlayView`, `ShortsOverlayView`, `VideoPlayerGlue` | |
+| 13 | Player screen overlays and controls | `PlaybackActivity`, `PlayerOverlayView`, `ShortsOverlayView`, `VideoPlayerGlue` | tests running (PR #21) |
 | 14 | Player screen main part | `PlaybackFragment` (2,100 lines) | |
 | 15+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
