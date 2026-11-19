@@ -4,7 +4,7 @@ import android.os.Bundle
 import android.view.InputEvent
 import android.view.KeyEvent
 import android.view.View
-import androidx.leanback.widget.VerticalGridView
+import androidx.leanback.widget.BaseGridView
 import com.liskovsoft.sharedutils.helpers.Helpers
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.mod.surface.SurfacePlaybackFragment
 
@@ -20,14 +20,14 @@ open class EventsOverridePlaybackFragment : SurfacePlaybackFragment() {
 
         if (onTouchInterceptListener != null) {
             Helpers.setField(this, "mOnTouchInterceptListener",
-                VerticalGridView.OnTouchInterceptListener { event -> onInterceptInputEvent(event) } as Any)
+                BaseGridView.OnTouchInterceptListener { event -> onInterceptInputEvent(event) } as Any)
         }
 
         val onKeyInterceptListener = Helpers.getField(this, "mOnKeyInterceptListener")
 
         if (onKeyInterceptListener != null) {
             Helpers.setField(this, "mOnKeyInterceptListener",
-                VerticalGridView.OnKeyInterceptListener { event -> onInterceptInputEvent(event) } as Any)
+                BaseGridView.OnKeyInterceptListener { event -> onInterceptInputEvent(event) } as Any)
         }
     }
 
