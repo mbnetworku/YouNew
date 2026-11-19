@@ -79,11 +79,12 @@ class EndingTimeView : TextView, TickleListener, OnDataChange {
     }
 
     private fun getEndingTime(): String? {
-        val playbackView = PlaybackPresenter.instance(context).view
+        val playbackView = PlaybackPresenter.instance(context).getView()
         var remainingTimeMs: Long = 0
 
-        if (playbackView != null && playbackView.video != null && !playbackView.video.isLive) {
-            remainingTimeMs = playbackView.durationMs - playbackView.positionMs
+        val video = playbackView?.getVideo()
+        if (playbackView != null && video != null && !video.isLive) {
+            remainingTimeMs = playbackView.getDurationMs() - playbackView.getPositionMs()
             remainingTimeMs = applySpeedCorrection(remainingTimeMs)
         }
 

@@ -68,7 +68,7 @@ open class AppDialogFragment : LeanbackSettingsFragment(), AppDialogView {
         super.onDestroy()
         Log.d(TAG, "onDestroy")
         val presenter = presenter
-        if (presenter != null && presenter.view === this) {
+        if (presenter != null && presenter.getView() === this) {
             presenter.onViewDestroyed()
         }
     }
