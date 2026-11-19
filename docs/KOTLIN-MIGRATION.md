@@ -29,9 +29,9 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 ## Batches
 | Batch | What it covers | Folders | Status |
 | --- | --- | --- | --- |
-| 1 | Player buttons and app shortcuts | `tv/ui/playback/actions`, `tv/launchers` (36 files) | done (PR #18), build passed on main, emulator tests running |
-| 2 | Small helpers and simple widgets | `tv/util` (not the Glide module), small `tv/ui/widgets` (11 files) | done, tests running |
-| 3 | Medium widgets | spinner, touch grids, clock, ending time, marquee text, live chat, loading card (9 files) | written |
+| 1 | Player buttons and app shortcuts | `tv/ui/playback/actions`, `tv/launchers` (36 files) | done (PR #18), all 4 emulators passed |
+| 2 | Small helpers and simple widgets | `tv/util` (not the Glide module), small `tv/ui/widgets` (11 files) | done (PR #19), all 4 emulators passed |
+| 3 | Medium widgets | spinner, touch grids, clock, ending time, marquee text, live chat, loading card (9 files) | tests running |
 | 4 | Larger widgets | rest of `tv/ui/widgets`, `tv/util/ViewUtil` | |
 | 5 | Cards (how videos look in rows) | `tv/presenter`, `tv/adapter` | |
 | 6 | Dialogs and settings panel | `tv/ui/dialogs`, `tv/ui/settings` | |
