@@ -532,21 +532,19 @@ class SettingsPanelView(
         content.addView(heading)
 
         categories?.forEach { category ->
-            if (category == null || category.options == null) {
-                return@forEach
-            }
+            val options = category?.options ?: return@forEach
 
             when (category.type) {
-                OptionCategory.TYPE_SINGLE_SWITCH -> category.options.forEach { addSwitchRow(it) }
+                OptionCategory.TYPE_SINGLE_SWITCH -> options.forEach { addSwitchRow(it) }
                 OptionCategory.TYPE_CHECKBOX_LIST -> {
                     addLabel(category.title)
-                    category.options.forEach { addSwitchRow(it) }
+                    options.forEach { addSwitchRow(it) }
                 }
                 OptionCategory.TYPE_RADIO_LIST -> addChoiceRow(category)
-                OptionCategory.TYPE_SINGLE_BUTTON -> category.options.forEach { addButtonRow(it) }
+                OptionCategory.TYPE_SINGLE_BUTTON -> options.forEach { addButtonRow(it) }
                 OptionCategory.TYPE_STRING_LIST -> {
                     addLabel(category.title)
-                    category.options.forEach { addInfoRow(it) }
+                    options.forEach { addInfoRow(it) }
                 }
                 else -> {
                     // chat, comments, long text: not used in Settings
@@ -597,7 +595,7 @@ class SettingsPanelView(
      * it, inside the page (no pop-up). Choosing one folds the list again.
      */
     private fun addChoiceRow(category: OptionCategory) {
-        val options: List<OptionItem> = category.options
+        val options: List<OptionItem> = category.options ?: return
         val selected = options.indexOfFirst { it.isSelected }
 
         val wrapper = LinearLayout(context)

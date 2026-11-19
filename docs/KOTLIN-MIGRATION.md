@@ -51,5 +51,5 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 18 | Right-click menu items for channel groups (`common`) | `app/presenters/dialogs/menu/providers` (6 files) | build running |
 | 19 | Player event and presenter interfaces, player helpers (`common`) | `app/presenters/interfaces` (3 files), `app/models/playback/listener` (4 files), `exoplayer/versions` (2 files) | build running |
 | 20 | Player control interfaces and player constants (`common`) | `app/models/playback/manager` (4 files) | build running |
-| 21 | Settings menu items, chat and comments receivers (`common`) | `app/models/playback/ui` (8 of 9 files) | build running |
-| 22+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 21–22 | Settings menu items and groups, chat and comments receivers (`common`) | `app/models/playback/ui` (9 files) | build running |
+| 23+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |

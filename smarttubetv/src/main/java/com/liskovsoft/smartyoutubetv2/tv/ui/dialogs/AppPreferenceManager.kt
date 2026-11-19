@@ -52,7 +52,7 @@ open class AppPreferenceManager @JvmOverloads constructor(
     private fun createLongTextPreference(category: OptionCategory): Preference {
         val pref = StringListPreference(context)
 
-        pref.dialogMessage = category.options[0].title
+        pref.dialogMessage = category.items[0].title
 
         initMultiSelectListPreference(category, pref)
 
@@ -62,7 +62,7 @@ open class AppPreferenceManager @JvmOverloads constructor(
     private fun createChatPreference(category: OptionCategory): Preference {
         val pref = ChatPreference(context)
 
-        pref.chatReceiver = category.options[0].chatReceiver
+        pref.chatReceiver = category.items[0].chatReceiver
 
         initDialogPreference(category, pref)
 
@@ -72,7 +72,7 @@ open class AppPreferenceManager @JvmOverloads constructor(
     private fun createCommentsPreference(category: OptionCategory): Preference {
         val pref = CommentsPreference(context)
 
-        pref.commentsReceiver = category.options[0].commentsReceiver
+        pref.commentsReceiver = category.items[0].commentsReceiver
 
         initDialogPreference(category, pref)
 
@@ -80,11 +80,11 @@ open class AppPreferenceManager @JvmOverloads constructor(
     }
 
     fun createButtonPreference(category: OptionCategory): Preference? {
-        if (category.options.size != 1) {
+        if (category.items.size != 1) {
             return null
         }
 
-        val item = category.options[0]
+        val item = category.items[0]
         val preference = Preference(context)
         preference.isPersistent = false
         preference.title = item.title
@@ -97,11 +97,11 @@ open class AppPreferenceManager @JvmOverloads constructor(
     }
 
     fun createSwitchPreference(category: OptionCategory): Preference? {
-        if (category.options.size != 1) {
+        if (category.items.size != 1) {
             return null
         }
 
-        val item = category.options[0]
+        val item = category.items[0]
         val preference: Preference = SwitchPreference(context)
         preference.isPersistent = false
         preference.title = item.title
@@ -133,14 +133,14 @@ open class AppPreferenceManager @JvmOverloads constructor(
     private fun initSingleSelectListPreference(category: OptionCategory, pref: ListPreference) {
         initDialogPreference(category, pref)
 
-        val prefData = createListPreferenceData(category.options)
+        val prefData = createListPreferenceData(category.items)
 
         pref.entries = prefData.entries
         pref.entryValues = prefData.values
         pref.value = prefData.defaultValue
 
         pref.setOnPreferenceChangeListener { _, newValue ->
-            for (optionItem in category.options) {
+            for (optionItem in category.items) {
                 if (newValue == optionItem.toString()) {
                     optionItem.onSelect(true)
                     break
@@ -154,7 +154,7 @@ open class AppPreferenceManager @JvmOverloads constructor(
     private fun initMultiSelectListPreference(category: OptionCategory, pref: MultiSelectListPreference) {
         initDialogPreference(category, pref)
 
-        val prefData = createListPreferenceData(category.options)
+        val prefData = createListPreferenceData(category.items)
 
         pref.entries = prefData.entries
         pref.entryValues = prefData.values
@@ -169,7 +169,7 @@ open class AppPreferenceManager @JvmOverloads constructor(
         }
 
         // All checked items. That don't means that this items is pressed recently.
-        for (item in category.options) {
+        for (item in category.items) {
             val isSelected = newValue.any { it == item.toString() }
 
             if (item.isSelected != isSelected) {
@@ -234,4 +234,8 @@ open class AppPreferenceManager @JvmOverloads constructor(
         pref.dialogTitle = category.title
         pref.key = category.toString()
     }
+
+    // Every caller checks that the options are there first
+    private val OptionCategory.items: List<OptionItem>
+        get() = options!!
 }
