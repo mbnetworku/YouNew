@@ -19,6 +19,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.SplashView
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager
 import com.liskovsoft.smartyoutubetv2.common.app.views.WebBrowserView
 import com.liskovsoft.smartyoutubetv2.common.prefs.NetworkData
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData
 import com.liskovsoft.smartyoutubetv2.tv.ui.adddevice.AddDeviceActivity
@@ -161,8 +162,8 @@ open class MainApplication : MultiDexApplication(), Configuration.Provider { // 
                 if (playerDataSource == PlayerTweaksData.PLAYER_DATA_SOURCE_OKHTTP) {
                     tweaksData.playerDataSource = PlayerTweaksData.PLAYER_DATA_SOURCE_DEFAULT
                     tweaksData.persistNow()
-                } else if (videoBufferType == PlayerData.BUFFER_HIGH || videoBufferType == PlayerData.BUFFER_HIGHEST) {
-                    playerData.videoBufferType = PlayerData.BUFFER_MEDIUM
+                } else if (videoBufferType == PlayerConstants.BUFFER_HIGH || videoBufferType == PlayerConstants.BUFFER_HIGHEST) {
+                    playerData.videoBufferType = PlayerConstants.BUFFER_MEDIUM
                     playerData.persistNow()
                 }
             }

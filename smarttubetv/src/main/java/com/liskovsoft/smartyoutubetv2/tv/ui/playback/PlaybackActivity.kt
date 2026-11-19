@@ -9,6 +9,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import com.liskovsoft.sharedutils.helpers.Helpers
 import com.liskovsoft.sharedutils.mylogger.Log
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerEngine
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView
@@ -191,7 +192,7 @@ open class PlaybackActivity : LeanbackActivity() {
 
     override fun onPause() {
         val hasDialogBug = AppDialogPresenter.instance(this).isDialogShown && Build.VERSION.SDK_INT <= 23
-        val isScreenOff = playerData.backgroundMode != PlayerData.BACKGROUND_MODE_DEFAULT && Utils.isHardScreenOff(this)
+        val isScreenOff = playerData.backgroundMode != PlayerConstants.BACKGROUND_MODE_DEFAULT && Utils.isHardScreenOff(this)
 
         if (hasDialogBug || isScreenOff) {
             mPlaybackFragment?.blockEngine(true)
@@ -249,11 +250,11 @@ open class PlaybackActivity : LeanbackActivity() {
         }
 
         when (playerData.backgroundMode) {
-            PlayerData.BACKGROUND_MODE_PLAY_BEHIND -> {
+            PlayerConstants.BACKGROUND_MODE_PLAY_BEHIND -> {
                 enterBackgroundPlayMode()
                 // Do we need to do something additional when running Play Behind?
             }
-            PlayerData.BACKGROUND_MODE_PIP -> {
+            PlayerConstants.BACKGROUND_MODE_PIP -> {
                 enterPipMode()
                 if (doNotDestroy()) {
                     mPlaybackFragment?.blockEngine(true)
@@ -263,7 +264,7 @@ open class PlaybackActivity : LeanbackActivity() {
                     //getViewManager().enableMoveToBack(true);
                 }
             }
-            PlayerData.BACKGROUND_MODE_SOUND -> {
+            PlayerConstants.BACKGROUND_MODE_SOUND -> {
                 if (doNotDestroy()) {
                     // Ensure to continue a playback
                     mPlaybackFragment?.blockEngine(true)
@@ -293,15 +294,15 @@ open class PlaybackActivity : LeanbackActivity() {
     private fun wannaEnterToPip(): Boolean {
         //return mPlaybackFragment != null && mPlaybackFragment.getBackgroundMode() == PlayerEngine.BACKGROUND_MODE_PIP && !isInPictureInPictureMode();
         //return mPlaybackFragment != null && mPlaybackFragment.isEngineBlocked() && !isInPictureInPictureMode();
-        val isPip = playerData.backgroundMode == PlayerData.BACKGROUND_MODE_PIP || isEngineBlocked()
+        val isPip = playerData.backgroundMode == PlayerConstants.BACKGROUND_MODE_PIP || isEngineBlocked()
         return isPip && !isInPictureInPictureMode
     }
 
     private fun doNotDestroy(): Boolean {
         sIsInPipMode = isInPipMode()
-        //return sIsInPipMode || mPlaybackFragment.getBackgroundMode() == PlayerEngine.BACKGROUND_MODE_SOUND;
+        //return sIsInPipMode || mPlaybackFragment.getBackgroundMode() == PlayerConstants.BACKGROUND_MODE_SOUND;
         //return sIsInPipMode || mPlaybackFragment.isEngineBlocked();
-        val isBackground = playerData.backgroundMode == PlayerEngine.BACKGROUND_MODE_SOUND || isEngineBlocked()
+        val isBackground = playerData.backgroundMode == PlayerConstants.BACKGROUND_MODE_SOUND || isEngineBlocked()
         return sIsInPipMode || isBackground
     }
 

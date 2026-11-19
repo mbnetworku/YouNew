@@ -50,4 +50,5 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 17 | Settings storage base and frame-rate switching (`common`) | `prefs/common` (2 files), `autoframerate` top level (2 files) | done (PR #24), all 4 emulators passed |
 | 18 | Right-click menu items for channel groups (`common`) | `app/presenters/dialogs/menu/providers` (6 files) | build running |
 | 19 | Player event and presenter interfaces, player helpers (`common`) | `app/presenters/interfaces` (3 files), `app/models/playback/listener` (4 files), `exoplayer/versions` (2 files) | build running |
-| 20+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 20 | Player control interfaces and player constants (`common`) | `app/models/playback/manager` (4 files) | build running |
+| 21+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
