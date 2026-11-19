@@ -47,5 +47,9 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 14 | Player screen main part | `PlaybackFragment` (2,100 lines) | done (PR #22), all 4 emulators passed |
 | 15 | Error screens (`common`) | `app/models/errors` (6 files) | done (PR #23), all 4 emulators passed |
 | 16 | Search tags and player load errors (`common`) | `app/models/search` (6 files), `exoplayer/errors` (3 files) | done (PR #23), all 4 emulators passed |
-| 17 | Settings storage base and frame-rate switching (`common`) | `prefs/common` (2 files), `autoframerate` top level (2 files) | build running |
-| 18+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 17 | Settings storage base and frame-rate switching (`common`) | `prefs/common` (2 files), `autoframerate` top level (2 files) | done (PR #24), all 4 emulators passed |
+| 18 | Right-click menu items for channel groups (`common`) | `app/presenters/dialogs/menu/providers` (6 files) | done (PR #25), all 4 emulators passed |
+| 19 | Player event and presenter interfaces, player helpers (`common`) | `app/presenters/interfaces` (3 files), `app/models/playback/listener` (4 files), `exoplayer/versions` (2 files) | done (PR #25), all 4 emulators passed |
+| 20 | Player control interfaces and player constants (`common`) | `app/models/playback/manager` (4 files) | done (PR #25), all 4 emulators passed |
+| 21–22 | Settings menu items and groups, chat and comments receivers (`common`) | `app/models/playback/ui` (9 files) | build running |
+| 23+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |

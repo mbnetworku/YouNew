@@ -276,7 +276,7 @@ open class EmbedPlayerView : PlayerView, PlaybackView {
 
         // Fullscreen playback is running. Skipping
         // Fix Android TV 12 playing on Home (top view check)
-        val view = presenter.view
+        val view = presenter.getView()
         if (view == null || view is EmbedPlayerView ||
             (!presenter.isEngineInitialized && getViewManager().topView != PlaybackView::class.java)) {
             initPlayer()
@@ -340,7 +340,7 @@ open class EmbedPlayerView : PlayerView, PlaybackView {
             Utils.removeCallbacks(stopPlaybackTask)
             val presenter = playbackPresenter!!
             // Don't replace main player!
-            if (presenter.view == null || presenter.view === this) {
+            if (presenter.getView() == null || presenter.getView() === this) {
                 presenter.onEngineReleased()
             }
             playerInitializer!!.release()

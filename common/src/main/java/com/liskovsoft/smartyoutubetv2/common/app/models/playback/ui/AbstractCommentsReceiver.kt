@@ -1,0 +1,46 @@
+package com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui
+
+import android.content.Context
+import com.liskovsoft.mediaserviceinterfaces.data.CommentGroup
+import com.liskovsoft.mediaserviceinterfaces.data.CommentItem
+import com.liskovsoft.smartyoutubetv2.common.R
+
+abstract class AbstractCommentsReceiver(context: Context) : CommentsReceiver {
+    private val mContext: Context? = context.applicationContext // Mem leak fix (holds PlaybackActivity)
+    private var mCallback: CommentsReceiver.Callback? = null
+
+    override fun addCommentGroup(commentGroup: CommentGroup?) {
+        mCallback?.onCommentGroup(commentGroup)
+    }
+
+    override fun loadBackup(backup: CommentsReceiver.Backup?) {
+        mCallback?.onBackup(backup)
+    }
+
+    override fun sync(commentItem: CommentItem?) {
+        mCallback?.onSync(commentItem)
+    }
+
+    override fun setCallback(callback: CommentsReceiver.Callback?) {
+        mCallback = callback
+    }
+
+    override fun onLoadMore(commentGroup: CommentGroup?) {
+    }
+
+    override fun onCommentClicked(commentItem: CommentItem?) {
+    }
+
+    override fun onCommentLongClicked(commentItem: CommentItem?) {
+    }
+
+    override fun onFinish(backup: CommentsReceiver.Backup?) {
+        setCallback(null) // Mem leak fix (holds AppDialogActivity)
+    }
+
+    override val loadingMessage: String?
+        get() = mContext?.getString(R.string.loading)
+
+    override val errorMessage: String?
+        get() = mContext!!.getString(R.string.section_is_empty)
+}

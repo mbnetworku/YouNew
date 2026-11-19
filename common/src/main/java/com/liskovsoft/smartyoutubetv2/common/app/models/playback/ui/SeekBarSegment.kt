@@ -1,0 +1,12 @@
+package com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui
+
+import android.graphics.Color
+
+open class SeekBarSegment {
+    @JvmField
+    var startProgress: Float = 0f
+    @JvmField
+    var endProgress: Float = 0f
+    @JvmField
+    var color: Int = Color.GREEN
+}
