@@ -46,4 +46,5 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 13 | Player screen overlays and controls | `PlaybackActivity`, `PlayerOverlayView`, `ShortsOverlayView`, `VideoPlayerGlue` | done (PR #22), all 4 emulators passed |
 | 14 | Player screen main part | `PlaybackFragment` (2,100 lines) | done (PR #22), all 4 emulators passed |
 | 15 | Error screens (`common`) | `app/models/errors` (6 files) | build running |
-| 16+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 16 | Search tags and player load errors (`common`) | `app/models/search` (6 files), `exoplayer/errors` (3 files) | build running |
+| 17+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
