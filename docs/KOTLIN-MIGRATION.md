@@ -51,7 +51,10 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 18 | Right-click menu items for channel groups (`common`) | `app/presenters/dialogs/menu/providers` (6 files) | done (PR #25), all 4 emulators passed |
 | 19 | Player event and presenter interfaces, player helpers (`common`) | `app/presenters/interfaces` (3 files), `app/models/playback/listener` (4 files), `exoplayer/versions` (2 files) | done (PR #25), all 4 emulators passed |
 | 20 | Player control interfaces and player constants (`common`) | `app/models/playback/manager` (4 files) | done (PR #25), all 4 emulators passed |
-| 21–22 | Settings menu items and groups, chat and comments receivers (`common`) | `app/models/playback/ui` (9 files) | done (PR #25), build passed (merged before the emulator tests finished) |
+| 21–22 | Settings menu items and groups, chat and comments receivers (`common`) | `app/models/playback/ui` (9 files) | done (PR #25), all 4 emulators passed |
 | 23 | Base class of all screens' logic, watch-position store (`common`) | `app/presenters/base/BasePresenter`, `app/models/playback/service/VideoStateService` | build running |
 | 24 | Sidebar sections store (`common`) | `app/presenters/service/SidebarService` | build running |
-| 25+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 25 | Base class of the player's helpers (`common`) | `app/models/playback/BasePlayerController` | build running |
+| 26 | Start-up update check, quick restore, video click action (`common`) | `app/presenters/dialogs` (3 of 6 files) | build running |
+| 27 | Account chooser, update dialog, voice-search bridge (`common`) | `app/presenters/dialogs` (other 3 files) | build running |
+| 28+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
