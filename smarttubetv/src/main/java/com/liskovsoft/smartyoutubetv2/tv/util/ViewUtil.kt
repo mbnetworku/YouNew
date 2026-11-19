@@ -165,7 +165,7 @@ object ViewUtil {
     fun isListRowEmpty(obj: Any?): Boolean {
         if (obj is ListRow) {
             val adapter = obj.adapter as VideoGroupObjectAdapter?
-            return adapter == null || adapter.isEmpty
+            return adapter == null || adapter.isEmpty()
         }
 
         return true
