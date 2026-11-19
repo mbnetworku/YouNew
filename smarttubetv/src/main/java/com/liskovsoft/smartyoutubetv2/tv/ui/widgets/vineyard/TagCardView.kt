@@ -11,7 +11,8 @@ import androidx.core.content.ContextCompat
 import androidx.leanback.widget.BaseCardView
 import com.liskovsoft.smartyoutubetv2.tv.R
 
-class TagCardView : BaseCardView {
+// open: TagPresenter makes an anonymous subclass that overrides setSelected
+open class TagCardView : BaseCardView {
     private var tagNameText: TextView? = null
     private var resultImage: ImageView? = null
 
