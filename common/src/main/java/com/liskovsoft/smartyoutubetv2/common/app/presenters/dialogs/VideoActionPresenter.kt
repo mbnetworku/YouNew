@@ -43,7 +43,7 @@ open class VideoActionPresenter private constructor(context: Context?) : BasePre
             LoadingManager.showLoading(getContext(), false)
 
             if (!mediaGroup.isEmpty) {
-                PlaybackPresenter.instance(getContext()).openVideo(Video.from(mediaGroup.mediaItems[0]))
+                PlaybackPresenter.instance(getContext()).openVideo(Video.from(mediaGroup.mediaItems!![0]))
             }
         },
         { LoadingManager.showLoading(getContext(), false) },
