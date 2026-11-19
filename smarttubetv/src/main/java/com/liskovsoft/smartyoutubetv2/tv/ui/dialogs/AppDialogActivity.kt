@@ -61,7 +61,7 @@ open class AppDialogActivity : MotherActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val newEvent = globalKeyTranslator!!.translate(event)
+        val newEvent = globalKeyTranslator!!.translate(event) ?: return true // handled by an action
         return handleNavigation(newEvent) || super.dispatchKeyEvent(newEvent)
     }
 
