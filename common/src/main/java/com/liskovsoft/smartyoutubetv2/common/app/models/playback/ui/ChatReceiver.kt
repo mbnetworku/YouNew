@@ -4,7 +4,7 @@ import com.liskovsoft.mediaserviceinterfaces.data.ChatItem
 
 interface ChatReceiver {
     fun interface Callback {
-        fun onChatItem(chatItem: ChatItem?)
+        fun onChatItem(chatItem: ChatItem)
     }
 
     fun addChatItem(chatItem: ChatItem?)

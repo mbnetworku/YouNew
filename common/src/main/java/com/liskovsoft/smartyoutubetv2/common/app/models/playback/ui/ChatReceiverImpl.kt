@@ -6,7 +6,9 @@ open class ChatReceiverImpl : ChatReceiver {
     private var mCallback: ChatReceiver.Callback? = null
 
     override fun addChatItem(chatItem: ChatItem?) {
-        mCallback?.onChatItem(chatItem)
+        if (chatItem != null) {
+            mCallback?.onChatItem(chatItem)
+        }
     }
 
     override fun setCallback(callback: ChatReceiver.Callback?) {
