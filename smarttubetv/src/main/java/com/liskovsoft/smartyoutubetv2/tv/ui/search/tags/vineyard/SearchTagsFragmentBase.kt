@@ -355,7 +355,7 @@ abstract class SearchTagsFragmentBase : SearchSupportFragment(), SearchSupportFr
         }
     }
 
-    protected fun stopSpeechService() {
+    override fun stopSpeechService() {
         // Note: Other services don't need to be stopped
         if (getSearchData().speechRecognizerType != SearchData.SPEECH_RECOGNIZER_GOTEV) {
             return

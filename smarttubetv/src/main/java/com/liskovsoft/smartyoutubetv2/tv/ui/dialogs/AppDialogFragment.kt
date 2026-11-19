@@ -126,7 +126,7 @@ open class AppDialogFragment : LeanbackSettingsFragment(), AppDialogView {
             if (category.options != null) {
                 val preference = manager!!.createPreference(category)
                 if (preference != null) {
-                    onPreferenceDisplayDialog(null, preference)
+                    displayDialog(null, preference)
                 }
             }
         } else {
@@ -134,7 +134,9 @@ open class AppDialogFragment : LeanbackSettingsFragment(), AppDialogView {
         }
     }
 
-    override fun onPreferenceDisplayDialog(caller: PreferenceFragment?, pref: Preference): Boolean {
+    override fun onPreferenceDisplayDialog(caller: PreferenceFragment, pref: Preference): Boolean = displayDialog(caller, pref)
+
+    private fun displayDialog(caller: PreferenceFragment?, pref: Preference): Boolean {
         // Fix: IllegalStateException: Activity has been destroyed
         // Possible fix: Unable to add window -- token android.os.BinderProxy is not valid; is your activity running?
         if (!Utils.checkActivity(activity)) {

@@ -268,6 +268,7 @@ open class SearchTagsFragment : SearchTagsFragmentBase() {
     }
 
     private fun isRecognitionAvailable(): Boolean {
+        val context = context ?: return false
         return try {
             SpeechRecognizer.isRecognitionAvailable(context)
         } catch (e: NullPointerException) {
