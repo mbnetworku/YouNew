@@ -36,7 +36,6 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager
 import java.lang.ref.WeakReference
-import java.lang.ref.WeakReference
 
 abstract class BasePresenter<T>(context: Context?) : Presenter<T> {
     private var mView = WeakReference<T>(null)
