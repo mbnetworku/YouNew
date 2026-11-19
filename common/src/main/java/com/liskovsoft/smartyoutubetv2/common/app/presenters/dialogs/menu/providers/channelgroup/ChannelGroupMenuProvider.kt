@@ -92,7 +92,7 @@ class ChannelGroupMenuProvider(context: Context, idx: Int) : ContextMenuProvider
                     group.add(mService.createChannel(item.getAuthor(), item.cardImageUrl, item.channelId))
                 } else {
                     group.remove(item.channelId)
-                    val data = if (presenter.currentSection != null) presenter.currentSection.data else null
+                    val data = presenter.currentSection?.data
                     if (callback != null && data is Video && Helpers.equals(data.channelGroupId, group.id)) {
                         callback.onItemAction(item, VideoMenuCallback.ACTION_REMOVE_AUTHOR)
                     }
