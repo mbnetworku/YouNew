@@ -53,4 +53,5 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 20 | Player control interfaces and player constants (`common`) | `app/models/playback/manager` (4 files) | done (PR #25), all 4 emulators passed |
 | 21–22 | Settings menu items and groups, chat and comments receivers (`common`) | `app/models/playback/ui` (9 files) | done (PR #25), build passed (merged before the emulator tests finished) |
 | 23 | Base class of all screens' logic, watch-position store (`common`) | `app/presenters/base/BasePresenter`, `app/models/playback/service/VideoStateService` | build running |
-| 24+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 24 | Sidebar sections store (`common`) | `app/presenters/service/SidebarService` | build running |
+| 25+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |

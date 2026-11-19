@@ -118,9 +118,9 @@ abstract class BasePresenter<T>(context: Context?) : Presenter<T> {
     }
 
     override fun onFinish() {
-        if (getSearchData().tempBackgroundModeClass == this.javaClass &&
-            getPlaybackPresenter().isRunningInBackground) {
-            getViewManager().startView(PlaybackView::class.java)
+        if (getSearchData()!!.tempBackgroundModeClass == this.javaClass &&
+            getPlaybackPresenter()!!.isRunningInBackground) {
+            getViewManager()!!.startView(PlaybackView::class.java)
         }
     }
 
@@ -197,9 +197,9 @@ abstract class BasePresenter<T>(context: Context?) : Presenter<T> {
                 || this is ChannelUploadsPresenter) {
             val manager = getScreensaverManager() ?: return
 
-            if (getPlayerTweaksData().isBootScreenOffEnabled
-                    && getPlayerTweaksData().screenOffTimeoutSec == 0
-                    && getPlayerTweaksData().screenOffDimmingPercents < 100) {
+            if (getPlayerTweaksData()!!.isBootScreenOffEnabled
+                    && getPlayerTweaksData()!!.screenOffTimeoutSec == 0
+                    && getPlayerTweaksData()!!.screenOffDimmingPercents < 100) {
                 manager.setBlocked(true)
                 manager.doScreenOff()
             } else {
@@ -209,33 +209,33 @@ abstract class BasePresenter<T>(context: Context?) : Presenter<T> {
         }
     }
 
-    protected open fun getMainUIData(): MainUIData = MainUIData.instance(getContext())
+    protected open fun getMainUIData(): MainUIData? = MainUIData.instance(getContext())
 
-    protected open fun getGeneralData(): GeneralData = GeneralData.instance(getContext())
+    protected open fun getGeneralData(): GeneralData? = GeneralData.instance(getContext())
 
-    protected open fun getSearchData(): SearchData = SearchData.instance(getContext())
+    protected open fun getSearchData(): SearchData? = SearchData.instance(getContext())
 
-    protected open fun getSidebarService(): SidebarService = SidebarService.instance(getContext())
+    protected open fun getSidebarService(): SidebarService? = SidebarService.instance(getContext())
 
-    protected open fun getCommentsService(): CommentsService = YouTubeServiceManager.instance().commentsService
+    protected open fun getCommentsService(): CommentsService? = YouTubeServiceManager.instance().commentsService
 
-    protected open fun getContentService(): ContentService = YouTubeServiceManager.instance().contentService
+    protected open fun getContentService(): ContentService? = YouTubeServiceManager.instance().contentService
 
-    protected open fun getSignInService(): SignInService = YouTubeServiceManager.instance().signInService
+    protected open fun getSignInService(): SignInService? = YouTubeServiceManager.instance().signInService
 
-    protected open fun getNotificationsService(): NotificationsService = YouTubeServiceManager.instance().notificationsService
+    protected open fun getNotificationsService(): NotificationsService? = YouTubeServiceManager.instance().notificationsService
 
-    protected open fun getMediaItemService(): MediaItemService = YouTubeServiceManager.instance().mediaItemService
+    protected open fun getMediaItemService(): MediaItemService? = YouTubeServiceManager.instance().mediaItemService
 
-    protected open fun getServiceManager(): MediaServiceManager = MediaServiceManager.instance()
+    protected open fun getServiceManager(): MediaServiceManager? = MediaServiceManager.instance()
 
-    protected open fun getViewManager(): ViewManager = ViewManager.instance(getContext())
+    protected open fun getViewManager(): ViewManager? = ViewManager.instance(getContext())
 
-    protected open fun getTickleManager(): TickleManager = TickleManager.instance()
+    protected open fun getTickleManager(): TickleManager? = TickleManager.instance()
 
-    protected open fun getPlaybackPresenter(): PlaybackPresenter = PlaybackPresenter.instance(getContext())
+    protected open fun getPlaybackPresenter(): PlaybackPresenter? = PlaybackPresenter.instance(getContext())
 
-    protected open fun getPlayerTweaksData(): PlayerTweaksData = PlayerTweaksData.instance(getContext())
+    protected open fun getPlayerTweaksData(): PlayerTweaksData? = PlayerTweaksData.instance(getContext())
 
     protected open fun getScreensaverManager(): ScreensaverManager? {
         val context = getContext()
