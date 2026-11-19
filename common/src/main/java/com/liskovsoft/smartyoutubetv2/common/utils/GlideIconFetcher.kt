@@ -66,6 +66,6 @@ object GlideIconFetcher {
     }
 
     fun interface Callback {
-        fun onDone(icons: List<Drawable?>?)
+        fun onDone(icons: MutableList<Drawable?>?)
     }
 }
