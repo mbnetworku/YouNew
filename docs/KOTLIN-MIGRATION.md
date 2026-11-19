@@ -55,4 +55,5 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 23 | Base class of all screens' logic, watch-position store (`common`) | `app/presenters/base/BasePresenter`, `app/models/playback/service/VideoStateService` | build running |
 | 24 | Sidebar sections store (`common`) | `app/presenters/service/SidebarService` | build running |
 | 25 | Base class of the player's helpers (`common`) | `app/models/playback/BasePlayerController` | build running |
-| 26+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 26 | Start-up update check, quick restore, video click action (`common`) | `app/presenters/dialogs` (3 of 6 files) | build running |
+| 27+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
