@@ -4,6 +4,34 @@ set -u
 PKG=com.younew.tv
 FAILED=0
 
+# Waits until the emulator answers again (at most 90 s). A freshly booted emulator (seen on API 30) can drop
+# its adb connection for a few seconds ("adb: device offline"); that is the test machine, not the app.
+wait_device() {
+  local n
+  timeout 90 adb wait-for-device 2>/dev/null || true
+  for n in 1 2 3 4 5 6 7 8 9 10; do
+    [ "$(adb shell echo ok 2>/dev/null | tr -d '\r')" = "ok" ] && return 0
+    sleep 3
+  done
+  return 1
+}
+
+# Restarts adb as root. Tries 3 times, because adbd restarts during "adb root" and the connection can drop.
+# Android 5 has no "id -u", so the check reads "uid=0(" from plain "id".
+get_root() {
+  local try
+  for try in 1 2 3; do
+    wait_device
+    adb root > /dev/null 2>&1
+    sleep 3
+    wait_device
+    adb shell id 2>/dev/null | grep -q "uid=0(" && return 0
+    echo "adb root: attempt $try did not work, trying again"
+    sleep 5
+  done
+  return 1
+}
+
 # True when the log holds a crash of the YouTv Plus process. A "FATAL EXCEPTION" of the system or of the emulator's
 # own screen-reading tool (UiAutomatorHandlerThread, seen on API 21) is not a crash of the app.
 app_crashed() {
@@ -213,8 +241,9 @@ for n in re.findall(r'<node[^>]*>', s):
     if b:
         nodes.append((t.group(1) if t else '', tuple(map(int, b.groups()))))
 width = max((b[2] for t, b in nodes), default=0)
-keys = [b for t, b in nodes if t in ('DELETE', 'SEARCH', 'G')]
-sys.exit(0 if keys and all(b[2] <= width for b in keys) else 1)
+# all three must be in the dump: a key outside the screen is left out of it, not reported outside
+keys = {t: b for t, b in nodes if t in ('DELETE', 'SEARCH', 'G')}
+sys.exit(0 if len(keys) == 3 and all(b[2] < width for b in keys.values()) else 1)
 PY
         then break; fi
         echo "keyboard still moving or not all inside (try $settle)"
@@ -669,15 +698,14 @@ adb install -r "$APK" || exit 1
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 sleep 30
+wait_device
 adb shell dumpsys window windows | grep -E "mCurrentFocus|mFocusedApp" || true
 adb logcat -d > logcat.txt
 # /data/local/tmp: the Android 5 emulators have no writable SD card
 adb shell screencap -p /data/local/tmp/screen.png && adb pull /data/local/tmp/screen.png screen.png || true
 # Sign-in screen: must open without crashing and show the QR code (screenshot in the artifacts).
 # It is not exported, so it is started as root (works on the "default" emulator images).
-if adb root > /dev/null 2>&1; then
-  sleep 3
-  adb wait-for-device
+if get_root; then
   adb shell am start -n "$PKG/com.liskovsoft.smartyoutubetv2.tv.ui.signin.SignInActivity" || true
   sleep 15
   adb shell dumpsys window windows | grep -E "mCurrentFocus" || true
@@ -1092,7 +1120,9 @@ PY
   adb logcat -d > logcat.txt
   emit_shots
 else
-  echo "adb root not available: sign-in screen not checked"
+  echo "adb root not available: the screen checks could not run"
+  echo "CHECK adb root: FAILED (no screen was checked, so this run proves nothing)"
+  FAILED=1
 fi
 
 if [ "$FAILED" != "0" ]; then
@@ -1107,7 +1137,8 @@ if app_crashed logcat.txt; then
   grep -A40 "FATAL EXCEPTION" logcat.txt
   exit 1
 fi
-if adb shell ps | grep -q "$PKG"; then
+wait_device
+if adb shell ps | grep -q "$PKG" || { sleep 5; wait_device; adb shell ps | grep -q "$PKG"; }; then
   echo "App started and is still running"
 else
   echo "App process is not running"

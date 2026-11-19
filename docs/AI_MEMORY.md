@@ -179,5 +179,19 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
 - Batch 2: the player's suggestion rows and the Search result rows load more by touch/mouse too (`ListEndWatcher`
   is public now; `SearchTagsFragmentBase.onRowScrollEnd`); `SuggestionsController.continueGroup` loads one page per
   row at a time (requests with a callback still always run).
+- PR #16 (batches 1-2) MERGED 2026-11-18. Batch 2's run failed on API 21 only: the old Home search keyboard flake
+  ('phone' mode, keys A-E at x=531..640, G missing), the other 3 emulators green. Fix attempt (batch 3):
+  `SearchPanelView` re-checks the keyboard's place after every layout of it (`pullKeyboardIn` from an
+  OnLayoutChangeListener), not once right after `fitKeyboard`; `isNarrow` before layout uses the longer screen side.
+- Batch 3 push run green on all 4 emulators. PR #17's API 30 job failed twice with `adb: device offline` about
+  30 s after launch (no crash in logcat): the fresh emulator drops adb, `adb root` then failed and the test skipped
+  to "App process is not running". Fix in `smoke-test.sh`: `wait_device` (waits for adb to answer again) after the
+  first 30 s and before the final process check, and `get_root` (3 tries, checks `uid=0(` in `id`; Android 5
+  has no `id -u`, a first version checked that and silently skipped all checks on API 21/22 while showing green).
+  A missing adb root is now `CHECK adb root: FAILED`, so a run can never go green without the screen checks.
+- API 21 keyboard flake seen again on 6f3c271 ('emulator' mode: only key row 1 and the suggestion texts 128 px to
+  the right, rows 2-5 in place; a moment later the same dump showed everything in place and typing A/B worked).
+  Looks like the dump catching the panel mid-slide or a stale Android 5 screen-reader cache. The test's settle
+  loop broke at once because it ignored keys missing from the dump; it now needs G, DELETE and SEARCH all present.
 - Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.
