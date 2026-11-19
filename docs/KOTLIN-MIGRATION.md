@@ -37,7 +37,7 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 6 | Cards (how videos look in rows) | `tv/presenter`, `tv/adapter` (22 files) | tests running (PR #21) |
 | 7 | Dialogs and settings panel | `tv/ui/dialogs`, `tv/ui/settings` (14 files) | tests running (PR #21) |
 | 8 | Search screen | `tv/ui/search` (6 files) | tests running (PR #21) |
-| 9 | Sign-in, channel, add device, web | `tv/ui/signin`, `tv/ui/channel*`, `tv/ui/adddevice`, `tv/ui/webbrowser` | |
+| 9 | Sign-in, channel, add device, web | `tv/ui/signin`, `tv/ui/channel*`, `tv/ui/adddevice`, `tv/ui/webbrowser` (10 files) | tests running (PR #21) |
 | 10 | Home / browse | `tv/ui/browse`, `tv/ui/main`, `tv/ui/common`, `tv/ui/mod` | |
 | 11 | Player screen | `tv/ui/playback` | |
 | 12+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
