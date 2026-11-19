@@ -31,12 +31,13 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | --- | --- | --- | --- |
 | 1 | Player buttons and app shortcuts | `tv/ui/playback/actions`, `tv/launchers` (36 files) | done (PR #18), all 4 emulators passed |
 | 2 | Small helpers and simple widgets | `tv/util` (not the Glide module), small `tv/ui/widgets` (11 files) | done (PR #19), all 4 emulators passed |
-| 3 | Medium widgets | spinner, touch grids, clock, ending time, marquee text, live chat, loading card (9 files) | tests running |
-| 4 | Larger widgets | rest of `tv/ui/widgets`, `tv/util/ViewUtil` | |
-| 5 | Cards (how videos look in rows) | `tv/presenter`, `tv/adapter` | |
-| 6 | Dialogs and settings panel | `tv/ui/dialogs`, `tv/ui/settings` | |
-| 7 | Search screen | `tv/ui/search` | |
-| 8 | Sign-in, channel, add device, web | `tv/ui/signin`, `tv/ui/channel*`, `tv/ui/adddevice`, `tv/ui/webbrowser` | |
-| 9 | Home / browse | `tv/ui/browse`, `tv/ui/main`, `tv/ui/common`, `tv/ui/mod` | |
-| 10 | Player screen | `tv/ui/playback` | |
-| 11+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 3 | Medium widgets | spinner, touch grids, clock, ending time, marquee text, live chat, loading card (9 files) | done (PR #20), all 4 emulators passed |
+| 4 | More widgets | loading picture, tag card, icon card, speed marquee, test grid, chat message (6 files) | tests running |
+| 5 | Largest widgets | marquee compat, complex card, navigate title, embed player, video card views, `tv/util/ViewUtil` | |
+| 6 | Cards (how videos look in rows) | `tv/presenter`, `tv/adapter` | |
+| 7 | Dialogs and settings panel | `tv/ui/dialogs`, `tv/ui/settings` | |
+| 8 | Search screen | `tv/ui/search` | |
+| 9 | Sign-in, channel, add device, web | `tv/ui/signin`, `tv/ui/channel*`, `tv/ui/adddevice`, `tv/ui/webbrowser` | |
+| 10 | Home / browse | `tv/ui/browse`, `tv/ui/main`, `tv/ui/common`, `tv/ui/mod` | |
+| 11 | Player screen | `tv/ui/playback` | |
+| 12+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
