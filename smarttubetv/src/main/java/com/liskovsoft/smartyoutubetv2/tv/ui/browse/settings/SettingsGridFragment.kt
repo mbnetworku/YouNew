@@ -117,7 +117,7 @@ open class SettingsGridFragment : GridFragment(), SettingsSection {
         clear()
 
         if (items != null) {
-            for (item in items.items) {
+            for (item in items.items.orEmpty()) {
                 adapter.add(item)
             }
         }
