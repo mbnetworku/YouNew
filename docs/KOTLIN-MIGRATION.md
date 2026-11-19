@@ -62,4 +62,5 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 30 | Web proxy settings (`common`) | `proxy` (4 of 5 files; `Proxy` is a copy of Oracle code under its own licence, so it stays Java like other vendored code) | done (PR #28), all 4 emulators passed |
 | 31 | Player decoder tweaks (`common`) | `exoplayer/versions/renderer` (5 files) | done (PR #29), all 4 emulators passed |
 | 32 | Player helpers: start-up buffer, volume boost, subtitles, zoom (`common`) | `exoplayer/other` (4 of 5 files; DebugInfoManager later) | build running |
-| 33+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 33 | Video source builder and live-stream manifest (`common`) | `exoplayer` (ExoMediaSourceFactory, LiveDashManifestParser) | build running |
+| 34+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
