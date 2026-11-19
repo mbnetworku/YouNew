@@ -11,6 +11,8 @@ Each batch is one pull request: converted files, a green build and the emulator 
 These folders are copies of other people's libraries, kept as source so they can be patched:
 `exoplayer-amzn-2.10.6/` (video player), `leanback-1.0.0/` (TV screens), `fragment-1.1.0/`, `SharedModules/`
 (commons-io, j2v8, ...), `chatkit/`, `filepicker-lib/`, `slidableactivity/`, `leanbackassistant/`.
+Also `smarttubetv/.../tv/ui/mod/` (about 9,000 lines): patched copies of Google's own TV screen classes (search screen,
+player controls, grids, link finder), kept close to Google's code for the same reason.
 Converting them would change nothing for the user, would make updating them from their authors impossible, and
 would risk the player. Kotlin and Java run on the same Android runtime and call each other freely, so mixing is normal.
 
@@ -32,12 +34,15 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 1 | Player buttons and app shortcuts | `tv/ui/playback/actions`, `tv/launchers` (36 files) | done (PR #18), all 4 emulators passed |
 | 2 | Small helpers and simple widgets | `tv/util` (not the Glide module), small `tv/ui/widgets` (11 files) | done (PR #19), all 4 emulators passed |
 | 3 | Medium widgets | spinner, touch grids, clock, ending time, marquee text, live chat, loading card (9 files) | done (PR #20), all 4 emulators passed |
-| 4 | More widgets | loading picture, tag card, icon card, speed marquee, test grid, chat message (6 files) | tests running |
-| 5 | Largest widgets | marquee compat, complex card, navigate title, embed player, video card views, `tv/util/ViewUtil` | |
-| 6 | Cards (how videos look in rows) | `tv/presenter`, `tv/adapter` | |
-| 7 | Dialogs and settings panel | `tv/ui/dialogs`, `tv/ui/settings` | |
-| 8 | Search screen | `tv/ui/search` | |
-| 9 | Sign-in, channel, add device, web | `tv/ui/signin`, `tv/ui/channel*`, `tv/ui/adddevice`, `tv/ui/webbrowser` | |
-| 10 | Home / browse | `tv/ui/browse`, `tv/ui/main`, `tv/ui/common`, `tv/ui/mod` | |
-| 11 | Player screen | `tv/ui/playback` | |
-| 12+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 4 | More widgets | loading picture, tag card, icon card, speed marquee, test grid, chat message (6 files) | done (PR #21), all 4 emulators passed |
+| 5 | Largest widgets | marquee compat, complex card, navigate title, embed player, video card views, `tv/util/ViewUtil` (10 files) | emulators passed, in PR #22 |
+| 6 | Cards (how videos look in rows) | `tv/presenter`, `tv/adapter` (22 files) | tests running (PR #22) |
+| 7 | Dialogs and settings panel | `tv/ui/dialogs`, `tv/ui/settings` (14 files) | tests running (PR #22) |
+| 8 | Search screen | `tv/ui/search` (6 files) | tests running (PR #22) |
+| 9 | Sign-in, channel, add device, web | `tv/ui/signin`, `tv/ui/channel*`, `tv/ui/adddevice`, `tv/ui/webbrowser` (10 files) | tests running (PR #22) |
+| 10 | Home / browse | `tv/ui/browse` (20 files) | tests running (PR #22) |
+| 11 | App start and shared screen parts | `tv/ui/main`, `tv/ui/common` (8 files) | tests running (PR #22) |
+| 12 | Player screen helpers | `tv/ui/playback` surfaces, seek previews, gestures, fragment bases (14 files) | tests running (PR #22) |
+| 13 | Player screen overlays and controls | `PlaybackActivity`, `PlayerOverlayView`, `ShortsOverlayView`, `VideoPlayerGlue` | tests running (PR #22) |
+| 14 | Player screen main part | `PlaybackFragment` (2,100 lines) | tests running (PR #22) |
+| 15+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
