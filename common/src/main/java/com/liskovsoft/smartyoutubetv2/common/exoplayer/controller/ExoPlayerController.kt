@@ -243,7 +243,7 @@ open class ExoPlayerController(context: Context?, eventListener: PlayerEventList
             }
         }
 
-        setQualityInfo(mTrackFormatter.qualityLabel)
+        setQualityInfo(mTrackFormatter.getQualityLabel())
 
         // Manage audio focus. E.g. use Spotify when audio is disabled. (NOT NEEDED!!!)
         //MediaTrack audioTrack = mTrackSelectorManager.getAudioTrack();
@@ -331,7 +331,7 @@ open class ExoPlayerController(context: Context?, eventListener: PlayerEventList
             }
 
             mTrackFormatter.setSpeed(speed)
-            setQualityInfo(mTrackFormatter.qualityLabel)
+            setQualityInfo(mTrackFormatter.getQualityLabel())
             mEventListener?.onSpeedChanged(speed)
         }
     }
