@@ -13,23 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.liskovsoft.smartyoutubetv2.tv.presenter
 
-package com.liskovsoft.smartyoutubetv2.tv.presenter;
+import androidx.leanback.widget.AbstractDetailsDescriptionPresenter
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
 
-import androidx.leanback.widget.AbstractDetailsDescriptionPresenter;
-
-import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
-
-public class DetailsDescriptionPresenter extends AbstractDetailsDescriptionPresenter {
-
-    @Override
-    protected void onBindDescription(ViewHolder viewHolder, Object item) {
-        Video video = (Video) item;
+open class DetailsDescriptionPresenter : AbstractDetailsDescriptionPresenter() {
+    override fun onBindDescription(viewHolder: ViewHolder, item: Any?) {
+        val video = item as Video?
 
         if (video != null) {
-            viewHolder.getTitle().setText(video.getTitle());
-            viewHolder.getSubtitle().setText(video.getAuthor());
-            viewHolder.getBody().setText(video.getSecondTitle());
+            viewHolder.title.text = video.getTitle()
+            viewHolder.subtitle.text = video.getAuthor()
+            viewHolder.body.text = video.getSecondTitle()
         }
     }
 }

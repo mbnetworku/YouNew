@@ -34,7 +34,7 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 3 | Medium widgets | spinner, touch grids, clock, ending time, marquee text, live chat, loading card (9 files) | done (PR #20), all 4 emulators passed |
 | 4 | More widgets | loading picture, tag card, icon card, speed marquee, test grid, chat message (6 files) | done (PR #21), all 4 emulators passed |
 | 5 | Largest widgets | marquee compat, complex card, navigate title, embed player, video card views, `tv/util/ViewUtil` (10 files) | tests running (PR #21) |
-| 6 | Cards (how videos look in rows) | `tv/presenter`, `tv/adapter` | |
+| 6 | Cards (how videos look in rows) | `tv/presenter`, `tv/adapter` (22 files) | tests running (PR #21) |
 | 7 | Dialogs and settings panel | `tv/ui/dialogs`, `tv/ui/settings` | |
 | 8 | Search screen | `tv/ui/search` | |
 | 9 | Sign-in, channel, add device, web | `tv/ui/signin`, `tv/ui/channel*`, `tv/ui/adddevice`, `tv/ui/webbrowser` | |
