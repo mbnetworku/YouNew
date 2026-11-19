@@ -64,5 +64,5 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 32 | Player helpers: start-up buffer, volume boost, subtitles, zoom (`common`) | `exoplayer/other` (4 of 5 files; DebugInfoManager later) | build running |
 | 33 | Video source builder and live-stream manifest (`common`) | `exoplayer` (ExoMediaSourceFactory, LiveDashManifestParser) | build running |
 | 34 | Video, audio and subtitle track matching (`common`) | `exoplayer/selector/track` (4 files) | build running |
-| 35 | Quality item contract and quality label (`common`) | `exoplayer/selector` (FormatItem, TrackInfoFormatter2) | build running |
+| 35 | Quality label (`common`) | `exoplayer/selector` (TrackInfoFormatter2; FormatItem waits until the Java files that use its constants in `switch` are Kotlin) | build running |
 | 36+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
