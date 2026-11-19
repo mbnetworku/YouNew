@@ -59,4 +59,5 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 27 | Account chooser, update dialog, voice-search bridge (`common`) | `app/presenters/dialogs` (other 3 files) | done (PR #27), all 4 emulators passed |
 | 28 | Player engine controller (`common`) | `exoplayer/controller` (2 files) | build running |
 | 29 | Screen contracts (`common`) | `app/views` (12 of 13 files; ViewManager later) | build running |
-| 30+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 30 | Web proxy settings (`common`) | `proxy` (4 of 5 files; `Proxy` is a copy of Oracle code under its own licence, so it stays Java like other vendored code) | build running |
+| 31+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
