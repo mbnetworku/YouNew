@@ -169,14 +169,14 @@ open class EmbedPlayerView : PlayerView, PlaybackView {
         exoPlayerController!!.openMerged(dashManifest, hlsPlaylistUrl)
     }
 
-    override fun getPositionMs(): Long = exoPlayerController!!.positionMs
+    override fun getPositionMs(): Long = exoPlayerController!!.getPositionMs()
 
     override fun setPositionMs(positionMs: Long) {
-        exoPlayerController!!.positionMs = positionMs
+        exoPlayerController!!.setPositionMs(positionMs)
     }
 
     override fun getDurationMs(): Long {
-        var durationMs = exoPlayerController!!.durationMs
+        var durationMs = exoPlayerController!!.getDurationMs()
 
         val liveDurationMs = currentVideo?.liveDurationMs ?: 0
 
@@ -188,30 +188,30 @@ open class EmbedPlayerView : PlayerView, PlaybackView {
     }
 
     override fun setPlayWhenReady(play: Boolean) {
-        exoPlayerController!!.playWhenReady = play
+        exoPlayerController!!.setPlayWhenReady(play)
     }
 
-    override fun getPlayWhenReady(): Boolean = exoPlayerController!!.playWhenReady
+    override fun getPlayWhenReady(): Boolean = exoPlayerController!!.getPlayWhenReady()
 
-    override fun isPlaying(): Boolean = exoPlayerController!!.isPlaying
+    override fun isPlaying(): Boolean = exoPlayerController!!.isPlaying()
 
-    override fun isLoading(): Boolean = exoPlayerController!!.isLoading
+    override fun isLoading(): Boolean = exoPlayerController!!.isLoading()
 
-    override fun getVideoFormats(): List<FormatItem>? = exoPlayerController!!.videoFormats
+    override fun getVideoFormats(): List<FormatItem>? = exoPlayerController!!.getVideoFormats()
 
-    override fun getAudioFormats(): List<FormatItem>? = exoPlayerController!!.audioFormats
+    override fun getAudioFormats(): List<FormatItem>? = exoPlayerController!!.getAudioFormats()
 
-    override fun getSubtitleFormats(): List<FormatItem>? = exoPlayerController!!.subtitleFormats
+    override fun getSubtitleFormats(): List<FormatItem>? = exoPlayerController!!.getSubtitleFormats()
 
     override fun setFormat(option: FormatItem?) {
         // NOP. Use internal selection
     }
 
-    override fun getVideoFormat(): FormatItem? = exoPlayerController!!.videoFormat
+    override fun getVideoFormat(): FormatItem? = exoPlayerController!!.getVideoFormat()
 
-    override fun getAudioFormat(): FormatItem? = exoPlayerController!!.audioFormat
+    override fun getAudioFormat(): FormatItem? = exoPlayerController!!.getAudioFormat()
 
-    override fun getSubtitleFormat(): FormatItem? = exoPlayerController!!.subtitleFormat
+    override fun getSubtitleFormat(): FormatItem? = exoPlayerController!!.getSubtitleFormat()
 
     override fun isEngineInitialized(): Boolean = exoPlayer != null
 
@@ -228,24 +228,24 @@ open class EmbedPlayerView : PlayerView, PlaybackView {
     override fun containsMedia(): Boolean = exoPlayerController?.containsMedia() ?: false
 
     override fun setSpeed(speed: Float) {
-        exoPlayerController?.speed = speed
+        exoPlayerController?.setSpeed(speed)
     }
 
-    override fun getSpeed(): Float = exoPlayerController?.speed ?: 1f
+    override fun getSpeed(): Float = exoPlayerController?.getSpeed() ?: 1f
 
     override fun setPitch(pitch: Float) {
-        exoPlayerController?.pitch = pitch
+        exoPlayerController?.setPitch(pitch)
     }
 
-    override fun getPitch(): Float = exoPlayerController?.pitch ?: 1f
+    override fun getPitch(): Float = exoPlayerController?.getPitch() ?: 1f
 
     override fun setVolume(volume: Float) {
         if (!isMute) {
-            exoPlayerController?.volume = volume
+            exoPlayerController?.setVolume(volume)
         }
     }
 
-    override fun getVolume(): Float = exoPlayerController?.volume ?: 1f
+    override fun getVolume(): Float = exoPlayerController?.getVolume() ?: 1f
 
     override fun setZoomPercents(percents: Int) {}
 
@@ -326,7 +326,7 @@ open class EmbedPlayerView : PlayerView, PlaybackView {
         // Don't use subs! Not efficient. High cpu load. Cause input lags.
         controller.selectFormat(FormatItem.SUBTITLE_NONE)
         if (isMute) {
-            controller.volume = 0f
+            controller.setVolume(0f)
         }
 
         player = newPlayer
@@ -376,7 +376,7 @@ open class EmbedPlayerView : PlayerView, PlaybackView {
 
     fun setMute(mute: Boolean) {
         isMute = mute
-        exoPlayerController?.volume = if (mute) 0f else 1f
+        exoPlayerController?.setVolume(if (mute) 0f else 1f)
     }
 
     private fun getViewManager(): ViewManager = ViewManager.instance(context)

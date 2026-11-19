@@ -67,7 +67,7 @@ open class AppDialogActivity : MotherActivity() {
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         val fragment = fragment
-        if (fragment != null && !fragment.isOverlay && ev.pointerCount == 1) {
+        if (fragment != null && !fragment.isOverlay() && ev.pointerCount == 1) {
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     outsideDownX = if (isOutsidePanel(ev)) ev.rawX else -1f
@@ -118,7 +118,7 @@ open class AppDialogActivity : MotherActivity() {
         val fragment = fragment!!
 
         // Toggle dialog
-        if (!fragment.isOverlay && (KeyHelpers.isLeftRightKey(event.keyCode) || KeyHelpers.isMenuKey(event.keyCode))) {
+        if (!fragment.isOverlay() && (KeyHelpers.isLeftRightKey(event.keyCode) || KeyHelpers.isMenuKey(event.keyCode))) {
             if (event.action == KeyEvent.ACTION_DOWN) {
                 finish()
             }
@@ -126,7 +126,7 @@ open class AppDialogActivity : MotherActivity() {
         }
 
         // Notification dialog type. Imitate notification behavior.
-        if (fragment.isOverlay && (KeyHelpers.isNavigationKey(event.keyCode) || KeyHelpers.isMenuKey(event.keyCode))) {
+        if (fragment.isOverlay() && (KeyHelpers.isNavigationKey(event.keyCode) || KeyHelpers.isMenuKey(event.keyCode))) {
             if (event.action == KeyEvent.ACTION_DOWN) {
                 finish()
             }

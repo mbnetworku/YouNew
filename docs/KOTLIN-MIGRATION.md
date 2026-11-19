@@ -52,9 +52,12 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 19 | Player event and presenter interfaces, player helpers (`common`) | `app/presenters/interfaces` (3 files), `app/models/playback/listener` (4 files), `exoplayer/versions` (2 files) | done (PR #25), all 4 emulators passed |
 | 20 | Player control interfaces and player constants (`common`) | `app/models/playback/manager` (4 files) | done (PR #25), all 4 emulators passed |
 | 21–22 | Settings menu items and groups, chat and comments receivers (`common`) | `app/models/playback/ui` (9 files) | done (PR #25), all 4 emulators passed |
-| 23 | Base class of all screens' logic, watch-position store (`common`) | `app/presenters/base/BasePresenter`, `app/models/playback/service/VideoStateService` | build running |
-| 24 | Sidebar sections store (`common`) | `app/presenters/service/SidebarService` | build running |
-| 25 | Base class of the player's helpers (`common`) | `app/models/playback/BasePlayerController` | build running |
-| 26 | Start-up update check, quick restore, video click action (`common`) | `app/presenters/dialogs` (3 of 6 files) | build running |
-| 27 | Account chooser, update dialog, voice-search bridge (`common`) | `app/presenters/dialogs` (other 3 files) | build running |
-| 28+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 23 | Base class of all screens' logic, watch-position store (`common`) | `app/presenters/base/BasePresenter`, `app/models/playback/service/VideoStateService` | done (PR #26), all 4 emulators passed |
+| 24 | Sidebar sections store (`common`) | `app/presenters/service/SidebarService` | done (PR #26), all 4 emulators passed |
+| 25 | Base class of the player's helpers (`common`) | `app/models/playback/BasePlayerController` | done (PR #27), all 4 emulators passed |
+| 26 | Start-up update check, quick restore, video click action (`common`) | `app/presenters/dialogs` (3 of 6 files) | done (PR #27), all 4 emulators passed |
+| 27 | Account chooser, update dialog, voice-search bridge (`common`) | `app/presenters/dialogs` (other 3 files) | done (PR #27), all 4 emulators passed |
+| 28 | Player engine controller (`common`) | `exoplayer/controller` (2 files) | build running |
+| 29 | Screen contracts (`common`) | `app/views` (12 of 13 files; ViewManager later) | build running |
+| 30 | Web proxy settings (`common`) | `proxy` (4 of 5 files; `Proxy` is a copy of Oracle code under its own licence, so it stays Java like other vendored code) | build running |
+| 31+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
