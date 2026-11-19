@@ -343,10 +343,11 @@ class SearchPanelView(context: Context) : FrameLayout(context) {
 
         var count = 0
         for (tag in tags) {
-            if (tag == null || TextUtils.isEmpty(tag.tag)) {
+            val text = tag?.tag
+            if (text == null || TextUtils.isEmpty(text)) {
                 continue
             }
-            chips.addView(newChip(tag.tag), chipLp())
+            chips.addView(newChip(text), chipLp())
             if (++count >= MAX_CHIPS) {
                 break
             }
