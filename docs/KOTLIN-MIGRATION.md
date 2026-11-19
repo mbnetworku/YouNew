@@ -42,5 +42,7 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 9 | Sign-in, channel, add device, web | `tv/ui/signin`, `tv/ui/channel*`, `tv/ui/adddevice`, `tv/ui/webbrowser` (10 files) | tests running (PR #21) |
 | 10 | Home / browse | `tv/ui/browse` (20 files) | tests running (PR #21) |
 | 11 | App start and shared screen parts | `tv/ui/main`, `tv/ui/common` (8 files) | tests running (PR #21) |
-| 12 | Player screen | `tv/ui/playback` | |
-| 13+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 12 | Player screen helpers | `tv/ui/playback` surfaces, seek previews, gestures, fragment bases (14 files) | tests running (PR #21) |
+| 13 | Player screen overlays and controls | `PlaybackActivity`, `PlayerOverlayView`, `ShortsOverlayView`, `VideoPlayerGlue` | |
+| 14 | Player screen main part | `PlaybackFragment` (2,100 lines) | |
+| 15+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
