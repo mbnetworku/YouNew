@@ -1,9 +1,8 @@
-package com.liskovsoft.smartyoutubetv2.common.misc;
+package com.liskovsoft.smartyoutubetv2.common.misc
 
-import android.os.Handler;
-import android.os.Looper;
-
-import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import android.os.Handler
+import android.os.Looper
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
 
 /**
  * YouNew: makes playing a video start faster.
@@ -15,37 +14,38 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
  * <br>
  * Used by the screens that show video cards (Home, Search, channels...). Runs on the main thread only to schedule.
  */
-public class VideoPrefetcher {
+object VideoPrefetcher {
     /** Rest time on a card before its data is fetched. Short enough to be ready, long enough to skip fast scrolling. */
-    private static final long REST_DELAY_MS = 600;
-    private static final Handler sHandler = new Handler(Looper.getMainLooper());
-    private static Runnable sPending;
-
-    private VideoPrefetcher() {
-    }
+    private const val REST_DELAY_MS: Long = 600
+    private val sHandler = Handler(Looper.getMainLooper())
+    private var sPending: Runnable? = null
 
     /** Call when a card gets the focus. A newer call cancels the one still waiting. */
-    public static void onCardSelected(Video video) {
-        cancel();
+    @JvmStatic
+    fun onCardSelected(video: Video?) {
+        cancel()
 
         // Only real playable videos: no channels, playlists-only items, live streams or upcoming videos
         if (video == null || !video.hasVideo() || video.isLive || video.isUpcoming) {
-            return;
+            return
         }
 
-        sPending = () -> {
-            sPending = null;
-            MediaServiceManager.instance().prefetchFormatInfo(video);
-        };
+        val pending = Runnable {
+            sPending = null
+            MediaServiceManager.instance().prefetchFormatInfo(video)
+        }
+        sPending = pending
 
-        sHandler.postDelayed(sPending, REST_DELAY_MS);
+        sHandler.postDelayed(pending, REST_DELAY_MS)
     }
 
     /** Stop a waiting fetch (the user moved on or left the screen). */
-    public static void cancel() {
-        if (sPending != null) {
-            sHandler.removeCallbacks(sPending);
-            sPending = null;
+    @JvmStatic
+    fun cancel() {
+        val pending = sPending
+        if (pending != null) {
+            sHandler.removeCallbacks(pending)
+            sPending = null
         }
     }
 }
