@@ -59,7 +59,7 @@ open class ChannelFragment : MultipleRowsFragment(), ChannelView {
         super.onSaveInstanceState(outState)
 
         // Called when the activity is paused
-        mCrashRestorer?.persistHeaderIndex(outState, position)
+        mCrashRestorer?.persistHeaderIndex(outState, getPosition())
     }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
@@ -73,7 +73,7 @@ open class ChannelFragment : MultipleRowsFragment(), ChannelView {
         mChannelPresenter?.onViewInitialized()
 
         // Restore state after crash
-        mCrashRestorer?.restoreHeader { idx, _ -> position = idx }
+        mCrashRestorer?.restoreHeader { idx, _ -> setPosition(idx) }
         mCrashRestorer?.restorePlayback()
     }
 

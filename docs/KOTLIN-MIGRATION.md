@@ -11,6 +11,8 @@ Each batch is one pull request: converted files, a green build and the emulator 
 These folders are copies of other people's libraries, kept as source so they can be patched:
 `exoplayer-amzn-2.10.6/` (video player), `leanback-1.0.0/` (TV screens), `fragment-1.1.0/`, `SharedModules/`
 (commons-io, j2v8, ...), `chatkit/`, `filepicker-lib/`, `slidableactivity/`, `leanbackassistant/`.
+Also `smarttubetv/.../tv/ui/mod/` (about 9,000 lines): patched copies of Google's own TV screen classes (search screen,
+player controls, grids, link finder), kept close to Google's code for the same reason.
 Converting them would change nothing for the user, would make updating them from their authors impossible, and
 would risk the player. Kotlin and Java run on the same Android runtime and call each other freely, so mixing is normal.
 
@@ -38,6 +40,7 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 7 | Dialogs and settings panel | `tv/ui/dialogs`, `tv/ui/settings` (14 files) | tests running (PR #21) |
 | 8 | Search screen | `tv/ui/search` (6 files) | tests running (PR #21) |
 | 9 | Sign-in, channel, add device, web | `tv/ui/signin`, `tv/ui/channel*`, `tv/ui/adddevice`, `tv/ui/webbrowser` (10 files) | tests running (PR #21) |
-| 10 | Home / browse | `tv/ui/browse`, `tv/ui/main`, `tv/ui/common`, `tv/ui/mod` | |
-| 11 | Player screen | `tv/ui/playback` | |
-| 12+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 10 | Home / browse | `tv/ui/browse` (20 files) | tests running (PR #21) |
+| 11 | App start and shared screen parts | `tv/ui/main`, `tv/ui/common` | |
+| 12 | Player screen | `tv/ui/playback` | |
+| 13+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |

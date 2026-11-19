@@ -32,7 +32,7 @@ open class ChannelUploadsFragment : VideoGridFragment(), ChannelUploadsView {
         super.onSaveInstanceState(outState)
 
         // Not robust. Because tab content often changed after reloading.
-        outState.putInt(SELECTED_ITEM_INDEX, position)
+        outState.putInt(SELECTED_ITEM_INDEX, getPosition())
     }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
@@ -44,7 +44,7 @@ open class ChannelUploadsFragment : VideoGridFragment(), ChannelUploadsView {
         mChannelUploadsPresenter?.onViewInitialized()
 
         // Restore state after crash
-        position = mRestoredItemIndex
+        setPosition(mRestoredItemIndex)
         mRestoredItemIndex = -1
     }
 

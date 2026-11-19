@@ -1,0 +1,48 @@
+package com.liskovsoft.smartyoutubetv2.tv.ui.browse
+
+import android.os.Bundle
+import com.liskovsoft.sharedutils.helpers.MessageHelpers
+import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData
+import com.liskovsoft.smartyoutubetv2.tv.R
+import com.liskovsoft.smartyoutubetv2.tv.ui.common.LeanbackActivity
+
+open class BrowseActivity : LeanbackActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        try {
+            setContentView(R.layout.fragment_main)
+        } catch (e: NoClassDefFoundError) {
+            // Failed resolution of: Landroidx/lifecycle/ViewTreeLifecycleOwner;
+            MessageHelpers.showMessage(this, e.message)
+        }
+    }
+
+    /**
+     * YouNew: one Back press leaves the app (back to your TV's home screen).
+     * Before, the first Back from the videos only opened the sidebar and the second Back left.
+     * Use Left to reach the sidebar.
+     * Inside Settings the Back key first goes back step by step (options -> list of pages -> sidebar): before, it
+     * closed the whole app from the middle of a setting.
+     */
+    override fun onBackPressed() {
+        val fragment = supportFragmentManager.findFragmentById(R.id.main_frame)
+
+        if (fragment is BrowseFragment) {
+            if (fragment.onBackStep()) {
+                return
+            }
+
+            finish()
+            return
+        }
+
+        super.onBackPressed()
+    }
+
+    override fun initTheme() {
+        val browseThemeResId = MainUIData.instance(this).colorScheme.browseThemeResId
+        if (browseThemeResId > 0) {
+            setTheme(browseThemeResId)
+        }
+    }
+}
