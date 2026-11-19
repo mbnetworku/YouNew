@@ -57,7 +57,7 @@ open class MainApplication : MultiDexApplication(), Configuration.Provider { // 
             // UnsatisfiedLinkError
         }
 
-        if (conscryptProvider != null && NetworkData.instance(this).isConscryptEnabled) {
+        if (conscryptProvider != null && NetworkData.instance(this).isConscryptEnabled()) {
             try {
                 Security.insertProviderAt(conscryptProvider, 1)
             } catch (e: Throwable) {
