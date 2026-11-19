@@ -57,8 +57,6 @@ open class PlayerOverlayView(context: Context) : FrameLayout(context) {
         }
     }
 
-    private val mHidePill = Runnable { mPill.visibility = GONE }
-
     init {
         // Controls layer (top fade, top bar, middle buttons); hidden until the player controls show
         mControls = FrameLayout(context)
@@ -148,6 +146,8 @@ open class PlayerOverlayView(context: Context) : FrameLayout(context) {
         pillLp.topMargin = dp(40)
         addView(mPill, pillLp)
     }
+
+    private val mHidePill = Runnable { mPill.visibility = GONE }
 
     fun setHost(host: Host?) {
         mHost = host
