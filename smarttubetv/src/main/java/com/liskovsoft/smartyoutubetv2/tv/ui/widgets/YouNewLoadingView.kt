@@ -71,7 +71,7 @@ class YouNewLoadingView(context: Context) : View(context) {
 
     private fun line(): String {
         val own = LoadingStatus.get()
-        if (!TextUtils.isEmpty(own)) {
+        if (!own.isNullOrEmpty()) {
             return own
         }
         val waited = SystemClock.uptimeMillis() - shownSinceMs

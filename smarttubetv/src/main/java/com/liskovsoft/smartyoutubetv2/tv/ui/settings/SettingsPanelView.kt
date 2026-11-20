@@ -507,7 +507,7 @@ class SettingsPanelView(
         }
 
         try {
-            pages[index].onClick.run()
+            pages[index].onClick?.run()
         } catch (e: RuntimeException) {
             Log.e(TAG, "Page error: %s", e.message)
             presenter.setCapture(null)

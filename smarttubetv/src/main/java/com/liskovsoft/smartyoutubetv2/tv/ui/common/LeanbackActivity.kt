@@ -43,7 +43,7 @@ abstract class LeanbackActivity : MotherActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         Log.d(TAG, event)
 
-        val newEvent = mGlobalKeyTranslator.translate(event)
+        val newEvent = mGlobalKeyTranslator.translate(event) ?: return true // handled by an action
         return super.dispatchKeyEvent(newEvent)
     }
 
