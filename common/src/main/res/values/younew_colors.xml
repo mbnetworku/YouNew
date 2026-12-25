@@ -32,6 +32,11 @@
     <color name="yn_glass_pill">#30FFFFFF</color>
     <color name="yn_glass_pill_focus">#4DFFFFFF</color>
     <color name="yn_glass_pill_edge">#A6FFFFFF</color>
+    <!-- buttons that look like small pieces of glass -->
+    <color name="yn_glass_button_top">#33FFFFFF</color>
+    <color name="yn_glass_button_middle">#14FFFFFF</color>
+    <color name="yn_glass_button_bottom">#1FFFFFFF</color>
+    <color name="yn_glass_button_edge">#59FFFFFF</color>
     <!-- menus and pop-ups: dark glass (see GlassDrawable). plain = without a picture of the page behind it -->
     <color name="yn_glass_menu_base">#0F0F0F</color>
     <color name="yn_glass_menu_tint">#99090A0C</color>

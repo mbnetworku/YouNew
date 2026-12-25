@@ -196,7 +196,47 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
 - Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.
 
-### 33.34: the glass keeps a finished picture (step 2 of the test round; 2026-12-25, local build, NOT published)
+### 33.35: small glass search box, glass buttons, time bar in small steps (2026-12-25, local build, NOT published, NOT committed)
+Owner: glass for the top like the side menu; a first version as a long bar was refused ("I need only the search area, the mic area, not that
+big"). Then: the Search page must look the same, the box a little wider, the time bar must not jump 10 seconds, the buttons must stay in sight.
+- SEARCH BOX: `GlassPanelView` under the microphone and the search words only (`NavigateTitleView.setGlass`, `placeGlass`); the logo has no glass.
+  Sizes are in `dimens.xml` (`younew_top_*`); the width is about that of YouTube's own box. The top line stays while the page scrolls
+  (`BrowseSupportFragment.IS_TOP_BAR_FLOATING`), a soft fade under it keeps texts apart (`addShade`).
+- SAME ON THE SEARCH PAGE: `GlassSearchBox` (new) for the keyboard page and the results, at the same place and size as on Home, so nothing jumps.
+  Behind it on the results: the rows (`header.z = 1f`, because the glass must be painted after them). On the keyboard page nothing lies behind it.
+- WIDE GLASS: there is mostly nothing right behind it, so it takes its colour from the videos 40-90 dp below, upside down and faint. It follows
+  the page 110 ms after a change (`WIDE_MS`), so never in the first picture of a movement, which is the most work for the rows. The finished
+  glass is one hardware layer.
+- BUTTONS: one look for all, `younew_glass_button_states` (at rest `younew_glass_button`, chosen `younew_glass_button_lit`; colours
+  `yn_glass_button_*`). Used by SPACE / CLEAR / SEARCH, Filters, the channel page, empty pages, the sign-in page (its main button stays red),
+  and the player (`PlayerButtonView`; `ControlBar` draws one glass behind buttons that belong together). It is a plain drawing without a
+  blurred page behind it, so it costs nothing while moving. Still white when chosen: letters of the keyboard, suggestions, player buttons.
+- TIME BAR (`PlaybackTransportRowPresenter.ViewHolder`): one press = 5 s, quick presses grow up to 1/60 of the video, a held key runs 2-20 % of
+  the video per second. The mark glides (`moveMarkTo`). The video jumps ONCE, 0.5 s after the last key; OK = at once, Back = stay, Up/Down =
+  jump and go to the buttons. Leaving the screen ends a move (`endSeek`). Before: 10 s each and the video loaded after every press.
+- The step is `PlayerData.getSeekIncrementMs`. The old standard (10 s) is replaced by 5 s once (field 63); a choice made by the user stays.
+- The buttons stay while moving; the Pause picture doesn't change meanwhile. The preview picture stands above the mark (`placePreview`), and the
+  turning dots (`R.id.younew_loading`) are hidden until the video jumps: they covered it.
+- MEASURED (Android 12 box, prepared, signed-out copy, same minutes, with / without the glass): late pictures right
+  4 / 3 %, down 10 / 6 %, up 5 / 3 %, first cards 8 / 5 %. That was before the glass waited 110 ms. Afterwards the box was slower as a whole,
+  for the old and the new build alike (down 12 and 11 %), so it is NOT proven that the waiting helps; it only means less work.
+  After a jump the film ran again within 1 to 2 s (single, quick and held presses; public test film).
+- TESTED there: Home, Shorts, open menu, Search, results, Filters, Arabic (all of these), time bar with single, quick and held keys. Also: paused stays
+  paused, Home in the middle of a move, all kinds of buttons, Left from Play goes to Previous. No crash.
+- README (33.35): rewritten for the user. The "no ads" wording is only what the code (the player request asks for no ad parts) and the tests
+  back up. Pictures in `docs/readme/` (home, menu, search, results, channel, player, settings, settings-appearance) come from the signed-out
+  copy, so no account or e-mail is on them; `search-languages.jpg` and `subscriptions.jpg` are no longer shown there (old look, can go).
+- NOT tested: the Shorts buttons with their new edge, phones, Android 5 to 11, the row of preview pictures (another choice in Settings), a screen reader, live videos.
+- LESSONS: pictures of the player need the other video view (`isTextureViewEnabled`), and in that build the film hangs after a jump: judge jumps only
+  in the normal build, by `dumpsys SurfaceFlinger --latency` of the layer named "...(BLAST)#0". `input` can't hold a key: a `monkey -f` script
+  with `DispatchKey(...)` and a repeat count can. The YouTube app on the test box is signed in now: don't test in it any more.
+
+### 33.34: the glass keeps a finished picture (step 2 of the test round; 2026-12-25, published)
+- **Published 2026-12-25 from the owner's PC, without an Action:** 4 files (all, armeabi-v7a, arm64-v8a, x86) of commit 8979980, signed with the
+  published key `f1a8be92`. The downloads were compared with the files on the PC. The public armeabi-v7a file has the same parts as the one tested
+  on the TV, apart from the build time. An update from 33.31 to this file was not tried on a device; the other three files were not run at all.
+- HOW: `:smarttubetv:assembleStfdroidRelease` without options, sign the files again (the script on the owner's PC takes `-Version`), check key, version
+  and private data, `gh release create`, download without a login and compare.
 Owner said "Start step 2". Same look was the condition: old and new glass compared point by point, difference under 0.3 of 255.
 - CAUSE: the glass recorded `behind.draw()`, which only LINKS to the views of the page. Every step any view moved made the blur
   dirty again, also without an `invalidate()`. And a node with a `RenderEffect` drawn with four different clips is blurred four times.
@@ -217,7 +257,7 @@ Owner said "Start step 2". Same look was the condition: old and new glass compar
   counts the first picture of each key press. `debug.hwui.overdraw show` shows what is painted several times. `atrace gfx view` names extra
   layers ("alpha caused saveLayer"). A test copy with a lower version code doesn't install over a newer one, without a message.
 
-### 33.33: sections and rows without a hang (step 1 of the test round; 2026-12-25, local build, NOT published)
+### 33.33: sections and rows without a hang (step 1 of the test round; 2026-12-25, published with 33.34)
 Owner said yes to step 1 of the plan below. One step at a time: the owner tries each version before the next step starts.
 - BUILD IN STEPS: `BuildPace` gives each picture 6 ms for new lines; `Grid`/`GridLayoutManager` stop when the time is used up and go
   on in the next picture. Only for grids with `setBuildsInSteps(true)` (Home rows and the video grids, not the player rows).
@@ -250,7 +290,7 @@ main folder of the owner's PC and is NOT for GitHub.
   `speed-profile` later). The "gpu percentile" of `gfxinfo` goes UP when there is less to do (the chip lowers its clock): count
   late pictures instead, three runs each. R8 made the file 14 % smaller but not clearly faster.
 
-### 33.32: glass menus everywhere, account on top of the side menu (2026-12-25, local build, NOT published)
+### 33.32: glass menus everywhere, account on top of the side menu (2026-12-25, published with 33.34)
 Owner sent a picture of the bottom bar of YouTube's phone app and asked for the same glass on the side menu, then on "every
 menu, pop-up menu, everything", and for a narrower side menu. (32.97 had another glass look, which was refused; this one was liked.)
 - SIDE MENU: `GlassPanelView` (leanback) under the list. Android 12 and newer: the page behind it is recorded in a sixth of its

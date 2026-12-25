@@ -15,7 +15,6 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.Rect;
 import android.util.AttributeSet;
 import android.view.View;
@@ -42,8 +41,8 @@ class ControlBar extends LinearLayout {
     private boolean mIsSharedFocusEnabled = true;
     private boolean mDefaultFocusToMiddle = true;
     private boolean mFocusRecovery = true;
-    // YouNew: the see-through pills behind the buttons that belong together
-    private final Paint mPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    // YouNew: the pieces of glass behind the buttons that belong together (one for each group)
+    private final android.util.SparseArray<android.graphics.drawable.Drawable> mGlass = new android.util.SparseArray<>();
 
     public ControlBar(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -61,7 +60,6 @@ class ControlBar extends LinearLayout {
     private void setupLook() {
         setWillNotDraw(false);
         setGravity(android.view.Gravity.CENTER_VERTICAL);
-        mPillPaint.setColor(PlayerButtonView.PILL_COLOR);
     }
 
     /** YouNew: which pill a button belongs to (0 = none). */
@@ -79,7 +77,7 @@ class ControlBar extends LinearLayout {
         }
     }
 
-    /** YouNew: draws one pill behind each run of buttons that belong together. */
+    /** YouNew: draws one piece of glass behind each run of buttons that belong together. */
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
@@ -91,9 +89,13 @@ class ControlBar extends LinearLayout {
             }
             if (getGroup(start) != 0) {
                 View first = getChildAt(start);
-                float radius = first.getHeight() / 2f;
-                canvas.drawRoundRect(new android.graphics.RectF(first.getLeft(), first.getTop(),
-                        getChildAt(end).getRight(), first.getBottom()), radius, radius, mPillPaint);
+                android.graphics.drawable.Drawable glass = mGlass.get(getGroup(start));
+                if (glass == null) {
+                    glass = androidx.core.content.ContextCompat.getDrawable(getContext(), com.liskovsoft.smartyoutubetv2.tv.R.drawable.younew_glass_button).mutate();
+                    mGlass.put(getGroup(start), glass);
+                }
+                glass.setBounds(first.getLeft(), first.getTop(), getChildAt(end).getRight(), first.getBottom());
+                glass.draw(canvas);
             }
             start = end + 1;
         }

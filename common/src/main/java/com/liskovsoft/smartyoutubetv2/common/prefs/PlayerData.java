@@ -861,7 +861,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         mIsEndingTimeEnabled = Helpers.parseBoolean(split, 34, false);
         mIsDoubleRefreshRateEnabled = Helpers.parseBoolean(split, 35, true);
         mIsSeekConfirmPlayEnabled = Helpers.parseBoolean(split, 36, false);
-        mSeekIncrementMs = Helpers.parseInt(split, 37, 10_000);
+        mSeekIncrementMs = Helpers.parseInt(split, 37, 5_000);
         // old subs size px
         mSubtitleScale = Helpers.parseFloat(split, 39, 1.0f);
         mPlayerVolume = Helpers.parseFloat(split, 40, 1.0f);
@@ -887,6 +887,12 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         mLastAudioLanguages = Helpers.parseStrList(split, 60);
         mIsVideoFlipEnabled = Helpers.parseBoolean(split, 61, false);
         mIsAudioDelayEnabled = Helpers.parseBoolean(split, 62, false);
+
+        // YouNew: one press on the time bar moves 5 seconds. The 10 seconds kept by older versions were only their standard,
+        // so they are replaced once; whoever chooses 10 seconds from now on keeps them.
+        if (!Helpers.parseBoolean(split, 63, false) && mSeekIncrementMs == 10_000) {
+            mSeekIncrementMs = 5_000;
+        }
 
         if (speeds != null) {
             for (String speedSpec : speeds) {
@@ -924,7 +930,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
                 mIsNumberKeySeekEnabled, mIsSkip24RateEnabled, mAfrPauseMs, mIsLiveChatEnabled, mLastSubtitleFormats, mLastSpeed, mRotationAngle,
                 mZoomPercents, mPlaybackMode, mAudioLanguage, mSubtitleLanguage, mEnabledSubtitlesPerChannel, mIsSubtitlesPerChannelEnabled,
                 mIsSpeedPerChannelEnabled, Helpers.mergeArray(mSpeeds.values().toArray()), mPitch, mIsSkipShortsEnabled, mLastAudioLanguages,
-                mIsVideoFlipEnabled, mIsAudioDelayEnabled
+                mIsVideoFlipEnabled, mIsAudioDelayEnabled, true // the step of the time bar is the user's own, or the new standard
         ));
     }
 

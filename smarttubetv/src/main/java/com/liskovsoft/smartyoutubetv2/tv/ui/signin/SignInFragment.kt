@@ -440,9 +440,14 @@ open class SignInFragment : Fragment(), SignInView {
         b.isFocusable = true
         b.isClickable = true
 
-        val base = if (primary) ACCENT else ContextCompat.getColor(b.context, R.color.yn_signin_button)
-        val normal = round(base, 28)
-        val lit = round(if (primary) 0xFFFF4D66.toInt() else ContextCompat.getColor(b.context, R.color.yn_signin_button_lit), 28)
+        if (!primary) { // a glass button like everywhere else; only the main one is red
+            b.setBackgroundResource(R.drawable.younew_glass_button_states)
+            b.setOnClickListener(listener)
+            return b
+        }
+
+        val normal = round(ACCENT, 28)
+        val lit = round(0xFFFF4D66.toInt(), 28)
         lit.setStroke(dp(3), ContextCompat.getColor(b.context, R.color.yn_ring)) // focus ring like the rest of the app
         val states = StateListDrawable()
         states.addState(intArrayOf(android.R.attr.state_focused), lit)

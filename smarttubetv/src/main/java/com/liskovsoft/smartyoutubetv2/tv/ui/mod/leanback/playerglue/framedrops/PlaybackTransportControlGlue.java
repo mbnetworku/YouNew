@@ -313,7 +313,8 @@ public class PlaybackTransportControlGlue<T extends PlayerAdapter>
             getHost().setControlsOverlayAutoHideEnabled(isPlaying);
         }
 
-        if (mPlayPauseAction != null) {
+        // YouNew: while the user moves along the bar the video waits, but the button can be seen: it must not change for that moment
+        if (mPlayPauseAction != null && !mPlaybackSeekUiClient.mIsSeek) {
             int index = !isPlaying
                     ? PlaybackControlsRow.PlayPauseAction.INDEX_PLAY
                     : PlaybackControlsRow.PlayPauseAction.INDEX_PAUSE;

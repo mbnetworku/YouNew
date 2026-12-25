@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YouNew: a glass button that lights up when it is chosen, like the entries of the side menu -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/younew_glass_button_lit" />
+    <item android:state_pressed="true" android:drawable="@drawable/younew_glass_button_lit" />
+    <item android:state_hovered="true" android:drawable="@drawable/younew_glass_button_lit" />
+    <item android:drawable="@drawable/younew_glass_button" />
+</selector>

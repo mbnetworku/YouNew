@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YouNew: the words in the glass search box -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/yn_text_strong" />
+    <item android:color="@color/yn_text" />
+</selector>

@@ -21,6 +21,11 @@
     <dimen name="younew_menu_room">110dp</dimen> <!-- YouNew: the open menu is so much wider than the closed one -->
     <dimen name="browse_search_pill_width">250dp</dimen>
     <dimen name="browse_search_pill_height">30dp</dimen>
+    <dimen name="younew_top_glass_start">13.5dp</dimen> <!-- YouNew: with this the glass search box begins as high as the glass menu (14dp) -->
+    <dimen name="younew_top_glass_edge">7dp</dimen> <!-- YouNew: so much glass around the microphone and the search words -->
+    <dimen name="younew_top_search_width">300dp</dimen> <!-- YouNew: the search words' part of the glass -->
+    <dimen name="younew_search_page_side">6dp</dimen> <!-- YouNew: with this the Search page begins where the videos of the Home screen begin -->
+    <dimen name="younew_top_shade_height">76dp</dimen> <!-- YouNew: ends where the title of the first row begins -->
     <!-- text_badge_image_view.xml, default: 12sp -->
     <dimen name="card_badge_text_size">13sp</dimen>
     <!-- YouNew: the texts start where the picture starts, and nobody needs a shadow on a dark screen (it was a dark box) -->

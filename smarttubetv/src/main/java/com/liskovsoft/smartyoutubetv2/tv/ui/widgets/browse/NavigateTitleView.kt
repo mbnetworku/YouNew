@@ -3,12 +3,18 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse
 import android.app.Activity
 import android.content.Context
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Rect
+import android.graphics.Shader
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.PaintDrawable
 import android.util.AttributeSet
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import androidx.leanback.widget.GlassPanelView
 import androidx.leanback.widget.SearchOrbView
 import androidx.leanback.widget.TitleView
 import androidx.leanback.widget.TitleViewAdapter.BRANDING_VIEW_VISIBLE
@@ -35,9 +41,12 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.common.DataChangeBase.OnDataC
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils
 import com.liskovsoft.smartyoutubetv2.tv.R
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tooltips.TooltipCompatHandler
+import com.liskovsoft.smartyoutubetv2.tv.ui.search.SearchPanelView
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.search.LongClickSearchOrbView
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.time.DateTimeView
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil
+import kotlin.math.abs
+import kotlin.math.ceil
 
 /**
  * View that supports dpad navigation between children<br/>
@@ -77,6 +86,7 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
+        placeGlass()
         hideBadgeUnderButtons()
     }
 
@@ -135,16 +145,106 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
         }
     }
 
-    /** YouNew: the search box and the buttons beside it glide aside while the side menu is open, and back again. */
+    private var glass: GlassPanelView? = null
+
+    /**
+     * YouNew: puts the microphone and the search box on one small piece of dark glass, with this page shining through it.
+     * @param pageColor the colour of the page where it is empty
+     */
+    fun setGlass(page: View?, pageColor: Int) {
+        val panel = findViewById<GlassPanelView>(R.id.younew_top_glass)
+
+        if (page == null || panel == null || glass != null) {
+            return
+        }
+
+        glass = panel
+        panel.setBehind(page)
+        panel.setBaseColor(pageColor)
+        panel.setOnClickListener { findViewById<View>(R.id.search_pill)?.performClick() } // a mouse may hit the edge
+
+        val edge = resources.getDimensionPixelSize(R.dimen.younew_top_glass_edge)
+        findViewById<View>(R.id.title_buttons_scroll)?.apply { setPaddingRelative(edge, paddingTop, paddingEnd, paddingBottom) }
+        findViewById<TextView>(R.id.search_pill)?.apply {
+            layoutParams = (layoutParams as MarginLayoutParams).also {
+                it.width = resources.getDimensionPixelSize(R.dimen.younew_top_search_width)
+                it.marginStart = edge / 2
+            }
+            setPaddingRelative(edge * 3 / 2, 0, edge, 0)
+            setBackgroundResource(R.drawable.younew_top_search_bg)
+            setTextColor(ContextCompat.getColorStateList(context, R.color.younew_top_search_text))
+        }
+        findViewById<SearchPanelView.MicButton>(R.id.voice_button)?.isOnGlass = true
+
+        val top = resources.getDimensionPixelSize(R.dimen.younew_top_glass_start)
+        setPaddingRelative(paddingStart, top, paddingEnd, paddingTop + paddingBottom - top)
+
+        addShade(page, pageColor)
+        showGlass()
+    }
+
+    /** YouNew: the glass is there when the search box is (it can be switched off, and some screens hide it). */
+    private fun showGlass() {
+        glass?.visibility = findViewById<View>(R.id.search_pill)?.visibility ?: View.GONE
+    }
+
+    /** YouNew: lays the glass around the microphone and the search box, wherever they are (from right to left too). */
+    private fun placeGlass() {
+        val panel = glass ?: return
+        val buttons = findViewById<View>(R.id.title_buttons_scroll) ?: return
+        val pill = findViewById<View>(R.id.search_pill) ?: return
+        val row = pill.parent as? View ?: return
+        val edge = resources.getDimensionPixelSize(R.dimen.younew_top_glass_edge)
+        val left = buttons.left + row.left
+        val top = buttons.top + row.top + pill.top - edge
+        val bottom = top + pill.height + 2 * edge
+
+        if (isRtl()) {
+            panel.layout(left + pill.left - edge, top, buttons.right, bottom)
+        } else {
+            panel.layout(buttons.left, top, left + pill.right + edge, bottom)
+        }
+    }
+
+    private var shade: View? = null
+
+    /**
+     * YouNew: the page fades away at the top, so no half lines of text stand around the search box and the logo. The shade lies
+     * right on the page, under the side menu; the glass doesn't show it, because it looks at the page itself.
+     */
+    private fun addShade(page: View, pageColor: Int) {
+        val frame = page.parent as? ViewGroup ?: return
+        val height = resources.getDimensionPixelSize(R.dimen.younew_top_shade_height)
+        val fade = LinearGradient(0f, 0f, 0f, height.toFloat(),
+            intArrayOf(ColorUtils.setAlphaComponent(pageColor, 248), ColorUtils.setAlphaComponent(pageColor, 225),
+                ColorUtils.setAlphaComponent(pageColor, 0)), floatArrayOf(0f, 0.8f, 1f), Shader.TileMode.CLAMP)
+
+        shade = View(context).apply {
+            background = PaintDrawable().also { it.paint.shader = fade }
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+            visibility = this@NavigateTitleView.visibility
+        }
+        frame.addView(shade, frame.indexOfChild(page) + 1, LayoutParams(LayoutParams.MATCH_PARENT, height))
+    }
+
+    /** YouNew: the search box, its glass and the buttons beside it glide aside while the side menu is open, and back again. */
     fun makeRoomForMenu(isOpen: Boolean) {
         val buttons = findViewById<View>(R.id.title_buttons_scroll) ?: return
         val room = if (isOpen) resources.getDimension(R.dimen.younew_menu_room) * (if (isRtl()) -1 else 1) else 0f
 
         buttons.animate().cancel()
         if (isLaidOut && isShown) {
-            buttons.animate().translationX(room).setDuration(200).withEndAction { hideBadgeUnderButtons() }.start()
+            val way = ceil(abs(room - buttons.translationX)).toInt()
+            buttons.animate().translationX(room).setDuration(200)
+                .setUpdateListener { glass?.glideTo(buttons.translationX, way) }
+                .withEndAction {
+                    glass?.glideTo(room, 0)
+                    hideBadgeUnderButtons()
+                }
+                .start()
         } else {
             buttons.translationX = room
+            glass?.glideTo(room, 0)
         }
     }
 
@@ -155,12 +255,14 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
     fun setHiddenBySection(hidden: Boolean) {
         hiddenBySection = hidden
         super.setVisibility(if (hidden) View.GONE else askedVisibility)
+        shade?.visibility = visibility
     }
 
     /** Remembers what the Home screen asks for, and keeps the bar away while the section hides it. */
     override fun setVisibility(visibility: Int) {
         askedVisibility = visibility
         super.setVisibility(if (hiddenBySection) View.GONE else visibility)
+        shade?.visibility = getVisibility()
     }
 
     override fun onFinishInflate() {
@@ -240,6 +342,8 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
                 }
             }
         }
+
+        showGlass()
 
         if (isAccountViewEnabled) {
             accountView?.visibility = searchVisibility
@@ -343,6 +447,7 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
         for (id in SEARCH_BUTTONS) {
             findViewById<View>(id)?.visibility = if (isSearchOrbEnabled) View.VISIBLE else View.GONE
         }
+        showGlass()
         accountView!!.visibility = if (isAccountViewEnabled) View.VISIBLE else View.GONE
         languageView!!.visibility = if (isLanguageViewEnabled) View.VISIBLE else View.GONE
         globalClock!!.visibility = if (isGlobalClockEnabled) View.VISIBLE else View.GONE

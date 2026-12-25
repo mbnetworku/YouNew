@@ -28,6 +28,7 @@ class YouNewLoadingView(context: Context) : View(context) {
     private var shownSinceMs: Long = 0
 
     init {
+        id = R.id.younew_loading
         dot.color = ContextCompat.getColor(context, R.color.yn_text_strong)
 
         textPaint.color = ContextCompat.getColor(context, R.color.yn_text_strong)

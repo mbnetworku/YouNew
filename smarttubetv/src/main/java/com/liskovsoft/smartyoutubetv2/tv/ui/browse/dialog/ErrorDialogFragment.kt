@@ -111,20 +111,14 @@ open class ErrorDialogFragment(private val mDialogData: ErrorFragmentData?) : Er
                 button.isFocusableInTouchMode = true
                 ViewUtil.enableSingleClick(button)
 
-                // YouNew: rounded button, white when focused
+                // YouNew: a glass button
                 val density = resources.displayMetrics.density
                 button.setBackgroundResource(R.drawable.empty_state_button)
                 button.isAllCaps = false
                 button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
                 button.typeface = AppLook.typeface(button.context, true)
                 button.setPadding((28 * density).toInt(), (10 * density).toInt(), (28 * density).toInt(), (10 * density).toInt())
-                button.setTextColor(
-                    ColorStateList(
-                        arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf(android.R.attr.state_focused), intArrayOf()),
-                        intArrayOf(ContextCompat.getColor(button.context, R.color.yn_on_pill_strong), ContextCompat.getColor(button.context, R.color.yn_on_pill_strong),
-                            ContextCompat.getColor(button.context, R.color.yn_text_strong))
-                    )
-                )
+                button.setTextColor(ContextCompat.getColor(button.context, R.color.yn_text_strong))
             }
         } else {
             (Helpers.getField(this, "mButton") as Button?)?.visibility = View.GONE

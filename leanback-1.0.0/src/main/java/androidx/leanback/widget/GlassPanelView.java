@@ -44,8 +44,13 @@ public class GlassPanelView extends View {
     private static final float AROUND_DP = 20f;
     /** The outermost part of that is only a faint glow on the edge: it doesn't follow every movement, but is right when the page rests. */
     private static final float GLOW_DP = 3f;
+    /** A flat, wide glass catches the light of what lies this far below it: often there is nothing right behind it. */
+    private static final float LIGHT_FROM_DP = 40f;
+    private static final float LIGHT_TO_DP = 90f;
     /** A little less than two pictures at 60 pictures a second. */
     private static final long TWO_PICTURES_MS = 25;
+    /** A wide glass follows the page in about every seventh picture: it is low and very soft, so that is hardly seen. */
+    private static final long WIDE_MS = 110;
     private static final long REST_MS = 120;
     private static final long LAST_LOOK_MS = 700;
 
@@ -53,6 +58,8 @@ public class GlassPanelView extends View {
     private final Paint mSheen = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mRim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mRect = new RectF();
+    /** So far the glass is gliding sideways at the moment. */
+    private int mWay;
     private final float mDensity;
     private int mBaseColor;
     @Nullable
@@ -61,6 +68,10 @@ public class GlassPanelView extends View {
     private View mBehind;
 
     private final BehindGlass mBehindGlass = new BehindGlass();
+    /** The same for the part below a wide glass that its light comes from, and whether that light is an old one now. */
+    private final BehindGlass mBelowGlass = new BehindGlass();
+    private final Rect mLit = new Rect();
+    private boolean mIsLightOld;
     private final int[] mPlace = new int[2];
     /** The part of the page (place in the window) that the glass shows now, and the one it has a painting of. */
     private final Rect mSeen = new Rect();
@@ -68,6 +79,8 @@ public class GlassPanelView extends View {
     private final Rect mWatched = new Rect();
     private boolean mIsPaintingOld = true;
     private long mDrawnAtMs;
+    /** When any glass was drawn anew: two of them (menu and search box) take turns, so one picture never has to carry both. */
+    private static long sAnyDrawnAtMs;
     private boolean mIsPlanned;
     private long mPageMovedAtMs;
     private long mLastLookAskedMs;
@@ -81,7 +94,7 @@ public class GlassPanelView extends View {
         return true;
     };
 
-    /** Draws the glass in the picture after the next one. */
+    /** Draws the glass in one of the next pictures. */
     private final Runnable mPlanned = () -> {
         mIsPlanned = false;
         drawAgain();
@@ -108,35 +121,64 @@ public class GlassPanelView extends View {
         mSeen.set(mPlace[0] - around, mPlace[1] - around, mPlace[0] + width + around, mPlace[1] + getHeight() + around);
     }
 
+    /** Lying flat, like the search box (the side menu stands upright). */
+    private boolean isWide() {
+        return getWidth() > getHeight();
+    }
+
+    /** All of the page that the glass needs: what is seen in it, also on its way, and for a wide one where its light comes from. */
+    private void setNeeded(Rect part) {
+        part.set(mSeen);
+        part.inset(-mWay, 0);
+        if (isWide()) {
+            part.bottom = mPlace[1] + getHeight() + Math.round(LIGHT_TO_DP * mDensity);
+        }
+    }
+
     /** The width the panel has when it has finished opening or closing. */
     private int finalWidth() {
         ViewGroup.LayoutParams lp = getLayoutParams();
         return lp != null && lp.width > 0 ? lp.width : getWidth();
     }
 
-    /** Draws the glass again if something behind it looks different, in every second picture at most: a blurred page needs no more. */
+    /**
+     * Draws the glass again if something behind it looks different, in every second picture at most: a blurred page needs no
+     * more. A wide glass (the search box) waits longer, and never joins in the first picture of a movement: that one is the
+     * most work for the rows.
+     */
     private void followPage() {
         int width = finalWidth();
         findSeen(Math.max(getWidth(), width));
-        boolean isAtRest = getWidth() == width;
+        boolean isAtRest = getWidth() == width && mWay == 0;
         mWatched.set(isAtRest || !mPainted.contains(mSeen) ? mSeen : mPainted);
         int glow = Math.round(GLOW_DP * mDensity);
         mWatched.inset(glow, glow);
         boolean hasChanged = mBehindGlass.hasChanged(mBehind, mWatched);
-        mIsPaintingOld |= hasChanged;
+        if (isWide()) {
+            int bottom = mPlace[1] + getHeight();
+            mLit.set(mSeen.left, bottom + Math.round(LIGHT_FROM_DP * mDensity), mSeen.right, bottom + Math.round(LIGHT_TO_DP * mDensity));
+            mIsLightOld |= mBelowGlass.hasChanged(mBehind, mLit);
+        }
+        mIsPaintingOld |= hasChanged || mIsLightOld;
         mPageMovedAtMs = SystemClock.uptimeMillis();
 
         if (isDirty()) {
             return; // it is drawn in this picture anyway
         }
 
-        if (!hasChanged) {
+        long now = AnimationUtils.currentAnimationTimeMillis();
+        if (isWide() && (hasChanged || mIsLightOld)) {
+            if (!mIsPlanned) {
+                mIsPlanned = true;
+                postDelayed(mPlanned, WIDE_MS);
+            }
+        } else if (!hasChanged) {
             if (!mIsLastLookPlanned) {
                 mIsLastLookPlanned = true;
                 mLastLookAskedMs = mPageMovedAtMs;
                 postDelayed(mLastLook, REST_MS);
             }
-        } else if (AnimationUtils.currentAnimationTimeMillis() - mDrawnAtMs < TWO_PICTURES_MS) {
+        } else if (now - mDrawnAtMs < TWO_PICTURES_MS || sAnyDrawnAtMs == now) {
             if (!mIsPlanned) {
                 mIsPlanned = true;
                 postOnAnimation(mPlanned);
@@ -150,6 +192,8 @@ public class GlassPanelView extends View {
     private void drawAgain() {
         mIsPaintingOld = true;
         mDrawnAtMs = AnimationUtils.currentAnimationTimeMillis();
+        sAnyDrawnAtMs = mDrawnAtMs;
+        mIsLightOld = false;
         invalidate();
     }
 
@@ -201,6 +245,19 @@ public class GlassPanelView extends View {
         invalidate();
     }
 
+    /**
+     * Moves the glass sideways, one step of a glide (makes room for the open side menu).
+     * @param way how far the whole glide goes at most: the page is painted once for all of it. 0 when it has arrived.
+     */
+    public void glideTo(float x, int way) {
+        if (mWay != way) {
+            mWay = way;
+            mIsPaintingOld = true;
+        }
+        setTranslationX(x);
+        invalidate(); // other things lie behind it now
+    }
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
@@ -217,11 +274,24 @@ public class GlassPanelView extends View {
         super.onDetachedFromWindow();
     }
 
+    /** While it was hidden, nobody looked for changes behind it. */
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (visibility == VISIBLE) {
+            mIsPaintingOld = true;
+            invalidate();
+        }
+    }
+
     private float cornerRadius() {
         return Math.min(RADIUS_DP * mDensity, Math.min(getWidth(), getHeight()) / 2f);
     }
 
-    /** The colours run over the whole panel, so they are made again for a new size (also while the menu opens). */
+    /**
+     * The colours run over the whole panel, so they are made again for a new size (also while the menu opens). The clearer
+     * edges and the bright line are on the two long sides: left and right in the menu, above and below in the search box.
+     */
     @SuppressLint("DrawAllocation")
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
@@ -233,8 +303,11 @@ public class GlassPanelView extends View {
 
         int edge = color(mBackdrop != null ? R.color.younew_glass_edge : R.color.younew_glass_plain);
         int middle = color(mBackdrop != null ? R.color.younew_glass_middle : R.color.younew_glass_plain);
-        float band = Math.min(0.5f, 16 * mDensity / w); // clearer glass along the two long sides
-        mTint.setShader(new LinearGradient(0, 0, w, 0,
+        boolean isWide = isWide();
+        // the finished glass is kept as one picture and only put together again when it changes; not while the menu gets wider
+        setLayerType(mBackdrop != null && w == finalWidth() ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE, null);
+        float band = Math.min(isWide ? 0.35f : 0.5f, 16 * mDensity / (isWide ? h : w)); // clearer glass along the two long sides
+        mTint.setShader(new LinearGradient(0, 0, isWide ? 0 : w, isWide ? h : 0,
                 new int[]{edge, middle, middle, edge}, new float[]{0, band, 1 - band, 1}, Shader.TileMode.CLAMP));
 
         if (h == oldh && mSheen.getShader() != null) {
@@ -249,9 +322,10 @@ public class GlassPanelView extends View {
 
         int bright = color(R.color.younew_glass_rim_bright);
         int soft = color(R.color.younew_glass_rim_soft);
-        float end = Math.min(0.5f, 40 * mDensity / h); // the light line is bright along the sides and fades at both ends
+        float end = Math.min(isWide ? 0.35f : 0.5f, 40 * mDensity / h); // the light line fades at both ends
         mRim.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{soft, bright, bright, soft}, new float[]{0, end, 1 - end, 1}, Shader.TileMode.CLAMP));
+                isWide ? new int[]{bright, soft, soft, bright} : new int[]{soft, bright, bright, soft},
+                new float[]{0, end, 1 - end, 1}, Shader.TileMode.CLAMP));
     }
 
     private int color(int resId) {
@@ -277,12 +351,13 @@ public class GlassPanelView extends View {
             if (mIsPaintingOld || !mPainted.contains(mSeen)) {
                 // while the menu opens, the page is painted once, as wide as it will be seen in the end
                 findSeen(Math.max(w, finalWidth()));
-                mPainted.set(mSeen);
+                setNeeded(mPainted);
                 mBackdrop.paintPage(mBehind, mBehindGlass, mPainted);
                 mIsPaintingOld = false;
                 findSeen(w);
             }
-            mBackdrop.draw(canvas, this, mSeen, mPainted, mBaseColor, cornerRadius());
+            mRect.set(0, 0, w, h);
+            mBackdrop.draw(canvas, mRect, mSeen, mPainted, mBaseColor, cornerRadius(), isWide());
         }
 
         float radius = cornerRadius();
@@ -300,6 +375,8 @@ public class GlassPanelView extends View {
     private static class Backdrop {
         private static final float SMALLER = 6f;
         private static final float BLUR_DP = 6.5f;
+        /** Softer in a glass that is lit from below: only the colours of the videos are wanted there, not their shapes. */
+        private static final float LIT_BLUR_DP = 13f;
         private static final float STRONGER_COLOURS = 1.7f;
         /** A little less light than the page itself: white names stay easy to read over a white picture. */
         private static final float LIGHT = 0.85f;
@@ -307,25 +384,42 @@ public class GlassPanelView extends View {
         private static final float[] STEP_INSIDE_DP = {0f, 2.5f, 5f, 8f};
         private static final float[] STEP_BEND_DP = {17f, 10f, 4.5f, 0f};
 
+        private static final float LIGHT_STRENGTH = 0.45f;
+
+        /** The light of the videos below a wide glass. */
+        private final RenderNode mLight = new RenderNode("younew_glass_light");
         /** The part of the page behind the glass, in its own size. */
         private final RenderNode mPage = new RenderNode("younew_glass_page");
         private final RenderNode mNode = new RenderNode("younew_glass");
         /** The same picture with the blur done: it is shown four times (see the steps), and the blur is only worked out once. */
         private final RenderNode mFinished = new RenderNode("younew_glass_done");
-        private final Path mShape = new Path();
+        private final Path mStep = new Path();
         private final float mDensity;
+        private float mBlurDp;
 
         Backdrop(float density) {
             mDensity = density;
+            setBlur(BLUR_DP);
+            mFinished.setUseCompositingLayer(true, null);
+            mLight.setAlpha(LIGHT_STRENGTH);
+            mLight.setHasOverlappingRendering(false); // each part is drawn faint: no extra picture has to be put together for it
+        }
+
+        /** How soft the page is seen; its colours get stronger and a little darker too. */
+        private void setBlur(float blurDp) {
+            if (mBlurDp == blurDp) {
+                return;
+            }
+
+            mBlurDp = blurDp;
             ColorMatrix colours = new ColorMatrix();
             colours.setSaturation(STRONGER_COLOURS);
             ColorMatrix light = new ColorMatrix();
             light.setScale(LIGHT, LIGHT, LIGHT, 1);
             colours.postConcat(light);
-            float radius = BLUR_DP * density / SMALLER;
+            float radius = blurDp * mDensity / SMALLER;
             mNode.setRenderEffect(RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(colours),
                     RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)));
-            mFinished.setUseCompositingLayer(true, null);
         }
 
         /** Paints this part of the page anew. */
@@ -340,18 +434,31 @@ public class GlassPanelView extends View {
         }
 
         /** Draws what is seen of the painted part, small and blurred, and stretches it to the panel's size. */
-        void draw(Canvas canvas, View panel, Rect seen, Rect painted, int baseColor, float radius) {
+        void draw(Canvas canvas, RectF glass, Rect seen, Rect painted, int baseColor, float radius, boolean isLit) {
             int around = Math.round(AROUND_DP * mDensity);
             int smallW = (int) Math.ceil(seen.width() / SMALLER);
             int smallH = (int) Math.ceil(seen.height() / SMALLER);
+
+            if (isLit) {
+                setBlur(LIT_BLUR_DP);
+                catchLight(seen, painted);
+            }
 
             mNode.setPosition(0, 0, smallW, smallH);
             RecordingCanvas small = mNode.beginRecording(smallW, smallH);
             try {
                 small.drawColor(baseColor); // the page itself has no background of its own
+                small.save();
+                if (isLit) {
+                    small.scale(1, (float) smallH / mLight.getHeight());
+                    small.drawRenderNode(mLight);
+                    small.restore();
+                    small.save();
+                }
                 small.scale(1 / SMALLER, 1 / SMALLER);
                 small.translate(painted.left - seen.left, painted.top - seen.top);
                 small.drawRenderNode(mPage);
+                small.restore();
             } finally {
                 mNode.endRecording();
             }
@@ -365,14 +472,34 @@ public class GlassPanelView extends View {
             }
 
             for (int i = 0; i < STEP_INSIDE_DP.length; i++) {
-                drawStep(canvas, panel, STEP_INSIDE_DP[i] * mDensity, STEP_BEND_DP[i] * mDensity, around, radius);
+                drawStep(canvas, glass, STEP_INSIDE_DP[i] * mDensity, STEP_BEND_DP[i] * mDensity, around, radius);
+            }
+        }
+
+        /** The top of the videos below the glass, faint and upside down, as in a mirror: what is nearest shines on the lower edge. */
+        private void catchLight(Rect seen, Rect painted) {
+            int around = Math.round(AROUND_DP * mDensity);
+            float from = seen.bottom - around + LIGHT_FROM_DP * mDensity;
+            float tall = (LIGHT_TO_DP - LIGHT_FROM_DP) * mDensity;
+            int w = (int) Math.ceil(seen.width() / SMALLER);
+            int h = (int) Math.ceil(tall / SMALLER);
+
+            mLight.setPosition(0, 0, w, h);
+            RecordingCanvas canvas = mLight.beginRecording(w, h);
+            try {
+                canvas.translate(0, h);
+                canvas.scale(1 / SMALLER, -1 / SMALLER);
+                canvas.translate(painted.left - seen.left, painted.top - from);
+                canvas.drawRenderNode(mPage);
+            } finally {
+                mLight.endRecording();
             }
         }
 
         /** One step of the bent edge (the last one is the flat middle): the page, pressed together towards the centre. */
-        private void drawStep(Canvas canvas, View panel, float inside, float bend, float around, float radius) {
-            float halfW = panel.getWidth() / 2f;
-            float halfH = panel.getHeight() / 2f;
+        private void drawStep(Canvas canvas, RectF glass, float inside, float bend, float around, float radius) {
+            float halfW = glass.width() / 2;
+            float halfH = glass.height() / 2;
             if (inside >= halfW || inside >= halfH) {
                 return;
             }
@@ -380,11 +507,12 @@ public class GlassPanelView extends View {
             int saved = canvas.save();
             if (inside > 0) {
                 float corner = Math.max(0, radius - inside);
-                mShape.rewind();
-                mShape.addRoundRect(inside, inside, 2 * halfW - inside, 2 * halfH - inside, corner, corner, Path.Direction.CW);
-                canvas.clipPath(mShape);
+                mStep.rewind();
+                mStep.addRoundRect(glass.left + inside, glass.top + inside, glass.right - inside, glass.bottom - inside,
+                        corner, corner, Path.Direction.CW);
+                canvas.clipPath(mStep);
             }
-            canvas.scale(halfW / (halfW + bend), halfH / (halfH + bend), halfW, halfH);
+            canvas.scale(halfW / (halfW + bend), halfH / (halfH + bend), glass.centerX(), glass.centerY());
             canvas.translate(-around, -around);
             canvas.scale(SMALLER, SMALLER);
             canvas.drawRenderNode(mFinished);

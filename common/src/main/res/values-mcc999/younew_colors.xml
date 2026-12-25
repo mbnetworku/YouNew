@@ -22,6 +22,10 @@
     <color name="yn_glass_pill">#1A000000</color>
     <color name="yn_glass_pill_focus">#33000000</color>
     <color name="yn_glass_pill_edge">#4D000000</color>
+    <color name="yn_glass_button_top">#0A000000</color>
+    <color name="yn_glass_button_middle">#12000000</color>
+    <color name="yn_glass_button_bottom">#1A000000</color>
+    <color name="yn_glass_button_edge">#33000000</color>
     <color name="yn_glass_menu_base">#FFFFFF</color>
     <color name="yn_glass_menu_tint">#CCFFFFFF</color>
     <color name="yn_glass_menu_plain">#0A000000</color>

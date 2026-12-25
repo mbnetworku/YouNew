@@ -85,6 +85,9 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val root = super.onCreateView(inflater, container, savedInstanceState)
+        // YouNew: the page passes behind the top bar
+        (titleView as? NavigateTitleView)?.setGlass(root?.findViewById(R.id.browse_container_dock),
+            ContextCompat.getColor(inflater.context, Helpers.getThemeAttr(inflater.context, R.attr.brandColor)))
 
         mProgressBarManager.setRootView(root as ViewGroup?)
 

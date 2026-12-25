@@ -79,8 +79,18 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
      * A ViewHolder for the PlaybackControlsRow supporting seek UI.
      */
     public class ViewHolder extends PlaybackRowPresenter.ViewHolder implements PlaybackSeekUi {
-        private static final long SPEED_INCREASE_PERIOD_MS = 1000;
-        private static final double SPEED_INCREASE_FACTOR = 1.5;
+        /** One press moves so far; quick presses in a row move further, but never more than this part of the video at once. */
+        private static final long STEP_MS = 5_000;
+        private static final int PARTS_OF_VIDEO = 60;
+        /** While the key is held: this part of the video in a second, more with every second, up to the last one. */
+        private static final double HOLD_START = 0.02;
+        private static final double HOLD_MORE = 0.05;
+        private static final double HOLD_MOST = 0.2;
+        private static final long HOLD_LEAST_MS = 10_000;
+        /** The video jumps once, this long after the last press. */
+        private static final long JUMP_AFTER_MS = 500;
+        /** The mark goes this part of what is left of its way in every picture. */
+        private static final double GLIDE = 0.3;
         private static final int CONTROLS_MODE_FULL = 0;
         private static final int CONTROLS_MODE_COMPACT = 1;
         final Presenter.ViewHolder mDescriptionViewHolder;
@@ -126,8 +136,17 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         PlaybackSeekDataProvider mSeekDataProvider;
         long[] mPositions;
         int mPositionsLength;
-        long mSeekIncrementMs = -1;
-        long mSeekStartTimeMs;
+        long mSeekIncrementMs;
+        int mPresses; // in a row, in the same direction
+        boolean mIsPressForward;
+        long mPressedMs;
+        long mLastKeyMs;
+        double mMarkAim; // where the mark is going, and where it is now (0 = start of the video, 1 = end)
+        double mMarkShown;
+        boolean mIsGliding;
+        final int[] mPlace = new int[2];
+        final Runnable mGlide = this::glide;
+        final Runnable mJump = () -> endSeek(false);
         final PlayerData mPlayerData;
 
         // MOD: update quality info
@@ -280,34 +299,117 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                 updateThumbsInSeek(forward ? thumbHeroIndex - 1 : thumbHeroIndex, forward);
             }
 
-            double ratio = (double) newPos / mTotalTimeInMs;     // Range: [0, 1]
-            mProgressBar.setProgress((int) (ratio * Integer.MAX_VALUE)); // Could safely cast to int
+            moveMarkTo((double) newPos / mTotalTimeInMs);
             mSeekClient.onSeekPositionChanged(newPos);
         }
 
-        void resetSeekIncrement() {
-            mSeekIncrementMs = -1;
+        /** YouNew: lets the mark on the bar glide to its new place (0 = start, 1 = end) instead of jumping there. */
+        void moveMarkTo(double place) {
+            mMarkAim = place;
+            if (!mIsGliding) {
+                mIsGliding = true;
+                mMarkShown = (double) mProgressBar.getProgress() / Integer.MAX_VALUE;
+                glide();
+            }
+        }
+
+        /** YouNew: one picture of the glide. */
+        private void glide() {
+            double left = mMarkAim - mMarkShown;
+            if (!mInSeek) {
+                mIsGliding = false; // from here on the mark follows the video again
+                return;
+            }
+            if (Math.abs(left) < 0.0004) {
+                mMarkShown = mMarkAim;
+                mIsGliding = false;
+            } else {
+                mMarkShown += left * GLIDE;
+                mProgressBar.postOnAnimation(mGlide);
+            }
+            mProgressBar.setProgress((int) (mMarkShown * Integer.MAX_VALUE));
+            placePreview();
+        }
+
+        /** YouNew: the preview picture (and the name of the chapter) stays right above the mark, but never leaves the bar's width. */
+        private void placePreview() {
+            float x = 0;
+            if (mThumbsBar.getChildCount() == 1) { // a row of pictures fills the whole width
+                mProgressBar.getLocationInWindow(mPlace);
+                float barLeft = mPlace[0];
+                mThumbsBarWrapper.getLocationInWindow(mPlace);
+                barLeft -= mPlace[0] - mThumbsBarWrapper.getTranslationX();
+                boolean hasTitle = mThumbsBarTitle.getVisibility() == View.VISIBLE;
+                float half = Math.max(mThumbsBar.getHeroWidth(), hasTitle ? mThumbsBarTitle.getWidth() : 0) / 2f;
+                float barWidth = mProgressBar.getWidth();
+                float middle = Math.max(half, Math.min(barWidth - half, (float) mMarkShown * barWidth));
+                x = barLeft + middle - mThumbsBarWrapper.getWidth() / 2f;
+            }
+            mThumbsBarWrapper.setTranslationX(x);
+        }
+
+        /** YouNew: the turning dots would cover the preview picture; they come back when the video jumps. */
+        private void showLoading(boolean show) {
+            View dots = view.getRootView().findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.younew_loading);
+            if (dots != null) {
+                dots.setAlpha(show ? 1 : 0);
+            }
+        }
+
+        /** How far this press (or this repeat of a held key) moves; worked out in {@link #planStep}. */
+        long calculateSeekIncrement() {
+            return mSeekIncrementMs;
         }
 
         /**
-         * Implement non-linear seek speed<br/>
-         * By increasing seek speed by 1.5 every 1 second.
+         * YouNew: works out how far a key event moves. A press is a small step, quick presses in a row become larger ones. A
+         * held key runs along the bar: as fast as fits the length of the video, and faster the longer it is held.
          */
-        long calculateSeekIncrement() {
-            if (mSeekIncrementMs == -1) {
-                mSeekStartTimeMs = System.currentTimeMillis();
-                mSeekIncrementMs = mPlayerData.getSeekIncrementMs();
+        void planStep(KeyEvent event, boolean forward) {
+            long now = event.getEventTime();
+
+            if (event.getRepeatCount() == 0) {
+                mPresses = mInSeek && mIsPressForward == forward ? mPresses + 1 : 1;
+                mIsPressForward = forward;
+                mPressedMs = now;
+                long step = firstStep();
+                mSeekIncrementMs = Math.min(step * Math.max(1, mPresses - 2), Math.max(step, mTotalTimeInMs / PARTS_OF_VIDEO));
             } else {
-                // increase seek speed by 1.5 every 1 second
-                long timePassed = System.currentTimeMillis() - mSeekStartTimeMs;
-                long timeFactor = timePassed / SPEED_INCREASE_PERIOD_MS;
-                if (timeFactor == 1) {
-                    mSeekStartTimeMs = System.currentTimeMillis();
-                    mSeekIncrementMs *= SPEED_INCREASE_FACTOR;
-                }
+                double held = (now - mPressedMs) / 1_000d;
+                double perSecond = Math.max(HOLD_LEAST_MS, mTotalTimeInMs * Math.min(HOLD_MOST, HOLD_START + HOLD_MORE * held));
+                mSeekIncrementMs = Math.round(perSecond * Math.min(100, Math.max(0, now - mLastKeyMs)) / 1_000);
             }
 
-            return mSeekIncrementMs;
+            mLastKeyMs = now;
+        }
+
+        /** YouNew: the step of a single press: five seconds, or what the user has chosen. */
+        private long firstStep() {
+            int chosen = mPlayerData.getSeekIncrementMs();
+            return chosen > 0 ? chosen : STEP_MS;
+        }
+
+        /** YouNew: a key that moves along the bar. The video itself jumps only once, a moment after the last press. */
+        boolean onSeekKey(KeyEvent event, boolean forward, boolean isConfirmed) {
+            mProgressBar.removeCallbacks(mJump);
+
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                planStep(event, forward);
+                setControlsMode(CONTROLS_MODE_COMPACT);
+                onForward(forward);
+            } else if (mInSeek && !isConfirmed) {
+                mProgressBar.postDelayed(mJump, JUMP_AFTER_MS);
+            }
+
+            return true;
+        }
+
+        /** YouNew: ends the moving at once: the video goes to the mark, or stays where it was. The preview picture goes away. */
+        void endSeek(boolean cancelled) {
+            if (mInSeek) {
+                stopSeek(cancelled);
+                setControlsMode(CONTROLS_MODE_FULL);
+            }
         }
 
         void updateThumbsInSeek(int thumbHeroIndex, boolean forward) {
@@ -387,12 +489,10 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                     }
         };
 
-        boolean onForward() {
-            return onForward(true);
-        }
-
-        boolean onBackward() {
-            return onForward(false);
+        /** One step without a key (screen readers). */
+        boolean onStep(boolean forward) {
+            mSeekIncrementMs = firstStep();
+            return onForward(forward);
         }
 
         boolean onForward(boolean forward) {
@@ -471,44 +571,18 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                     switch (keyCode) {
                         case KeyEvent.KEYCODE_DPAD_UP:
                         case KeyEvent.KEYCODE_DPAD_DOWN:
-                            if (!mInSeek) {
-                                setControlsMode(CONTROLS_MODE_FULL);
-                            }
-
-                            // eat DPAD UP/DOWN in seek mode
-                            return mInSeek;
+                            // YouNew: the buttons can be seen while moving, so Up and Down go there at once
+                            endSeek(false);
+                            setControlsMode(CONTROLS_MODE_FULL);
+                            return false;
                         case KeyEvent.KEYCODE_DPAD_LEFT:
                         case KeyEvent.KEYCODE_MINUS:
                         case KeyEvent.KEYCODE_MEDIA_REWIND:
-                            if (keyEvent.getAction() == KeyEvent.ACTION_DOWN) {
-                                setControlsMode(CONTROLS_MODE_COMPACT);
-                                onBackward();
-                            } else {
-                                // MOD: resume immediately after seeking
-
-                                if ((mPlayerData.isSeekConfirmPauseEnabled() || mPlayerData.isSeekConfirmPlayEnabled()) && keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                                    return true;
-                                }
-
-                                stopSeek(false);
-                            }
-                            return true;
+                            return onSeekKey(keyEvent, false, isSeekConfirmed() && keyCode == KeyEvent.KEYCODE_DPAD_LEFT);
                         case KeyEvent.KEYCODE_DPAD_RIGHT:
                         case KeyEvent.KEYCODE_PLUS:
                         case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
-                            if (keyEvent.getAction() == KeyEvent.ACTION_DOWN) {
-                                setControlsMode(CONTROLS_MODE_COMPACT);
-                                onForward();
-                            } else {
-                                // MOD: resume immediately after seeking
-
-                                if ((mPlayerData.isSeekConfirmPauseEnabled() || mPlayerData.isSeekConfirmPlayEnabled()) && keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                                    return true;
-                                }
-
-                                stopSeek(false);
-                            }
-                            return true;
+                            return onSeekKey(keyEvent, true, isSeekConfirmed() && keyCode == KeyEvent.KEYCODE_DPAD_RIGHT);
                         //case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: // MOD: act as OK? (handled somewhere else, inside player glue)
                         case KeyEvent.KEYCODE_DPAD_CENTER:
                         case KeyEvent.KEYCODE_ENTER:
@@ -516,7 +590,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                                 return false; // use pause toggle handler
                             }
                             if (keyEvent.getAction() == KeyEvent.ACTION_DOWN) {
-                                stopSeek(false);
+                                endSeek(false);
                             }
                             // Fix: is video is paused previously then you should click OK twice to play
                             return mIsPlaying; // use pause toggle handler only if playback is paused
@@ -528,7 +602,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                             if (keyEvent.getAction() == KeyEvent.ACTION_UP) {
                                 // SeekBar does not support cancel in accessibility mode, so always
                                 // "confirm" if accessibility is on.
-                                stopSeek(Build.VERSION.SDK_INT >= 21
+                                endSeek(Build.VERSION.SDK_INT >= 21
                                         ? !mProgressBar.isAccessibilityFocused() : true);
                             }
                             return true;
@@ -539,12 +613,12 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
             mProgressBar.setAccessibilitySeekListener(new SeekBar.AccessibilitySeekListener() {
                 @Override
                 public boolean onAccessibilitySeekForward() {
-                    return onForward();
+                    return onStep(true);
                 }
 
                 @Override
                 public boolean onAccessibilitySeekBackward() {
-                    return onBackward();
+                    return onStep(false);
                 }
 
                 @Override
@@ -581,6 +655,11 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
             mSeekClient = client;
         }
 
+        /** Whether the user has chosen that a move has to be confirmed with OK. */
+        private boolean isSeekConfirmed() {
+            return mPlayerData.isSeekConfirmPauseEnabled() || mPlayerData.isSeekConfirmPlayEnabled();
+        }
+
         boolean startSeek() {
             if (mInSeek) {
                 return true;
@@ -590,6 +669,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                 return false;
             }
             mInSeek = true;
+            showLoading(false);
             mSeekClient.onSeekStarted();
             mSeekDataProvider = mSeekClient.getPlaybackSeekDataProvider();
             mPositions = mSeekDataProvider != null ? mSeekDataProvider.getSeekPositions() : null;
@@ -615,6 +695,9 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                 return;
             }
             mInSeek = false;
+            showLoading(true);
+            mPresses = 0;
+            mProgressBar.removeCallbacks(mJump);
             mSeekClient.onSeekFinished(cancelled);
             if (mSeekDataProvider != null) {
                 mSeekDataProvider.reset();
@@ -625,7 +708,6 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
             mSeekDataProvider = null;
             mPositions = null;
             mPositionsLength = 0;
-            resetSeekIncrement();
         }
 
         // MOD: seek ui tweaks
@@ -644,10 +726,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                     mThumbsBar.clearThumbBitmaps();
                     break;
                 case CONTROLS_MODE_COMPACT:
-                    // YouNew: the buttons are under the bar now: keep their place, so the bar does not move
-                    mControlsVh.view.setVisibility(View.INVISIBLE);
-                    mSecondaryControlsVh.view.setVisibility(View.INVISIBLE);
-                    mCenterControlsVh.view.setVisibility(View.INVISIBLE);
+                    // YouNew: the buttons under the bar stay there while moving, as on YouTube
                     mDescriptionViewHolder.view.setVisibility(View.GONE);
                     mAdditionalInfo.setVisibility(View.GONE);
                     //mTimeInfo.setVisibility(View.GONE);
@@ -1179,6 +1258,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         if (row != null) {
             row.setOnPlaybackProgressChangedListener(null);
         }
+        vh.mProgressBar.removeCallbacks(vh.mJump);
 
         super.onUnbindRowViewHolder(holder);
     }
