@@ -9,7 +9,8 @@ Read this first, then [TECHNICAL.md](TECHNICAL.md) (how the project is built) an
 - Android TV style YouTube client, fork of SmartTube, app id `com.younew.tv`, name **YouTV Plus**, minSdk 21, target 34.
 - Used on an Android 5.1.1 TV box (KII PRO, 32-bit ARM, driven by a USB mouse, often no remote) and on the owner's phone.
 - Code: `smarttubetv/` (UI), `common/` (presenters, data), `leanback-1.0.0/` (modified sidebar), `MediaServiceCore/` (YouTube API).
-- Releases are built and published only by GitHub Actions (`.github/workflows/build-apk.yml`).
+- Releases are built and signed on the owner's PC with the published key (certificate SHA-256 starts `f1a8be92`) and uploaded by hand.
+  **Do not run GitHub Actions**: the owner does not want them (2026-12-25), the workflow is switched off.
 
 ## Rules
 1. **No secrets in the repository, ever.** No keystore, password, token, `keystore.properties`, Wi-Fi name, IP address,

@@ -197,6 +197,10 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.
 
 ### 33.31: new name YouTV Plus, new logo, compared with YouTube's TV app (2026-12-25; the Releases page shows if it is published)
+- **Published 2026-12-25 from the owner's PC, without an Action:** 4 files (all, armeabi-v7a, arm64-v8a, x86) signed with the published key
+  `f1a8be92`, so 33.19 can update in place. No `modern` files any more; the old modern app takes the normal ones. The downloads were compared
+  with the files on the PC. An update from 33.19 was not tried on a device; only armeabi-v7a was tested (Android 12 box, local key).
+- **The owner wants no GitHub Actions.** The workflow is switched off; the emulator tests do not run any more, so test on the TV before a release.
 Owner: "the old logo is very bad", wants a completely fresh one; name everywhere "YouTV Plus"; README up to date.
 - **Logo, chosen by the owner** from pictures: a TV frame with a star at its open corner and a play sign. Black tile, white frame, red play
   sign and star (#FF3B47), "Plus" in #FF4B55. Turned down: the letter y/Y, orange, and everything like the old logo. Don't change it unasked.
@@ -205,8 +209,8 @@ Owner: "the old logo is very bad", wants a completely fresh one; name everywhere
   `younew_badge.xml` (sidebar), `docs/readme/header.svg` and `logo.svg`. The name in the pictures is drawn with lines, no font is used.
 - **Name:** `app_name`, `browse_title`, the texts in all languages, documents, title of releases. NOT changed, or updates would break: the app
   id `com.younew.tv`, the file names `YouTvPlus*.apk`, the repository's address.
-- **Publishing:** releases on GitHub are signed with the key in the repository's secrets, local builds with another one. A local file must
-  not be published: Android refuses it as an update of the published app. Use the workflow (by hand, only when the owner says so).
+- **Publishing:** the published app has the key `f1a8be92`, the test builds for the owner's TV another one (`f18c48fb`). A test build must not
+  be published as it is: Android refuses it as an update. Sign the built files again with the published key first, then upload them.
 - **The app stays dark.** Owner: "I don't want white color". The white look is finished but hidden (`MainUIData.IS_WHITE_OFFERED = false`,
   colours in `values-mcc999`, `AppLook.wrap`). RULE: a new colour gets its white value too, or lint stops the release build.
 - **Fonts:** Settings > Appearance > Font. `AppLook.FONTS`, styles `YnFont.*`; texts made in code use `AppLook.typeface(context, isBold)`.
