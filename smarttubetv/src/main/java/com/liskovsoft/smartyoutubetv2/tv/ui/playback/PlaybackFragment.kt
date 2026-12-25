@@ -9,12 +9,14 @@ import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewStub
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.leanback.app.RowsSupportFragment
 import androidx.leanback.media.PlayerAdapter
@@ -72,7 +74,7 @@ import com.liskovsoft.smartyoutubetv2.common.utils.Utils
 import com.liskovsoft.smartyoutubetv2.tv.R
 import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.CustomListRowPresenter
-import com.liskovsoft.smartyoutubetv2.tv.presenter.ShortsCardPresenter
+import com.liskovsoft.smartyoutubetv2.tv.presenter.PlayerCardPresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.VideoCardPresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.base.OnItemLongPressedListener
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.GridFragmentHelper
@@ -102,7 +104,7 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
     private var mRowsAdapter: ArrayObjectAdapter? = null
     private var mRowPresenter: ListRowPresenter? = null
     private var mCardPresenter: VideoCardPresenter? = null
-    private var mShortsPresenter: ShortsCardPresenter? = null
+    private var mShortsPresenter: VideoCardPresenter? = null
     private var mShortsOverlay: ShortsOverlayView? = null
     // YouNew: the music player (cover and sound only), chosen with the Display button
     private var mMusicView: MusicArtworkView? = null
@@ -1106,6 +1108,7 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
         val rowPresenter = object : CustomListRowPresenter() {
             override fun initializeRowViewHolder(holder: RowPresenter.ViewHolder) {
                 super.initializeRowViewHolder(holder)
+                holder.headerViewHolder?.view?.findViewById<TextView>(R.id.row_header)?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                 // YouNew: the suggestion rows also load more cards when moved sideways by touch or mouse
                 if (holder is ListRowPresenter.ViewHolder) {
                     ListEndWatcher.attach(holder.gridView, 4, ListEndWatcher.Source {
@@ -1139,8 +1142,11 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
         mRowPresenter = rowPresenter
         rowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS))
 
-        mCardPresenter = VideoCardPresenter()
-        mShortsPresenter = ShortsCardPresenter()
+        // YouNew: small cards, so that two rows leave the video in sight
+        rowPresenter.setExpandedRowPadding(resources.getDimensionPixelSize(R.dimen.player_row_top_padding),
+            resources.getDimensionPixelSize(R.dimen.player_row_bottom_padding))
+        mCardPresenter = PlayerCardPresenter(false)
+        mShortsPresenter = PlayerCardPresenter(true)
     }
 
     private fun setupEventListeners() {

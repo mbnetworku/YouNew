@@ -333,6 +333,25 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
         mSectionFragmentFactory?.updateCurrentFragment(group)
 
         fixInvisibleSearchOrb()
+        startOnFirstVideo()
+    }
+
+    /**
+     * YouNew: when the first videos come late, nothing but the top bar can hold the focus until then, and it stayed
+     * there. The first video gets it now, unless a key was pressed already.
+     */
+    private fun startOnFirstVideo() {
+        if ((activity as? BrowseActivity)?.isRemoteUsed != false || titleView?.hasFocus() != true) {
+            return
+        }
+
+        view?.post {
+            val content = mainFragment?.view
+
+            if (titleView?.hasFocus() == true && content?.hasFocusable() == true) {
+                content.requestFocus()
+            }
+        }
     }
 
     override fun updateSection(group: SettingsGroup?) {
@@ -396,8 +415,11 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
     fun onBackStep(): Boolean {
         val main = mainFragment
 
-        if (main is SearchPanelFragment && !isShowingHeaders && main.onBack()) { // from the results to the keyboard
-            return true
+        if (main is SearchPanelFragment && !isShowingHeaders) {
+            // From the results to the keyboard, then to the page where the search box was pressed
+            if (main.onBack() || mBrowsePresenter.closeSearch()) {
+                return true
+            }
         }
 
         if (main is SettingsPanelFragment) {

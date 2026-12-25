@@ -80,6 +80,13 @@ class SearchPanelFragment : Fragment(), BrowseSupportFragment.MainFragmentAdapte
         }
 
         mainFragmentAdapter.fragmentHost?.notifyViewCreated(mainFragmentAdapter)
+
+        // Once the page is on the screen, or the results couldn't take the focus
+        view.post {
+            if (panel != null) {
+                SearchPresenter.instance(activity).onPanelReady(this)
+            }
+        }
     }
 
     /** Back from a video or from another search screen: the loader talks to this page again. */
@@ -97,6 +104,7 @@ class SearchPanelFragment : Fragment(), BrowseSupportFragment.MainFragmentAdapte
     }
 
     override fun onDestroyView() {
+        SearchPresenter.instance(activity).onPanelGone(this)
         SearchPresenter.instance(activity).closePanelSearch(this)
         stopListening()
         voice = null
@@ -233,8 +241,13 @@ class SearchPanelFragment : Fragment(), BrowseSupportFragment.MainFragmentAdapte
 
     override fun getSearchText(): String = query
 
+    /** Opened from the search box (no text: the keyboard) or with a topic. */
     override fun startSearch(searchText: String?) {
-        searchText?.let { onSearch(it) }
+        if (searchText != null) {
+            onSearch(searchText)
+        } else if (showsResults) {
+            closeResults()
+        }
     }
 
     override fun startVoiceRecognition() = onVoice()

@@ -60,8 +60,9 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
         appendPlaybackModeCategory(settingsPresenter);
-        appendSkipSponsorsSwitch(settingsPresenter);
-        appendVideoPresetsCategory(settingsPresenter);
+        appendSkipSponsorsSwitch(getContext(), settingsPresenter);
+        settingsPresenter.appendCategory(AppDialogUtil.createVideoQualityCategory(getContext()));
+        // YouNew: hidden (the list above says the same in plain words) - appendVideoPresetsCategory(settingsPresenter);
         // YouNew: hidden (fixed set of player buttons) - appendPlayerButtonsCategory(settingsPresenter);
         // YouNew: hidden (fewer settings) - appendNetworkEngineCategory(settingsPresenter);
         // YouNew: hidden (fewer settings) - appendVideoBufferCategory(settingsPresenter);
@@ -88,11 +89,11 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
     }
 
     /** YouNew: the switch for jumping over sponsor parts, intros and endings by itself (also a button in the player). */
-    private void appendSkipSponsorsSwitch(AppDialogPresenter settingsPresenter) {
-        SponsorBlockData data = SponsorBlockData.instance(getContext());
+    static void appendSkipSponsorsSwitch(Context context, AppDialogPresenter settingsPresenter) {
+        SponsorBlockData data = SponsorBlockData.instance(context);
         settingsPresenter.appendSingleSwitch(UiOptionItem.from(
-                getContext().getString(R.string.younew_skip_sponsors),
-                getContext().getString(R.string.younew_skip_sponsors_desc),
+                context.getString(R.string.younew_skip_sponsors),
+                context.getString(R.string.younew_skip_sponsors_desc),
                 option -> data.setSponsorBlockEnabled(option.isSelected()),
                 data.isSponsorBlockEnabled()));
     }

@@ -2,6 +2,7 @@ package com.liskovsoft.youtubeapi.auth.V2;
 
 import androidx.annotation.Nullable;
 
+import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.youtubeapi.app.AppService;
 import com.liskovsoft.googlecommon.common.models.auth.AccessToken;
@@ -17,7 +18,7 @@ public class AuthService {
     private static final String TAG = AuthService.class.getSimpleName();
     private static AuthService sInstance;
     private final AuthApi mAuthApi;
-    private static final int REFRESH_TOKEN_ATTEMPTS = 200;
+    private static final int REFRESH_TOKEN_ATTEMPTS = 590; // YouNew: a code is valid for 30 minutes, not 10: it was given up while people were still typing
     private static final long REFRESH_TOKEN_ATTEMPT_INTERVAL_MS = 3_000;
     private final AppService mAppService;
 
@@ -90,6 +91,11 @@ public class AuthService {
             tokenResult = getAccessToken(deviceCode);
 
             if (tokenResult != null && tokenResult.getRefreshToken() != null) {
+                break;
+            }
+
+            // YouNew: this code can't be used any more (too old, or the user pressed "Deny"): a new one is needed
+            if (tokenResult != null && Helpers.equalsAny(tokenResult.getError(), "expired_token", "access_denied")) {
                 break;
             }
         }

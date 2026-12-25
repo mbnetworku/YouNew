@@ -67,8 +67,9 @@ public class ListRowPresenter extends RowPresenter {
         final HorizontalHoverCardSwitcher mHoverCardViewSwitcher = new HorizontalHoverCardSwitcher();
         final int mPaddingTop;
         final int mPaddingBottom;
-        final int mPaddingLeft;
-        final int mPaddingRight;
+        // YouNew: start and end, not left and right: in Arabic the wide side came to stand beside the sidebar
+        final int mPaddingStart;
+        final int mPaddingEnd;
 
         public ViewHolder(View rootView, HorizontalGridView gridView, ListRowPresenter p) {
             super(rootView);
@@ -76,8 +77,8 @@ public class ListRowPresenter extends RowPresenter {
             mListRowPresenter = p;
             mPaddingTop = mGridView.getPaddingTop();
             mPaddingBottom = mGridView.getPaddingBottom();
-            mPaddingLeft = mGridView.getPaddingLeft();
-            mPaddingRight = mGridView.getPaddingRight();
+            mPaddingStart = mGridView.getPaddingStart();
+            mPaddingEnd = mGridView.getPaddingEnd();
         }
 
         /**
@@ -323,6 +324,9 @@ public class ListRowPresenter extends RowPresenter {
     private HashMap<Presenter, Integer> mRecycledPoolSize = new HashMap<Presenter, Integer>();
     ShadowOverlayHelper mShadowOverlayHelper;
     private ItemBridgeAdapter.Wrapper mShadowOverlayWrapper;
+
+    private int mOwnTopPadding = -1; // see setExpandedRowPadding
+    private int mOwnBottomPadding = -1;
 
     private static int sSelectedRowTopPadding;
     private static int sExpandedSelectedRowTopPadding;
@@ -571,6 +575,12 @@ public class ListRowPresenter extends RowPresenter {
         return 0;
     }
 
+    /** MOD: sets the space above and below the cards of an expanded row, in pixels. -1: the usual space. */
+    public final void setExpandedRowPadding(int top, int bottom) {
+        mOwnTopPadding = top;
+        mOwnBottomPadding = bottom;
+    }
+
     private void setVerticalPadding(ListRowPresenter.ViewHolder vh) {
         int paddingTop, paddingBottom;
         // Note: sufficient bottom padding needed for card shadows.
@@ -578,10 +588,10 @@ public class ListRowPresenter extends RowPresenter {
             int headerSpaceUnderBaseline = getSpaceUnderBaseline(vh);
             if (DEBUG) Log.v(TAG, "headerSpaceUnderBaseline " + headerSpaceUnderBaseline);
             // MOD: fix different row padding when the row is unselected (channel fragment with search header)
-            paddingTop = sExpandedSelectedRowTopPadding - headerSpaceUnderBaseline;
+            paddingTop = (mOwnTopPadding >= 0 ? mOwnTopPadding : sExpandedSelectedRowTopPadding) - headerSpaceUnderBaseline;
             //paddingTop = (vh.isSelected() ? sExpandedSelectedRowTopPadding : vh.mPaddingTop)
             //        - headerSpaceUnderBaseline;
-            paddingBottom = mHoverCardPresenterSelector == null
+            paddingBottom = mOwnBottomPadding >= 0 ? mOwnBottomPadding : mHoverCardPresenterSelector == null
                     ? sExpandedRowNoHovercardBottomPadding : vh.mPaddingBottom;
         } else if (vh.isSelected()) {
             paddingTop = sSelectedRowTopPadding - vh.mPaddingBottom;
@@ -590,7 +600,7 @@ public class ListRowPresenter extends RowPresenter {
             paddingTop = 0;
             paddingBottom = vh.mPaddingBottom;
         }
-        vh.getGridView().setPadding(vh.mPaddingLeft, paddingTop, vh.mPaddingRight,
+        vh.getGridView().setPaddingRelative(vh.mPaddingStart, paddingTop, vh.mPaddingEnd,
                 paddingBottom);
     }
 

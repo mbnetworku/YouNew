@@ -143,9 +143,23 @@ class SettingsPanelView(
 
         // YouNew: the size of the window, not Resources' display metrics (they can be the upright size of a phone
         // that is turned sideways: Settings then used only the left half of the screen)
-        val widthSpec = fitSpec(widthMeasureSpec, WindowSize.width(this) - maxOf(0, at[0]))
+        val widthSpec = fitSpec(widthMeasureSpec, visibleWidth(at[0]))
         val heightSpec = fitSpec(heightMeasureSpec, WindowSize.height(this) - maxOf(0, at[1]))
         super.onMeasure(widthSpec, heightSpec)
+    }
+
+    /**
+     * How wide the part of the panel is that can be seen. The sidebar pushes the panel out of the screen on the other
+     * side: on the right, or on the left in Arabic, where the values of the options were cut off.
+     */
+    private fun visibleWidth(leftOnScreen: Int): Int {
+        val window = WindowSize.width(this)
+
+        return if (layoutDirection == View.LAYOUT_DIRECTION_RTL && width > 0) {
+            minOf(window, leftOnScreen + width)
+        } else {
+            window - maxOf(0, leftOnScreen)
+        }
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
@@ -345,7 +359,7 @@ class SettingsPanelView(
         val bar = LinearLayout(context)
         bar.orientation = LinearLayout.HORIZONTAL
         bar.gravity = Gravity.CENTER_VERTICAL
-        bar.setPadding(dp(if (narrow) 8 else 24), dp(8), dp(if (narrow) 8 else 24), dp(4))
+        bar.setPaddingRelative(dp(if (narrow) 8 else 24), dp(8), dp(if (narrow) 8 else 24), dp(4))
         bar.addView(backArrow())
 
         val tabScroll = HorizontalScrollView(context)
@@ -368,7 +382,7 @@ class SettingsPanelView(
             val tab = LinearLayout(context)
             tab.orientation = LinearLayout.HORIZONTAL
             tab.gravity = Gravity.CENTER_VERTICAL
-            tab.setPadding(dp(20), 0, dp(20), 0)
+            tab.setPaddingRelative(dp(20), 0, dp(20), 0)
             tab.isFocusable = true
             tab.isClickable = true
             tab.isFocusableInTouchMode = true // see the pages of the YouTube TV look: the remote works after a mouse click
@@ -403,7 +417,7 @@ class SettingsPanelView(
         val newContent = LinearLayout(context)
         content = newContent
         newContent.orientation = LinearLayout.VERTICAL
-        newContent.setPadding(dp(if (narrow) 12 else 28), dp(if (narrow) 12 else 20), dp(if (narrow) 12 else 28), dp(32))
+        newContent.setPaddingRelative(dp(if (narrow) 12 else 28), dp(if (narrow) 12 else 20), dp(if (narrow) 12 else 28), dp(32))
         newScroll.addView(newContent, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         newScroll.background = round(CARD, 28)
         val cardParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -433,19 +447,19 @@ class SettingsPanelView(
         val left = LinearLayout(context)
         leftList = left
         left.orientation = LinearLayout.VERTICAL
-        left.setPadding(dp(6), dp(8), dp(12), dp(20))
+        left.setPaddingRelative(dp(6), dp(8), dp(12), dp(20))
         leftScroll.addView(left, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(leftScroll, LinearLayout.LayoutParams(leftWidth, ViewGroup.LayoutParams.MATCH_PARENT))
 
         val titleRow = LinearLayout(context)
         titleRow.orientation = LinearLayout.HORIZONTAL
         titleRow.gravity = Gravity.CENTER_VERTICAL
-        titleRow.setPadding(0, 0, 0, dp(14))
+        titleRow.setPaddingRelative(0, 0, 0, dp(14))
         if (takeFocus) { // the full screen only: on the Home screen the sidebar is always there to go back to
             titleRow.addView(backArrow())
         }
         val title = text(getString(R.string.header_settings), 20, TEXT, true)
-        title.setPadding(dp(if (takeFocus) 6 else 10), 0, 0, 0)
+        title.setPaddingRelative(dp(if (takeFocus) 6 else 10), 0, 0, 0)
         titleRow.addView(title)
         left.addView(titleRow)
 
@@ -455,7 +469,7 @@ class SettingsPanelView(
             val item = LinearLayout(context)
             item.orientation = LinearLayout.HORIZONTAL
             item.gravity = Gravity.CENTER_VERTICAL
-            item.setPadding(dp(10), 0, dp(10), 0)
+            item.setPaddingRelative(dp(10), 0, dp(10), 0)
             item.isFocusable = true
             item.isClickable = true
             // After a mouse click or a touch Android is in "touch mode", where only views that are focusable in touch
@@ -509,7 +523,7 @@ class SettingsPanelView(
         val newContent = LinearLayout(context)
         content = newContent
         newContent.orientation = LinearLayout.VERTICAL
-        newContent.setPadding(dp(24), dp(8), dp(48), dp(32))
+        newContent.setPaddingRelative(dp(24), dp(8), dp(48), dp(32))
         newScroll.addView(newContent, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(newScroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
 
@@ -631,7 +645,7 @@ class SettingsPanelView(
 
         pageIconRes = pageIcon(index)
         val heading = text(pages[index].title, 20, TEXT, true)
-        heading.setPadding(dp(20), 0, 0, dp(10))
+        heading.setPaddingRelative(dp(20), 0, 0, dp(10))
         content.addView(heading)
 
         categories?.forEach { category ->
@@ -646,7 +660,9 @@ class SettingsPanelView(
                 OptionCategory.TYPE_RADIO_LIST -> addChoiceRow(category)
                 OptionCategory.TYPE_SINGLE_BUTTON -> options.forEach { addButtonRow(it) }
                 OptionCategory.TYPE_STRING_LIST -> {
-                    addLabel(category.title)
+                    if (category.title?.toString() != pages[index].title) { // "About" stood twice, one under the other
+                        addLabel(category.title)
+                    }
                     options.forEach { addInfoRow(it) }
                 }
                 else -> {
@@ -685,7 +701,7 @@ class SettingsPanelView(
         }
 
         val view = text(label.toString(), 13, MUTED, true)
-        view.setPadding(dp(20), dp(16), 0, dp(6))
+        view.setPaddingRelative(dp(20), dp(16), 0, dp(6))
         content?.addView(view)
     }
 
@@ -730,7 +746,7 @@ class SettingsPanelView(
         row.addView(value)
 
         val arrow = text("›", 20, MUTED, true) // a chevron that turns down when unfolded
-        arrow.setPadding(dp(12), 0, 0, dp(2))
+        arrow.setPaddingRelative(dp(12), 0, 0, dp(2))
         row.addView(arrow)
         wrapper.addView(row)
 
@@ -779,7 +795,7 @@ class SettingsPanelView(
         val box = MaxHeightScrollView(context, dp(320))
         val items = LinearLayout(context)
         items.orientation = LinearLayout.VERTICAL
-        items.setPadding(dp(40), dp(2), 0, dp(8))
+        items.setPaddingRelative(dp(40), dp(2), 0, dp(8))
         box.addView(items, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         val dots: MutableList<RadioButton> = ArrayList()
@@ -789,7 +805,7 @@ class SettingsPanelView(
             val choice = LinearLayout(context)
             choice.orientation = LinearLayout.HORIZONTAL
             choice.gravity = Gravity.CENTER_VERTICAL
-            choice.setPadding(dp(12), dp(3), dp(12), dp(3))
+            choice.setPaddingRelative(dp(12), dp(3), dp(12), dp(3))
             choice.isFocusable = true
             choice.isClickable = true
             choice.background = rowBackground()
@@ -802,7 +818,7 @@ class SettingsPanelView(
             choice.addView(dot)
 
             val name = text(option.title.toString(), 14, TEXT, false)
-            name.setPadding(dp(12), 0, 0, 0)
+            name.setPaddingRelative(dp(12), 0, 0, 0)
             choice.addView(name)
 
             choice.setOnClickListener {
@@ -849,7 +865,7 @@ class SettingsPanelView(
 
     private fun addInfoRow(item: OptionItem) {
         val view = text(item.title.toString(), 15, TEXT, false)
-        view.setPadding(dp(20), dp(10), dp(20), dp(10))
+        view.setPaddingRelative(dp(20), dp(10), dp(20), dp(10))
         content?.addView(view)
     }
 
@@ -857,7 +873,7 @@ class SettingsPanelView(
         val row = LinearLayout(context)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(20), dp(8), dp(20), dp(8))
+        row.setPaddingRelative(dp(20), dp(8), dp(20), dp(8))
         row.minimumHeight = dp(44)
         row.isFocusable = true
         row.isClickable = true
@@ -887,7 +903,7 @@ class SettingsPanelView(
 
         if (description != null && description.isNotEmpty()) {
             val descView = text(description.toString(), 12, MUTED, false)
-            descView.setPadding(0, dp(2), 0, 0)
+            descView.setPaddingRelative(0, dp(2), 0, 0)
             block.addView(descView)
         }
 
@@ -903,7 +919,7 @@ class SettingsPanelView(
     private fun addUpdateProgress() {
         val box = LinearLayout(context)
         box.orientation = LinearLayout.VERTICAL
-        box.setPadding(dp(20), dp(6), dp(20), dp(14))
+        box.setPaddingRelative(dp(20), dp(6), dp(20), dp(14))
 
         val status = text("", 14, TEXT, false)
         box.addView(status)
@@ -920,7 +936,7 @@ class SettingsPanelView(
         // "Update now" / "Later": asked here, in the page, when a newer version was found
         val buttons = LinearLayout(context)
         buttons.orientation = LinearLayout.HORIZONTAL
-        buttons.setPadding(0, dp(8), 0, 0)
+        buttons.setPaddingRelative(0, dp(8), 0, 0)
         val now = pillButton("")
         now.setOnClickListener { AppUpdater.startUpdate(context) }
         val later = pillButton(getString(R.string.younew_update_later))
@@ -1001,7 +1017,7 @@ class SettingsPanelView(
     private fun pillButton(label: String): TextView {
         val button = text(label, 14, TEXT, true)
         button.gravity = Gravity.CENTER
-        button.setPadding(dp(18), dp(8), dp(18), dp(8))
+        button.setPaddingRelative(dp(18), dp(8), dp(18), dp(8))
         button.isFocusable = true
         button.isClickable = true
         button.background = buttonBackground()
@@ -1026,7 +1042,7 @@ class SettingsPanelView(
         return resources.getIdentifier("younew_ic_$name", "drawable", context.packageName)
     }
 
-    /** The pages are always in this order (Accounts, General, Player, Language, Subtitles, Appearance, About). */
+    /** The pages are always in this order (Often used, Accounts, General, Player, Language, Subtitles, Appearance, About). */
     private fun pageIcon(index: Int): Int {
         return if (index >= 0 && index < PAGE_ICONS.size) drawableId(PAGE_ICONS[index]) else 0
     }
@@ -1136,7 +1152,7 @@ class SettingsPanelView(
     private fun backArrow(): TextView {
         val back = text("‹", 36, TEXT, true)
         back.gravity = Gravity.CENTER
-        back.setPadding(dp(14), 0, dp(14), dp(4))
+        back.setPaddingRelative(dp(14), 0, dp(14), dp(4))
         back.isFocusable = true
         back.isClickable = true
         back.background = rowBackground()
@@ -1222,7 +1238,7 @@ class SettingsPanelView(
         const val PRESSED = 0xFF4A4A4A.toInt()
         const val FOCUS_DELAY_MS = 150L
 
-        val PAGE_ICONS = arrayOf("accounts", "general", "player", "language", "subtitles", "appearance", "about")
+        val PAGE_ICONS = arrayOf("sparkle", "accounts", "general", "player", "language", "subtitles", "appearance", "about")
 
         val ICON_WORDS = arrayOf(
             "update" to "sparkle", "shorts" to "shorts", "watched" to "history", "history" to "history",

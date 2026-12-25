@@ -102,6 +102,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private long mLastUpdateTimeMs = -1;
     private int mBootSectionIndex;
     private int mBootstrapSectionId = -1;
+    private int mSectionBeforeSearch = -1; // see openSearch
 
     private BrowsePresenter(Context context) {
         super(context);
@@ -627,6 +628,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onSectionFocused(int sectionId) {
+        if (sectionId != MediaGroup.TYPE_SEARCH) {
+            mSectionBeforeSearch = -1;
+        }
+
         saveSelectedItems(); // save previous state
         mCurrentSection = findSectionById(sectionId);
         mCurrentVideo = null; // fast scroll through the sections (fix empty selected item)
@@ -1375,6 +1380,30 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         if (sectionIndex != -1) {
             getView().selectSection(sectionIndex, true);
         }
+    }
+
+    /** YouNew: shows the Search page of the sidebar. Back then returns to the page that is open now (see closeSearch). */
+    public void openSearch() {
+        int before = mCurrentSection != null ? mCurrentSection.getId() : -1;
+
+        selectSection(MediaGroup.TYPE_SEARCH);
+
+        if (before != MediaGroup.TYPE_SEARCH) {
+            mSectionBeforeSearch = before;
+        }
+    }
+
+    /** YouNew: Back on the Search page: to the page it was opened from. False if it was opened in the sidebar. */
+    public boolean closeSearch() {
+        int index = mSectionBeforeSearch != -1 ? findSectionIndex(mSectionBeforeSearch) : -1;
+        mSectionBeforeSearch = -1;
+
+        if (getView() == null || index == -1) {
+            return false;
+        }
+
+        getView().selectSection(index, true);
+        return true;
     }
 
     public boolean inForeground() {

@@ -21,6 +21,17 @@
     <dimen name="shorts_card_width">120dp</dimen>
     <dimen name="shorts_card_height">200dp</dimen>
 
+    <!-- YouNew: the cards under the player. Two rows of them (player_rows_height) leave the upper part of the video in sight -->
+    <dimen name="player_card_width">168dp</dimen>
+    <dimen name="player_card_height">94.5dp</dimen>
+    <dimen name="player_shorts_card_width">96dp</dimen>
+    <dimen name="player_shorts_card_height">108dp</dimen>
+    <dimen name="player_card_text_top">6dp</dimen>
+    <dimen name="player_row_top_padding">6dp</dimen>
+    <dimen name="player_row_bottom_padding">14dp</dimen>
+    <dimen name="player_rows_height">380dp</dimen>
+    <dimen name="player_rows_start">48dp</dimen>
+
     <dimen name="tiny_card_width">150dp</dimen>
     <dimen name="tiny_card_height">25dp</dimen>
 

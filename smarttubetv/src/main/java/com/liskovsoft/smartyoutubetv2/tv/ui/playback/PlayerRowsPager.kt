@@ -12,10 +12,11 @@ import androidx.leanback.widget.HorizontalGridView
 import androidx.leanback.widget.OnChildViewHolderSelectedListener
 import androidx.leanback.widget.VerticalGridView
 import androidx.recyclerview.widget.RecyclerView
+import com.liskovsoft.smartyoutubetv2.tv.R
 
 /**
- * YouNew: the videos under the player controls have fixed places. Exactly two rows are on the screen; Down and Up change
- * the videos in them. Nothing is pulled up over the picture any more.
+ * YouNew: the videos under the player controls have fixed places. Exactly two rows are on the screen, at its lower edge, so
+ * the video stays in sight above them; Down and Up change the videos in them.
  *
  * The list itself jumps (so the focus and loading more work as before). The rows are then drawn where they stood before
  * the jump and glide from there to their new places, all together. The row that leaves fades out on the way. Moving rows
@@ -161,8 +162,11 @@ class PlayerRowsPager(private val mGrid: VerticalGridView, private val mPaddingB
     }
 
     /** The distance from the point all rows are lined up with (a point above the lower edge) to the upper row. */
-    private fun upperPlace(): Int =
-        mGrid.height - mPaddingBottom - (TOP_DP * mGrid.resources.displayMetrics.density).toInt()
+    private fun upperPlace(): Int {
+        val rowsHeight = mGrid.resources.getDimensionPixelSize(R.dimen.player_rows_height)
+        val lowestTop = (TOP_DP * mGrid.resources.displayMetrics.density).toInt() // on a small screen they start here
+        return mGrid.height - mPaddingBottom - maxOf(mGrid.height - rowsHeight, lowestTop)
+    }
 
     /** Finds out how far the list has jumped since the last drawing and lets the rows glide that way. */
     private fun beforeDraw() {
@@ -301,7 +305,7 @@ class PlayerRowsPager(private val mGrid: VerticalGridView, private val mPaddingB
 
         val slide = ValueAnimator.ofFloat(0f, 1f)
         slide.duration = PlayerBackground.realDuration(mGrid.context, SLIDE_MS)
-        slide.interpolator = DecelerateInterpolator(1.8f)
+        slide.interpolator = DecelerateInterpolator(2f)
         slide.addUpdateListener { moveRows(from, it.animatedValue as Float) }
         slide.addListener(object : AnimatorListenerAdapter() {
             private var mIsCancelled = false
@@ -370,7 +374,7 @@ class PlayerRowsPager(private val mGrid: VerticalGridView, private val mPaddingB
     private companion object {
         var sIsWarm = false // see warmUp
         const val TOP_DP = 22
-        const val SLIDE_MS = 260L
+        const val SLIDE_MS = 300L
         const val ROWS_AHEAD = 3 // rows that are ready below the ones on the screen
         const val SPARE_CARDS = 6 // about one row
         const val PREPARE_DELAY_MS = 350L

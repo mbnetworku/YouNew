@@ -58,15 +58,17 @@ public class AccountChooserActivity extends MotherActivity {
         column.setPadding(0, dp(16), 0, dp(16));
         scroll.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // Logo at the top
-        ImageView logo = new ImageView(this);
-        int logoRes = getResources().getIdentifier("app_logo", "mipmap", getPackageName());
-        if (logoRes != 0) {
-            logo.setImageResource(logoRes);
-        }
-        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        // The name at the top, as on Home (the picture that was here still had the app's old name)
+        TextView logo = new TextView(this);
+        logo.setText(R.string.app_name);
+        logo.setTextSize(24);
+        logo.setTypeface(Typeface.DEFAULT_BOLD);
+        logo.setTextColor(Color.WHITE);
+        logo.setGravity(Gravity.CENTER_VERTICAL);
+        logo.setCompoundDrawablePadding(dp(10));
+        logo.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.younew_mark, 0, 0, 0);
         boolean shortScreen = getResources().getConfiguration().screenHeightDp < 480;
-        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(220), dp(shortScreen ? 56 : 90));
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(shortScreen ? 56 : 90));
         logoLp.bottomMargin = dp(shortScreen ? 8 : 24);
         column.addView(logo, logoLp);
 

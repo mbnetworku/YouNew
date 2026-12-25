@@ -14,6 +14,7 @@ import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
 import com.liskovsoft.mediaserviceinterfaces.data.ItemGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.mediaserviceinterfaces.data.PlaylistInfo;
+import com.liskovsoft.sharedutils.helpers.DeviceHelpers;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.helpers.PermissionHelpers;
@@ -35,6 +36,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMe
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.channelgroup.ChannelGroupServiceWrapper;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.other.SubtitleManager.SubtitleStyle;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.ExoFormatItem;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem.VideoPreset;
 import com.liskovsoft.smartyoutubetv2.common.misc.AppDataSourceManager;
@@ -256,6 +258,42 @@ public class AppDialogUtil {
         }
 
         return OptionCategory.from(BACKGROUND_PLAYBACK_ID, OptionCategory.TYPE_RADIO_LIST, categoryTitle, options);
+    }
+
+    /**
+     * YouNew: the video quality in plain words: Automatic, 1080p, 720p... The list of presets has more than thirty entries like
+     * "1080p 60fps vp9", with "Disabled" for automatic. The format that this device plays best is chosen for each quality.
+     * A video that doesn't have the chosen quality plays with the next lower one.
+     */
+    public static OptionCategory createVideoQualityCategory(Context context) {
+        PlayerData playerData = PlayerData.instance(context);
+        FormatItem current = playerData.getFormat(FormatItem.TYPE_VIDEO);
+        FormatItem automatic = playerData.getDefaultVideoFormat();
+        boolean isAutomatic = current == null || current.equals(automatic) || current.getHeight() <= 0;
+        boolean isFound = isAutomatic;
+        List<OptionItem> options = new ArrayList<>();
+
+        options.add(UiOptionItem.from(context.getString(R.string.younew_quality_auto),
+                option -> setFormat(automatic, playerData, () -> {}), isAutomatic));
+
+        for (int[] size : new int[][]{{3840, 2160}, {2560, 1440}, {1920, 1080}, {1280, 720}, {854, 480}, {640, 360}}) {
+            int height = size[1];
+            boolean isVp9 = DeviceHelpers.isVP9ResolutionSupported(height);
+
+            if (!isVp9 && height > 1080) {
+                continue; // YouTube has more than 1080p only in formats that this device can't play
+            }
+
+            FormatItem format = ExoFormatItem.fromVideoSpec(
+                    String.format(Locale.US, "%d,%d,%d,%s", size[0], height, height >= 720 ? 60 : 30, isVp9 ? "vp9" : "avc"), true);
+            boolean isSelected = !isFound && current.getHeight() >= height * 0.9f; // wide films have fewer lines
+            isFound = isFound || isSelected;
+
+            options.add(UiOptionItem.from(height == 2160 ? "2160p (4K)" : height + "p",
+                    option -> setFormat(format, playerData, () -> {}), isSelected));
+        }
+
+        return OptionCategory.from(VIDEO_PRESETS_ID, OptionCategory.TYPE_RADIO_LIST, context.getString(R.string.younew_quality), options);
     }
 
     public static OptionCategory createVideoPresetsCategory(Context context) {

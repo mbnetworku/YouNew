@@ -147,7 +147,9 @@ public class AccountSettingsPresenter extends BasePresenter<Void> {
 
     private void appendSignInButton(AppDialogPresenter settingsPresenter) {
         settingsPresenter.appendSingleButton(UiOptionItem.from(
-                getContext().getString(R.string.dialog_add_account), option -> YTSignInPresenter.instance(getContext()).start()));
+                getContext().getString(R.string.dialog_add_account),
+                getContext().getString(R.string.younew_signin_subtitle), // YouNew: says what it is good for
+                option -> YTSignInPresenter.instance(getContext()).start()));
     }
 
     private void appendSelectAccountOnBoot(AppDialogPresenter settingsPresenter) {

@@ -37,6 +37,7 @@ import android.view.View;
 import android.view.View.MeasureSpec;
 import android.view.ViewGroup;
 import android.view.ViewGroup.MarginLayoutParams;
+import android.view.ViewParent;
 import android.view.animation.AccelerateDecelerateInterpolator;
 
 import androidx.annotation.VisibleForTesting;
@@ -3266,9 +3267,24 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
         return (mFlag & PF_FOCUS_SEARCH_DISABLED) != 0;
     }
 
+    /** YouNew: whether this is a row inside a list that is switched off while the sidebar is sliding. */
+    private boolean isListAroundSwitchedOff() {
+        ViewParent parent = mBaseGridView != null ? mBaseGridView.getParent() : null;
+
+        while (parent instanceof View) {
+            if (parent instanceof BaseGridView) {
+                return ((BaseGridView) parent).isFocusSearchDisabled();
+            }
+            parent = parent.getParent();
+        }
+
+        return false;
+    }
+
     @Override
     public View onInterceptFocusSearch(View focused, int direction) {
-        if ((mFlag & PF_FOCUS_SEARCH_DISABLED) != 0) {
+        if ((mFlag & PF_FOCUS_SEARCH_DISABLED) != 0 || isListAroundSwitchedOff()) {
+            LateFocusMove.onLost(focused, direction); // YouNew: the sidebar is sliding, the list is switched off meanwhile
             return focused;
         }
 
@@ -3302,8 +3318,10 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
         if (DEBUG) Log.v(getTag(), "regular focusSearch failed direction " + direction);
         int movement = getMovement(direction);
         final boolean isScroll = mBaseGridView.getScrollState() != RecyclerView.SCROLL_STATE_IDLE;
+        boolean isLost = false; // YouNew: the focus could leave, only the sliding is in the way
         if (movement == NEXT_ITEM) {
             if (isScroll || (mFlag & PF_FOCUS_OUT_END) == 0) {
+                isLost = (mFlag & PF_FOCUS_OUT_END) != 0;
                 // MOD: dialog loop navigation (not good, too fast scrolling)
                 //result = mBaseGridView.getChildAt(0);
                 result = focused;
@@ -3311,9 +3329,11 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
             if ((mFlag & PF_SCROLL_ENABLED) != 0 && !hasCreatedLastItem()) {
                 processPendingMovement(true);
                 result = focused;
+                isLost = false;
             }
         } else if (movement == PREV_ITEM) {
             if (isScroll || (mFlag & PF_FOCUS_OUT_FRONT) == 0) {
+                isLost = (mFlag & PF_FOCUS_OUT_FRONT) != 0;
                 // MOD: dialog loop navigation (not good, too fast scrolling)
                 //result = mBaseGridView.getChildAt(mBaseGridView.getChildCount() - 1);
                 result = focused;
@@ -3321,17 +3341,23 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
             if ((mFlag & PF_SCROLL_ENABLED) != 0 && !hasCreatedFirstItem()) {
                 processPendingMovement(false);
                 result = focused;
+                isLost = false;
             }
         } else if (movement == NEXT_ROW) {
             if (isScroll || (mFlag & PF_FOCUS_OUT_SIDE_END) == 0) {
+                isLost = (mFlag & PF_FOCUS_OUT_SIDE_END) != 0;
                 result = focused;
             }
         } else if (movement == PREV_ROW) {
             if (isScroll || (mFlag & PF_FOCUS_OUT_SIDE_START) == 0) {
+                isLost = (mFlag & PF_FOCUS_OUT_SIDE_START) != 0;
                 result = focused;
             }
         }
         if (result != null) {
+            if (isLost) {
+                LateFocusMove.onLost(focused, direction);
+            }
             return result;
         }
 

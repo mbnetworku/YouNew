@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- YouNew: dark behind the two rows of videos, and soft above them so that the video stays in sight -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape>
             <gradient
                 android:angle="90"
-                android:centerY="0.2"
-                android:startColor="#D2000000"
-                android:centerColor="#D2000000"
-                android:endColor="#D2000000"
+                android:centerY="0.62"
+                android:startColor="#F0000000"
+                android:centerColor="#D9000000"
+                android:endColor="#26000000"
                 android:type="linear" />
         </shape>
     </item>

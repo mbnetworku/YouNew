@@ -1,12 +1,18 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse
 
 import android.os.Bundle
+import android.view.KeyEvent
+import androidx.leanback.widget.LateFocusMove
 import com.liskovsoft.sharedutils.helpers.MessageHelpers
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData
 import com.liskovsoft.smartyoutubetv2.tv.R
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.LeanbackActivity
 
 open class BrowseActivity : LeanbackActivity() {
+    /** YouNew: whether a key of the remote was pressed since the screen was opened. */
+    var isRemoteUsed = false
+        private set
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         try {
@@ -15,6 +21,14 @@ open class BrowseActivity : LeanbackActivity() {
             // Failed resolution of: Landroidx/lifecycle/ViewTreeLifecycleOwner;
             MessageHelpers.showMessage(this, e.message)
         }
+    }
+
+    /** YouNew: an arrow key that comes while the list is still sliding is done a moment later (see LateFocusMove). */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        isRemoteUsed = true
+        LateFocusMove.onKey(event)
+
+        return super.dispatchKeyEvent(event)
     }
 
     /**

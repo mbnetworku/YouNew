@@ -74,7 +74,7 @@
             android:layout_height="wrap_content"
             android:transitionGroup="true"
             android:layout_marginStart="@dimen/search_bar_right_items_margin"
-            android:nextFocusLeft="@id/title_orb"
+            android:nextFocusLeft="@id/search_pill"
             android:nextFocusRight="@id/chip_music"
             app:searchOrbIcon="@drawable/browse_title_account"
             app:searchOrbColor="@color/orb_color"
@@ -94,7 +94,7 @@
             android:nextFocusLeft="@id/chip_gaming" android:nextFocusRight="@id/chip_sports" />
         <TextView android:id="@+id/chip_sports" style="@style/YouNewTopicChip"
             android:text="@string/topic_sports"
-            android:nextFocusLeft="@id/chip_news" />
+            android:nextFocusLeft="@id/chip_news" android:nextFocusRight="@id/language_orb" />
 
         <androidx.leanback.widget.SearchOrbView
             android:id="@+id/language_orb"

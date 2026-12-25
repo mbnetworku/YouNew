@@ -68,8 +68,8 @@ android {
         applicationId "app.smarttube"
         minSdkVersion project.properties.minSdkVersion
         targetSdkVersion project.properties.targetSdkVersion
-        versionCode 2519
-        versionName "33.29"
+        versionCode 2520
+        versionName "33.30"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
         // YouNew: read by the updater (AppUpdater) to fetch the file of the same build
@@ -239,6 +239,7 @@ dependencies {
     implementation 'androidx.annotation:annotation:' + annotationXVersion
     implementation 'androidx.recyclerview:recyclerview:' + recyclerviewXVersion // exoplayer 2.12.1 fix
     implementation 'androidx.media:media:' + mediaXVersion // exoplayer fix
+    implementation 'androidx.browser:browser:' + browserXVersion // YouNew: sign in with the browser of the device
     implementation 'androidx.constraintlayout:constraintlayout:' + constraintLayoutXVersion
 
     // YouNew: hands src/main/baseline-prof.txt to Android, which then compiles the app's code ahead of time (faster start)

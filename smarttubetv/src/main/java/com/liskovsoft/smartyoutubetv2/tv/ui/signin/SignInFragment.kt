@@ -22,6 +22,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
@@ -40,8 +41,9 @@ import java.util.EnumMap
 
 /**
  * YouNew: one sign-in screen (before: a Leanback guided step with a tiny QR and three odd buttons).
- * Left: the QR code and the code. Right: three rounded buttons. "Sign in here" shows Google's own page INSIDE this
- * screen (a layer over the card, with a Back button), so no new screen or pop-up window opens.
+ * Left: the QR code and the code. Right: rounded buttons. "Type your email and password" shows Google's own page INSIDE
+ * this screen (a layer over the card, with a Back button and a pointer for the remote). If the device has a browser
+ * such as Chrome, a button opens the page there, with the account that is already signed in.
  * The app never sees the password: it is typed on Google's page.
  */
 open class SignInFragment : Fragment(), SignInView {
@@ -53,7 +55,8 @@ open class SignInFragment : Fragment(), SignInView {
     private var mCodeView: TextView? = null
     private var mHintView: TextView? = null
     private var mQrView: ImageView? = null
-    private var mWebLayer: FrameLayout? = null
+    private var mWebLayer: WebPointerLayout? = null
+    private var mWebProgress: View? = null
     private var mWebHolder: FrameLayout? = null
     private var mWebView: WebView? = null
     private var mSignInButton: View? = null
@@ -135,19 +138,27 @@ open class SignInFragment : Fragment(), SignInView {
         }
         body.addView(right, rightLp)
 
+        val fastest = text(getString(R.string.younew_signin_fastest), 18, Color.WHITE, true)
+        right.addView(fastest)
         val steps = text(getString(R.string.younew_signin_steps), 16, 0xFFD8D8E4.toInt(), false)
         steps.setLineSpacing(0f, 1.15f)
         steps.setPadding(0, 0, 0, dp(16))
         right.addView(steps)
 
-        val signInButton = button(getString(R.string.younew_sign_in_here), getString(R.string.younew_sign_in_here_desc), true) { showWebLayer() }
+        // A browser on this device often knows the account already, so its button comes first. Most TVs have none.
+        val browserName = SignInBrowserActivity.browserName(context)
+        val hereButton = button(getString(R.string.younew_sign_in_here), getString(R.string.younew_sign_in_here_desc), browserName == null) { showWebLayer() }
+        val signInButton = if (browserName == null) hereButton else
+            button(getString(R.string.younew_sign_in_browser, browserName), getString(R.string.younew_sign_in_browser_desc), true) { openBrowser() }
         mSignInButton = signInButton
         right.addView(signInButton, buttonLp())
-        right.addView(button(getString(R.string.younew_sign_in_in_tv_browser), getString(R.string.younew_sign_in_in_tv_browser_desc), false) { openOutside() }, buttonLp())
+        if (signInButton !== hereButton) {
+            right.addView(hereButton, buttonLp())
+        }
         right.addView(button(getString(R.string.signin_view_action_text), null, false) { mSignInPresenter?.onActionClicked() }, buttonLp())
 
         // Google's page, inside this screen
-        val webLayer = FrameLayout(context)
+        val webLayer = WebPointerLayout(context)
         webLayer.setBackgroundColor(BG)
         webLayer.visibility = View.GONE
         webLayer.isClickable = true // swallow touches so the card below does not react
@@ -160,13 +171,16 @@ open class SignInFragment : Fragment(), SignInView {
         bar.setPadding(dp(12), dp(10), dp(12), dp(10))
         val back = button(getString(R.string.younew_sign_in_back), null, false) { hideWebLayer() }
         bar.addView(back, LinearLayout.LayoutParams(dp(150), dp(48)))
-        val barTitle = text(getString(R.string.younew_sign_in_google_page), 18, Color.WHITE, true)
-        barTitle.setPadding(dp(16), 0, 0, 0)
-        bar.addView(barTitle)
+        val barTitle = text(getString(R.string.younew_sign_in_google_page), 16, 0xFFD8D8E4.toInt(), false)
+        barTitle.setPaddingRelative(dp(16), 0, 0, 0)
+        bar.addView(barTitle, LinearLayout.LayoutParams(0, -2, 1f))
+        val progress = ProgressBar(context)
+        mWebProgress = progress
+        bar.addView(progress, LinearLayout.LayoutParams(dp(28), dp(28)))
         webColumn.addView(bar, LinearLayout.LayoutParams(-1, -2))
         val webHolder = FrameLayout(context)
-        webHolder.background = round(Color.WHITE, 18)
-        webHolder.setPadding(dp(4), dp(4), dp(4), dp(4))
+        webHolder.background = round(CARD, 18)
+        webHolder.clipToOutline = true // the page gets the round corners too
         mWebHolder = webHolder
         val holderLp = LinearLayout.LayoutParams(-1, 0, 1f)
         holderLp.setMargins(dp(12), 0, dp(12), dp(12))
@@ -191,6 +205,7 @@ open class SignInFragment : Fragment(), SignInView {
         mHintView = null
         mQrView = null
         mWebLayer = null
+        mWebProgress = null
         mWebHolder = null
         mSignInButton = null
         super.onDestroyView()
@@ -224,14 +239,21 @@ open class SignInFragment : Fragment(), SignInView {
             return
         }
 
+        val isNewCode = mUserCode != null && mUserCode != userCode && !TextUtils.isEmpty(fullSignInUrl)
+
         mUserCode = userCode
         mSignInUrl = signInUrl
         mFullSignInUrl = fullSignInUrl ?: signInUrl
         render()
+
+        if (isNewCode && mWebLayer?.visibility == View.VISIBLE) {
+            mWebView?.loadUrl(fullSignInUrl!!) // the page still has the old code, which no longer works
+        }
     }
 
     override fun close() {
         destroyWebView()
+        activity?.let { SignInBrowserActivity.close(it) }
         activity?.finish()
     }
 
@@ -291,11 +313,13 @@ open class SignInFragment : Fragment(), SignInView {
         settings.domStorageEnabled = true
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
-        webView.webViewClient = WebViewClient() // keep every page inside this screen
-        webView.setBackgroundColor(Color.WHITE)
+        webView.webViewClient = PageWatcher() // keep every page inside this screen
+        webView.setBackgroundColor(CARD)
         webView.loadUrl(fullUrl)
 
         mWebHolder?.addView(webView, FrameLayout.LayoutParams(-1, -1))
+        webLayer.page = webView
+        webLayer.startAt(0.635f, 0.905f) // on "Continue" of Google's first page
         webLayer.alpha = 0f
         webLayer.visibility = View.VISIBLE
         webLayer.animate().alpha(1f).setDuration(180).start()
@@ -319,14 +343,49 @@ open class SignInFragment : Fragment(), SignInView {
         mWebView = null
     }
 
-    /** Fallback for a box where Google refuses its page inside apps: the TV's own web browser. */
-    private fun openOutside() {
+    /** Google's page in the browser of this device, as a window over the app. */
+    private fun openBrowser() {
         val context = context ?: return
-        if (TextUtils.isEmpty(mFullSignInUrl)) {
+        val url = mFullSignInUrl
+        if (url == null || TextUtils.isEmpty(url)) {
+            MessageHelpers.showMessage(context, R.string.signin_view_title)
             return
         }
 
-        Utils.openLinkExt(context, mFullSignInUrl)
+        SignInBrowserActivity.show(context, url)
+    }
+
+    /** Google decides itself where its page may be used. If it says no to this screen, the phone is the way to go. */
+    private fun onRefused() {
+        val webLayer = mWebLayer ?: return
+        webLayer.post {
+            if (mWebLayer != null && webLayer.visibility == View.VISIBLE) {
+                hideWebLayer()
+                MessageHelpers.showLongMessage(context, R.string.younew_signin_refused)
+            }
+        }
+    }
+
+    /** Looks only at the address of the page: is it still loading, and did Google refuse to show it here. */
+    private inner class PageWatcher : WebViewClient() {
+        override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+            mWebProgress?.visibility = View.VISIBLE
+            checkRefused(url)
+        }
+
+        override fun onPageFinished(view: WebView?, url: String?) {
+            mWebProgress?.visibility = View.INVISIBLE
+        }
+
+        override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+            checkRefused(url)
+        }
+
+        private fun checkRefused(url: String?) {
+            if (url != null && (url.contains("/signin/rejected") || url.contains("disallowed_useragent"))) {
+                onRefused()
+            }
+        }
     }
 
     // ---- small view helpers ----

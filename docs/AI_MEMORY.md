@@ -196,6 +196,54 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
 - Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.
 
+### 33.30: search box, quick presses on Home, easier sign-in, "Often used", rows under the player (2026-12-25, local build, NOT published)
+Owner: the search box at the top of Home can't be reached, left and right sometimes do nothing, make Settings perfect with the
+often used options at hand, make signing in easy and fast (browser, pop-up), and show the account's own history.
+- **Search box:** Up now lands on it. `NavigateTitleView` gave the focus to the round search button, which is hidden, so it went to
+  the account button. The last button of the top bar no longer drops into the videos on Right. If the first videos come late and the
+  top bar got the focus meanwhile, the first video gets it (`BrowseFragment.startOnFirstVideo`), unless a key was pressed.
+- **Lost presses:** `LateFocusMove` (leanback). A list that is sliding, and every list while the sidebar slides, refused to let the
+  focus go and the press was gone. The three places that refuse now tell it (`GridLayoutManager.onInterceptFocusSearch`,
+  `BrowseSupportFragment.onFocusSearch`, and the row inside a list that is switched off), and the press is done when all stands still
+  (at most 0.8 s later). Only single presses: a held key still stops at the edge. RULE: a new place that returns `focused` only
+  because something moves must call `LateFocusMove.onLost`.
+- **Settings:** new first page "Often used" (`QuickSettingsPresenter`): account, video quality, playback mode, skip sponsor parts, audio
+  language, subtitle size, language, clear history, check for updates. The list of 30 presets ("1080p 60fps vp9", "Disabled") is hidden;
+  `AppDialogUtil.createVideoQualityCategory` has Automatic, 2160p ... 360p and picks the format the device plays. Plain names for
+  many options, English and Arabic. The page icons are in the order of the pages (`PAGE_ICONS`).
+- **Sign-in:** OK on the remote did nothing on "Continue" of Google's page, so nobody could sign in there without a mouse.
+  `WebPointerLayout`: the arrows move a pointer, OK clicks, the page scrolls at its edges. It never reads the page. RULE: put no script
+  into Google's page and never pretend to be another browser. If Google refuses the page inside the app, a message points to the QR code.
+- `SignInBrowserActivity`: if the device has a browser that can show a page over other apps (Chrome and others), "Sign in with Chrome"
+  comes first; the browser's window is taken away when the sign-in is done. Most TVs have none: then the button isn't there.
+- The code is waited for as long as it is valid (30 minutes, was 10); a used-up code is replaced by a new one, and without internet it
+  tries again. Before, a long technical text stood in the place of the code.
+- No account yet: the account button opens the sign-in at once. One account: it is used without asking. The account screen has the
+  app's present name.
+- **History:** with an account History is the list of the account itself (`getHistory`), and watched videos are sent to it
+  (`TrackingService`), unless Settings > General > History is off. Without an account: only what was watched here.
+- **Search box opens the new Search:** it opened the separate old screen (`SearchTagsActivity`). `SearchPresenter.startSearch` from Home
+  now shows the Search page of the sidebar (`openPanel`, `BrowsePresenter.openSearch`); Back goes to the keyboard, then to the page the
+  search came from (`closeSearch`). The old screen is only left for spoken commands and for search over a video.
+- **Rows under the player:** two rows covered the whole screen, and after a video from History the first one was all of History.
+  Now `PlayerCardPresenter` makes small cards of a fixed size and `PlayerRowsPager` puts the two rows at the lower edge
+  (`player_rows_height`), with the video in sight above (`player_background_suggestions`). History is no longer added as a row
+  (`Video.isSectionPlaylistEnabled`), so suggestions come first and play next, like on YouTube. If the size of the cards or of the
+  text changes, `player_rows_height` has to change too.
+- **Arabic:** the values in Settings were cut off at the left edge (`SettingsPanelView.visibleWidth` only knew a panel pushed out on the
+  right), the first video didn't stand under its heading (`ListRowPresenter` kept left and right paddings, not start and end), and the
+  sidebar's words touched their icons (the gap belongs to the icon: the label has its own text direction). RULE: `setPaddingRelative`.
+- **How smooth the rows are (measured):** the movement starts about 10 ms after the press and shows 19 of 20 possible pictures. Tried in a
+  test build and NOT better: all rows as ready pictures (worse), no fading, a ready-made or no dark background, no shadows, no window
+  background. The rest is the limit of the test box's graphics chip. When measuring, count only inside the movement: single pictures
+  drawn between two presses look like a stop and are none.
+- **Tested on the Android 12 box with the remote's keys:** search box, typing, results and Back step by step; quick left/right (12 of 12, also
+  Down with Left at once); top bar with its last button; two rows after a video from History; jumps (six quick ones: plays again after
+  1.7 to 3.6 s); all 8 Settings pages; Home, sidebar, Search and Settings in Arabic; the sign-in screen, Google's page with pointer and
+  keyboard, and the browser window with a small stand-in browser. No crash.
+- **NOT tested:** a real sign-in (only the owner can do that), and so the account's own history on the TV; real Chrome; the 32-bit box with
+  Android 5. The texts "allow updates" and the account chooser with the new name mark were built but not seen.
+
 ### 33.29: connections on old Android renewed, new README (2026-12-25, local build, NOT published)
 Owner: put the certificates in order for Android 7.0 and older, and make a completely new README without critical information.
 - Android 5.0 to 7.0 lack root certificates that servers use today. `OldAndroidTrust` asks the device's own list first, then the 22

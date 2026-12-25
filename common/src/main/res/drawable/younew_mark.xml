@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YouNew: the red play mark that stands before the app's name (the same as at the top of Home) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="39dp" android:height="27dp" android:viewportWidth="26" android:viewportHeight="18">
+    <path android:fillColor="#EB382D" android:pathData="M5,0h16a5,5 0 0 1 5,5v8a5,5 0 0 1 -5,5h-16a5,5 0 0 1 -5,-5v-8a5,5 0 0 1 5,-5z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M9.5,4 L9.5,14 L18,9 z" />
+</vector>

@@ -95,7 +95,7 @@
             android:nextFocusRight="@id/chip_gaming" android:nextFocusLeft="@id/chip_sports" />
         <TextView android:id="@+id/chip_sports" style="@style/YouNewTopicChip"
             android:text="@string/topic_sports"
-            android:nextFocusRight="@id/chip_news" />
+            android:nextFocusRight="@id/chip_news" android:nextFocusLeft="@id/language_orb" />
 
         <androidx.leanback.widget.SearchOrbView
             android:id="@+id/language_orb"

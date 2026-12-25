@@ -166,6 +166,8 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
             } else {
                 focusSearch(nextFoundFocusableViewInLayout, direction)
             }
+        } else if (focused != null && direction == (if (isRtl()) View.FOCUS_LEFT else View.FOCUS_RIGHT)) {
+            findFocus() // YouNew: the last button: stay here (it fell down into the videos)
         } else {
             // No focusable view found in layout...propagate to super (should invoke the BrowseFrameLayout.OnFocusSearchListener
             super.focusSearch(focused, direction)
@@ -173,9 +175,16 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
     }
 
     override fun onRequestFocusInDescendants(direction: Int, previouslyFocusedRect: Rect?): Boolean {
-        // Gives focus to the SearchOrb first....if not...default to normal descendant focus search
-        return searchAffordanceView.requestFocus() || super.onRequestFocusInDescendants(direction, previouslyFocusedRect)
+        // YouNew: the search box first. The round search button that had the focus here before is hidden,
+        // so Up landed on the account button and the search box couldn't be reached at all.
+        val searchPill = findViewById<View>(R.id.search_pill)
+
+        return searchPill?.isShown == true && searchPill.requestFocus() || searchAffordanceView.requestFocus() ||
+            super.onRequestFocusInDescendants(direction, previouslyFocusedRect)
     }
+
+    /** Whether the app is shown from right to left (Arabic). */
+    private fun isRtl(): Boolean = layoutDirection == View.LAYOUT_DIRECTION_RTL
 
     override fun updateComponentsVisibility(flags: Int) {
         // Fix for: Fatal Exception: java.lang.IllegalStateException
@@ -246,7 +255,7 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
         val searchOrb = findViewById<SearchOrbView>(R.id.title_orb)
         searchOrbView = searchOrb
 
-        // YouNew: the "Search" pill opens search, same as the round search button
+        // YouNew: the search box opens the Search page of the sidebar
         val searchPill = findViewById<View>(R.id.search_pill)
         if (searchPill != null) {
             searchPill.setOnClickListener { SearchPresenter.instance(context).startSearch(null) }
@@ -256,11 +265,7 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
         for (chipId in TOPIC_BUTTONS) {
             val chip = findViewById<TextView>(chipId) ?: continue
             chip.setOnClickListener {
-                val topic = chip.text.toString()
-                val searchPresenter = SearchPresenter.instance(context)
-                searchPresenter.startSearch(topic)
-                // The search screen cancels a search sent while it is still opening, so send it again once it is ready
-                Utils.postDelayed({ searchPresenter.onSearch(topic) }, 1_000)
+                SearchPresenter.instance(context).startSearch(chip.text.toString())
             }
         }
 

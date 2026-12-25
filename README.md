@@ -31,10 +31,11 @@ keep loading as you go to the right.
 | --- | --- |
 | ![Search page with keyboard and suggestions](docs/readme/search.jpg) | ![List of search languages](docs/readme/search-languages.jpg) |
 
-**No account needed.** History and subscriptions are kept on your device. If you want your own feed, sign in on the TV or scan
-a QR code with your phone.
+**No account needed.** History and subscriptions are kept on your device. If you want your own YouTube history, feed and
+playlists, scan a QR code with your phone (nothing to type), or type your account on Google's own page on the TV.
 
-**Settings on one screen.** Pages on the left, options on the right, and choices open in place.
+**Settings on one screen.** The options you need most are together on the first page. Pages are on the left, options on the
+right, and choices open in place.
 
 | Subscriptions without an account | Appearance |
 | --- | --- |

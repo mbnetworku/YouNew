@@ -20,6 +20,7 @@ import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -41,6 +42,7 @@ import androidx.leanback.util.StateMachine.Event;
 import androidx.leanback.util.StateMachine.State;
 import androidx.leanback.widget.BrowseFrameLayout;
 import androidx.leanback.widget.InvisibleRowPresenter;
+import androidx.leanback.widget.LateFocusMove;
 import androidx.leanback.widget.ListRow;
 import androidx.leanback.widget.ObjectAdapter;
 import androidx.leanback.widget.OnItemViewClickedListener;
@@ -1032,6 +1034,9 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         mMainFragmentScaleEnabled = enable;
     }
 
+    /** YouNew: when the sidebar was told to slide (0: it isn't waiting to start). */
+    private long mHeadersTransitionAskedMs;
+
     void startHeadersTransitionInternal(final boolean withHeaders) {
         if (getFragmentManager().isDestroyed()) {
             return;
@@ -1040,6 +1045,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
             return;
         }
         mShowingHeaders = withHeaders;
+        mHeadersTransitionAskedMs = SystemClock.uptimeMillis();
         mMainFragmentAdapter.onTransitionPrepare();
         mMainFragmentAdapter.onTransitionStart();
         onExpandTransitionStart(!withHeaders, new Runnable() {
@@ -1048,6 +1054,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
                 mHeadersSupportFragment.onTransitionPrepare();
                 mHeadersSupportFragment.onTransitionStart();
                 createHeadersTransition();
+                mHeadersTransitionAskedMs = 0;
                 if (mBrowseTransitionListener != null) {
                     mBrowseTransitionListener.onHeadersTransitionStart(withHeaders);
                 }
@@ -1070,6 +1077,14 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         });
     }
 
+    /**
+     * YouNew: the sidebar was told to slide and starts with the next picture. A key pressed in this short moment turned it
+     * around half way. The time limit is only for safety: if the slide never starts, the keys work again.
+     */
+    private boolean isHeadersTransitionComing() {
+        return mHeadersTransitionAskedMs > 0 && SystemClock.uptimeMillis() - mHeadersTransitionAskedMs < 500;
+    }
+
     boolean isVerticalScrolling() {
         // don't run transition
         return mHeadersSupportFragment.isScrolling() || mMainFragmentAdapter.isScrolling();
@@ -1081,7 +1096,8 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         @Override
         public View onFocusSearch(View focused, int direction) {
             // if headers is running transition,  focus stays
-            if (mCanShowHeaders && isInHeadersTransition()) {
+            if (mCanShowHeaders && (isInHeadersTransition() || isHeadersTransitionComing())) {
+                LateFocusMove.onLost(focused, direction);
                 return focused;
             }
             if (DEBUG) Log.v(TAG, "onFocusSearch focused " + focused + " + direction " + direction);
@@ -1104,11 +1120,15 @@ public class BrowseSupportFragment extends BaseSupportFragment {
             int towardEnd = isRtl ? View.FOCUS_LEFT : View.FOCUS_RIGHT;
             if (mCanShowHeaders && direction == towardStart) {
                 if (isVerticalScrolling() || mShowingHeaders || !isHeadersDataReady()) {
+                    if (!mShowingHeaders && isHeadersDataReady()) { // YouNew: only the scrolling is in the way
+                        LateFocusMove.onLost(focused, direction);
+                    }
                     return focused;
                 }
                 return mHeadersSupportFragment.getVerticalGridView();
             } else if (direction == towardEnd) {
                 if (isVerticalScrolling()) {
+                    LateFocusMove.onLost(focused, direction);
                     return focused;
                 } else if (mMainFragment != null && mMainFragment.getView() != null) {
                     return mMainFragment.getView();

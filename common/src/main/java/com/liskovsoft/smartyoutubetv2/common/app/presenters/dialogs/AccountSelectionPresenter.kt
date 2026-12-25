@@ -8,7 +8,9 @@ import android.graphics.drawable.Drawable
 import android.text.TextUtils
 import com.liskovsoft.mediaserviceinterfaces.SignInService
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account
+import com.liskovsoft.sharedutils.helpers.MessageHelpers
 import com.liskovsoft.smartyoutubetv2.common.R
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter
@@ -48,7 +50,28 @@ open class AccountSelectionPresenter(context: Context?) : BasePresenter<Void>(co
      * instead of silently switching to the next account.
      */
     open fun nextAccountOrDialog() {
-        MediaServiceManager.instance().loadAccounts { openChooser() }
+        MediaServiceManager.instance().loadAccounts { accounts ->
+            if (accounts.isNullOrEmpty()) {
+                YTSignInPresenter.instance(getContext()).start() // nothing to choose yet: sign in at once
+            } else {
+                openChooser()
+            }
+        }
+    }
+
+    /**
+     * YouNew: the sign-in is done. With one account there is nothing to choose: it is used at once, and a short message
+     * says what is there now. A Google account with more than one channel shows the chooser.
+     */
+    open fun onSignedIn() {
+        val accounts: List<Account>? = mSignInService.accounts
+
+        if (accounts != null && accounts.size == 1) {
+            selectAccount(accounts[0])
+            MessageHelpers.showLongMessage(getContext(), R.string.younew_signed_in)
+        } else {
+            openChooser()
+        }
     }
 
     private fun openChooser() {

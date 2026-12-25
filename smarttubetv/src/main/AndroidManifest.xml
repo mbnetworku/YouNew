@@ -9,6 +9,10 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- YouNew: Android 11+: find a browser that can show Google's sign-in page over the app -->
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
     </queries>
 
     <permission
@@ -226,6 +230,13 @@
                   android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
                   android:screenOrientation="unspecified"
                   android:theme="@style/App.Theme.Leanback.GuidedStep"/>
+
+        <!-- YouNew: lies under the browser's window during the sign-in and takes it away afterwards -->
+        <activity android:name="com.liskovsoft.smartyoutubetv2.tv.ui.signin.SignInBrowserActivity"
+                  android:launchMode="singleTop"
+                  android:exported="false"
+                  android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboard|keyboardHidden|navigation"
+                  android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
 
         <activity android:name="com.liskovsoft.smartyoutubetv2.tv.ui.adddevice.AddDeviceActivity"
                   android:launchMode="singleInstance"

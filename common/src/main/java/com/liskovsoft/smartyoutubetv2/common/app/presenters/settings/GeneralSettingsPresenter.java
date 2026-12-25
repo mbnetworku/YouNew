@@ -90,7 +90,7 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
         // YouNew: hidden (fewer settings) - appendKeyRemappingCategory(settingsPresenter);
         // YouNew: hidden (fewer settings) - appendInternetCensorship(settingsPresenter); // web proxy, Conscrypt
         appendHistoryCategory(settingsPresenter);
-        appendClearButtons(settingsPresenter);
+        appendClearButtons(getContext(), settingsPresenter);
         // YouNew: hidden (fewer settings) - appendMiscCategory(settingsPresenter);
 
         settingsPresenter.showDialog(getContext().getString(R.string.settings_general), mOnFinish);
@@ -101,25 +101,25 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
     private static long sConfirmTimeMs;
 
     /** YouNew: "Clear history" and "Clear search history", as in the settings of YouTube (they were in hidden menus only). */
-    private void appendClearButtons(AppDialogPresenter settingsPresenter) {
-        appendClearButton(settingsPresenter, R.string.clear_history,
-                () -> MediaServiceManager.instance().clearHistory(getContext(), () -> {}));
-        appendClearButton(settingsPresenter, R.string.clear_search_history,
+    static void appendClearButtons(Context context, AppDialogPresenter settingsPresenter) {
+        appendClearButton(context, settingsPresenter, R.string.clear_history,
+                () -> MediaServiceManager.instance().clearHistory(context, () -> {}));
+        appendClearButton(context, settingsPresenter, R.string.clear_search_history,
                 () -> MediaServiceManager.instance().clearSearchHistory());
     }
 
     /** A button that clears something only when it is pressed twice within a few seconds. The page draws it again after each press. */
-    private void appendClearButton(AppDialogPresenter settingsPresenter, int titleResId, Runnable clear) {
-        String title = getContext().getString(titleResId);
+    private static void appendClearButton(Context context, AppDialogPresenter settingsPresenter, int titleResId, Runnable clear) {
+        String title = context.getString(titleResId);
         boolean asked = isConfirmAsked(titleResId);
 
         settingsPresenter.appendSingleButton(UiOptionItem.from(
-                asked ? getContext().getString(R.string.younew_press_again, title) : title,
+                asked ? context.getString(R.string.younew_press_again, title) : title,
                 option -> {
                     if (isConfirmAsked(titleResId)) {
                         sConfirmResId = 0;
                         clear.run();
-                        MessageHelpers.showMessage(getContext(), R.string.msg_done);
+                        MessageHelpers.showMessage(context, R.string.msg_done);
                     } else {
                         sConfirmResId = titleResId;
                         sConfirmTimeMs = System.currentTimeMillis();

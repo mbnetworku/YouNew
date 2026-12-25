@@ -25,6 +25,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import io.reactivex.disposables.Disposable;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,6 +46,8 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     private int mFeatureOptions;
     private int mSortingOptions;
     private Video mCurrentVideo;
+    private WeakReference<SearchView> mPanel = new WeakReference<>(null); // the Search page of the Home screen, while it is there
+    private boolean mIsPanelAsked; // that page is being opened and has to start with mSearchText
 
     private SearchPresenter(Context context) {
         super(context);
@@ -112,6 +115,52 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         if (getView() == panel) {
             disposeActions();
             resetSearch();
+        }
+    }
+
+    /** YouNew: the Search page of the Home screen is there: it gets the search it was opened for. */
+    public void onPanelReady(SearchView panel) {
+        mPanel = new WeakReference<>(panel);
+        startPanelSearch();
+    }
+
+    /** YouNew: the Search page of the Home screen is gone. */
+    public void onPanelGone(SearchView panel) {
+        if (mPanel.get() == panel) {
+            mPanel.clear();
+        }
+    }
+
+    /**
+     * YouNew: search asked for from the Home screen (search box at the top, topic buttons, search key) opens the Search page
+     * of the sidebar, not the separate old screen. The old screen stays for spoken commands and for search over a video.
+     */
+    private boolean openPanel() {
+        BrowsePresenter home = BrowsePresenter.instance(getContext());
+
+        if (mIsVoice || mStartPlay || !home.inForeground()) {
+            return false;
+        }
+
+        mIsPanelAsked = true;
+        home.openSearch();
+        startPanelSearch(); // the page may already be open
+        return true;
+    }
+
+    /** YouNew: hands the waiting search over to the Search page, if there is one of both. */
+    private void startPanelSearch() {
+        SearchView panel = mPanel.get();
+
+        if (!mIsPanelAsked || panel == null) {
+            return;
+        }
+
+        mIsPanelAsked = false;
+        if (mSearchText == null && getSearchData().isInstantVoiceSearchEnabled()) {
+            panel.startVoiceRecognition();
+        } else {
+            panel.startSearch(mSearchText);
         }
     }
 
@@ -315,6 +364,10 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         mSearchText = searchText;
         mIsVoice = isVoice;
         mStartPlay = startPlay;
+
+        if (openPanel()) {
+            return;
+        }
 
         getViewManager().startView(SearchView.class);
         startSearchInt();

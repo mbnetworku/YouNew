@@ -27,6 +27,14 @@
         <item name="android:translationY">6dp</item>
     </style>
 
+    <!-- The rows under the player begin where its title and buttons begin. -->
+    <style name="YouNewPlayerRowStyle" parent="RowViewStyle">
+        <item name="android:paddingStart">@dimen/player_rows_start</item>
+    </style>
+    <style name="YouNewPlayerRowHeaderDockStyle" parent="Widget.Leanback.Row.HeaderDock">
+        <item name="android:paddingStart">@dimen/player_rows_start</item>
+    </style>
+
     <!-- Decrease header spacing in BrowseView -->
     <style name="BrowseHeaderStyle" parent="Widget.Leanback.Headers.VerticalGridView">
         <item name="android:verticalSpacing">@dimen/browse_headers_vertical_spacing</item>
@@ -43,7 +51,8 @@
         <item name="cardProgressStyle">?android:attr/progressBarStyleHorizontal</item>
         <item name="android:colorAccent" tools:targetApi="21">@color/fastlane_background</item>
         <item name="itemsVerticalGridStyle">@style/GridViewStyle</item>
-        <item name="rowHorizontalGridStyle">@style/RowViewStyle</item>
+        <item name="rowHorizontalGridStyle">@style/YouNewPlayerRowStyle</item>
+        <item name="rowHeaderDockStyle">@style/YouNewPlayerRowHeaderDockStyle</item>
         <!-- Disable activity transition animations -->
         <item name="android:windowAnimationStyle">@null</item>
         <!-- Make activity fullscreen -->
