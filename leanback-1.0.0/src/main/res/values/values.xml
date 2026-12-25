@@ -891,8 +891,8 @@
     <item name="lb_shadow_impl" type="id"/>
     <item name="lb_slide_transition_value" type="id"/>
     <item name="transitionPosition" type="id"/>
-    <integer name="lb_browse_headers_transition_delay">150</integer>
-    <integer name="lb_browse_headers_transition_duration">250</integer>
+    <integer name="lb_browse_headers_transition_delay">0</integer>
+    <integer name="lb_browse_headers_transition_duration">200</integer>
     <integer name="lb_browse_rows_anim_duration">250</integer>
     <integer name="lb_card_activated_animation_duration">150</integer>
     <integer name="lb_card_selected_animation_delay">400</integer>

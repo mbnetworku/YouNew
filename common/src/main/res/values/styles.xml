@@ -14,4 +14,10 @@
         <item name="android:windowTranslucentStatus" tools:targetApi="19">true</item>
         <item name="android:windowTranslucentNavigation" tools:targetApi="19">true</item>
     </style>
+    <!-- YouNew: a small window of glass (see GlassDrawable). The style below it paints a colour over every part of a window. -->
+    <style name="YouNewGlassDialog" parent="AppDialog">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="android:textColor">@color/yn_text_strong</item>
+        <item name="android:textColorPrimary">@color/yn_text_strong</item>
+    </style>
 </resources>

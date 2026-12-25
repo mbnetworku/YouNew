@@ -23,6 +23,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.View.OnLayoutChangeListener;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
@@ -32,6 +33,7 @@ import androidx.leanback.widget.ClassPresenterSelector;
 import androidx.leanback.widget.DividerPresenter;
 import androidx.leanback.widget.DividerRow;
 import androidx.leanback.widget.FocusHighlightHelper;
+import androidx.leanback.widget.GlassPanelView;
 import androidx.leanback.widget.HorizontalGridView;
 import androidx.leanback.widget.ItemBridgeAdapter;
 import androidx.leanback.widget.PresenterSelector;
@@ -124,6 +126,19 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
                 mOnHeaderViewSelectedListener.onHeaderSelected(null, null);
             }
         }
+        markOpenEntry();
+    }
+
+    /** YouNew: the entry of the open page keeps a glass pill, also while the focus is on the videos. */
+    private void markOpenEntry() {
+        VerticalGridView grid = getVerticalGridView();
+        if (grid == null) {
+            return;
+        }
+        for (int i = 0; i < grid.getChildCount(); i++) {
+            View row = grid.getChildAt(i);
+            row.setActivated(grid.getChildAdapterPosition(row) == grid.getSelectedPosition());
+        }
     }
 
     private int mClickedPosition = -1;
@@ -170,6 +185,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
      */
     public void onHeaderBound(ItemBridgeAdapter.ViewHolder viewHolder) {
         applyRailState(viewHolder.itemView);
+        viewHolder.itemView.setActivated(viewHolder.getAdapterPosition() == getSelectedPosition());
         applyRowSize(viewHolder.itemView);
         applyLastRowGap(viewHolder.itemView, viewHolder.getAdapterPosition());
         // the number of entries may have changed without a new layout of the list
@@ -206,7 +222,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
             return;
         }
         if (mBackgroundColorSet) {
-            listView.setBackgroundColor(mBackgroundColor);
+            setGlassColor();
             updateFadingEdgeToBrandColor(mBackgroundColor);
         } else {
             Drawable d = listView.getBackground();
@@ -216,13 +232,56 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         }
         updateListViewVisibility();
 
+        mTopView = onCreateTopView(view.getContext());
+        if (mTopView != null) {
+            ((ViewGroup) view.findViewById(R.id.younew_menu_top)).addView(mTopView);
+            applyRailState(mTopView);
+        }
+
         // YouNew: fit the rows to the height of the sidebar (and again when it changes, e.g. the phone is turned)
         listView.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
-                fitRowsToHeight();
+                fitRowsBeforeDraw();
             }
         });
+    }
+
+    private boolean mIsFitPlanned;
+
+    /** YouNew: fits the rows after the layout has finished and before anything is drawn. In the middle of a layout it cost a second one. */
+    private void fitRowsBeforeDraw() {
+        final VerticalGridView list = getVerticalGridView();
+        if (list == null || mIsFitPlanned) {
+            return;
+        }
+        mIsFitPlanned = true;
+        list.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                list.getViewTreeObserver().removeOnPreDrawListener(this);
+                mIsFitPlanned = false;
+                int height = mLastFitHeight;
+                int count = mLastFitCount;
+                fitRowsToHeight();
+                return height == mLastFitHeight && count == mLastFitCount; // new sizes: lay out first, then draw
+            }
+        });
+    }
+
+    @Nullable
+    private View mTopView;
+
+    /** YouNew: a view that stands above the first entry, on the same glass. Null: there is none. */
+    @Nullable
+    protected View onCreateTopView(Context context) {
+        return null;
+    }
+
+    /** YouNew: the view above the first entry, if there is one. */
+    @Nullable
+    View getTopView() {
+        return getView() != null ? mTopView : null;
     }
 
     private void updateListViewVisibility() {
@@ -245,10 +304,13 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         // Rail mode: narrow the pane to an icon strip when collapsed, full width when expanded.
         if (getView() != null) {
             float density = getResources().getDisplayMetrics().density;
-            int width = (int) ((enabled ? 240 : 72) * density);
+            int side = GLASS_START_DP + GLASS_AROUND_DP;
+            int width = (int) (((enabled ? OPEN_PILL_DP : RAIL_PILL_DP) + 2 * side) * density);
             ViewGroup.LayoutParams rootLp = getView().getLayoutParams();
             rootLp.width = width;
             getView().setLayoutParams(rootLp);
+            getView().setPaddingRelative(0, 0, 0, 0); // YouNew: the pill stands in the middle of the glass
+            placeGlass();
             VerticalGridView grid = getVerticalGridView();
             if (grid != null) {
                 if (mGridPadStart < 0) {
@@ -256,7 +318,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
                     mGridPadEnd = grid.getPaddingEnd();
                 }
                 int top = mGridTopPx > 0 ? mGridTopPx : (int) (96 * density); // YouNew: the fitted gap, if known
-                grid.setPaddingRelative((int) (12 * density), top, (int) (12 * density), grid.getPaddingBottom());
+                grid.setPaddingRelative((int) (side * density), top, (int) (side * density), grid.getPaddingBottom());
                 grid.setClipToPadding(false); // the focused pill grows a little: let it draw outside the padding
                 grid.setClipChildren(false);
                 ViewGroup.LayoutParams gridLp = grid.getLayoutParams();
@@ -275,6 +337,10 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
                 applyRailState(grid.getChildAt(i));
             }
         }
+        if (getTopView() != null) {
+            applyRailState(mTopView);
+        }
+        markOpenEntry();
     }
 
     // Keep the short menu list at the top of the sidebar instead of scrolling the selected item to a fixed offset.
@@ -300,6 +366,13 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
     private int mIconPx;
     private float mLabelSp;
     private int mGridTopPx = -1;
+    private int mGlassTopPx;
+    private int mGlassHeightPx;
+    // The side menu, open and closed: the pill of an entry, 5 dp of glass around it, 10 dp from the edge of the screen
+    private static final int OPEN_PILL_DP = 150;
+    private static final int RAIL_PILL_DP = 40;
+    private static final int GLASS_AROUND_DP = 5;
+    private static final int GLASS_START_DP = 10;
     private int mLastFitHeight = -1;
     private int mLastFitCount = -1;
 
@@ -331,10 +404,21 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         float density = getResources().getDisplayMetrics().density;
         float heightDp = grid.getHeight() / density;
 
-        float topDp = clampF(heightDp * 0.15f, 48f, 80f);                // room for the YouTV Plus mark
+        boolean isTall = heightDp >= 480f;                               // a TV, not a phone held sideways
+        float topDp = clampF(heightDp * 0.135f, 44f, 73f);               // below the top bar
+        float glassTopDp = topDp - 3f;
+        if (mTopView != null) { // the glass begins at the top of the screen, with the account above the first entry
+            glassTopDp = isTall ? 14f : 4f;
+            float accountDp = isTall ? 44f : 34f;
+            topDp = glassTopDp + GLASS_AROUND_DP + accountDp + (isTall ? 3f : 0f);
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) ((View) mTopView.getParent()).getLayoutParams();
+            lp.topMargin = Math.round((glassTopDp + GLASS_AROUND_DP) * density);
+            lp.height = Math.round(accountDp * density);
+            ((View) mTopView.getParent()).setLayoutParams(lp);
+        }
         float brandTopDp = clampF((topDp - 40f) * 0.5f, 6f, 20f);
-        float bottomDp = 8f;
-        float gapDp = heightDp >= 480f ? 22f : 0f;                       // Settings (the last entry) stands apart
+        float bottomDp = isTall ? 18f : 8f;
+        float gapDp = isTall ? 14f : 0f;                       // Settings (the last entry) stands apart
         float perRowDp = clampF((heightDp - topDp - bottomDp - gapDp) / count, 28f, 40f); // row + its 4 dp of margins
         mLastRowGapPx = Math.round(gapDp * density);
         float rowDp = perRowDp - 4f;
@@ -343,6 +427,10 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         mIconPx = Math.round(clampF(rowDp * 0.52f, 14f, 19f) * density);
         mLabelSp = clampF(rowDp * 0.4f, 10f, 14f);
         mGridTopPx = Math.round(topDp * density);
+        // 2 dp of margin above and below every pill, 5 dp of glass around them; never past the screen
+        mGlassTopPx = Math.round(glassTopDp * density);
+        mGlassHeightPx = Math.round((topDp - glassTopDp - 3f + Math.min(count * perRowDp + gapDp + 6f, heightDp - topDp)) * density);
+        placeGlass();
 
         grid.setPaddingRelative(grid.getPaddingStart(), mGridTopPx, grid.getPaddingEnd(), Math.round(bottomDp * density));
 
@@ -384,8 +472,8 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
                 lp.width = mIconPx;
                 lp.height = mIconPx;
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
-                    // keep the icon in the middle of the 48 dp wide pill of the rail
-                    ((ViewGroup.MarginLayoutParams) lp).setMarginStart(Math.max(0, Math.round((48f * density - mIconPx) / 2f)));
+                    // keep the icon in the middle of the narrow pill of the rail
+                    ((ViewGroup.MarginLayoutParams) lp).setMarginStart(Math.max(0, Math.round((RAIL_PILL_DP * density - mIconPx) / 2f)));
                 }
                 view.setLayoutParams(lp);
             }
@@ -477,8 +565,39 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         mBackgroundColorSet = true;
 
         if (getVerticalGridView() != null) {
-            getVerticalGridView().setBackgroundColor(mBackgroundColor);
+            setGlassColor();
             updateFadingEdgeToBrandColor(mBackgroundColor);
+        }
+    }
+
+    /** YouNew: the colour goes to the glass; the list on it is see-through (its style has a colour of its own). */
+    private void setGlassColor() {
+        getVerticalGridView().setBackgroundColor(Color.TRANSPARENT);
+        glass().setBaseColor(mBackgroundColor);
+    }
+
+    private GlassPanelView glass() {
+        return getView().findViewById(R.id.younew_glass);
+    }
+
+    /** YouNew: the page that shines through the glass of the menu. */
+    void setGlassBehind(View page) {
+        if (getView() != null) {
+            glass().setBehind(page);
+        }
+    }
+
+    /** YouNew: the glass is 5 dp larger than the pills on every side, from the first entry to the last. */
+    private void placeGlass() {
+        float density = getResources().getDisplayMetrics().density;
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) glass().getLayoutParams();
+        int width = getView().getLayoutParams().width - Math.round(2 * GLASS_START_DP * density);
+        int height = Math.max(0, mGlassHeightPx);
+        if (lp.width != width || lp.height != height || lp.topMargin != mGlassTopPx) {
+            lp.width = width;
+            lp.height = height;
+            lp.topMargin = mGlassTopPx;
+            glass().setLayoutParams(lp);
         }
     }
 

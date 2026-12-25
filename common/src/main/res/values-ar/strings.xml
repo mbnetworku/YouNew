@@ -857,6 +857,7 @@
     <string name="younew_quality">جودة الفيديو</string>
     <string name="younew_quality_auto">تلقائي (الأفضل لهذا التلفاز)</string>
     <string name="younew_switch_account">تبديل الحساب</string>
+    <string name="younew_guest">ضيف</string>
     <string name="younew_signed_in">تم تسجيل الدخول. سجل المشاهدة واشتراكاتك وقوائمك من YouTube موجودة هنا الآن.</string>
     <string name="younew_signin_no_internet">لا يوجد إنترنت. تتم إعادة المحاولة…</string>
     <string name="younew_signin_refused">لا تفتح Google هذه الصفحة هنا. من فضلك امسح رمز QR بهاتفك.</string>

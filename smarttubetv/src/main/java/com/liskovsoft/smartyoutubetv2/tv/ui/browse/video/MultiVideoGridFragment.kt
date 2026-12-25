@@ -19,6 +19,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData
 import com.liskovsoft.smartyoutubetv2.tv.R
 import com.liskovsoft.smartyoutubetv2.tv.adapter.HeaderVideoGroupObjectAdapter
 import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter
+import com.liskovsoft.smartyoutubetv2.tv.presenter.CardStock
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelCardPresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.CustomVerticalGridPresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.SearchFieldPresenter
@@ -67,11 +68,17 @@ open class MultiVideoGridFragment : MultiGridFragment(), VideoSection {
         super.onViewCreated(view, savedInstanceState)
 
         removePadding()
+        LinesAhead.attach(browseGrid2)
 
         // YouNew: load the next videos also when the list is scrolled by touch or mouse (no focus change)
         ListEndWatcher.attach(browseGrid2, ViewUtil.GRID_SCROLL_CONTINUE_NUM, { mGridAdapter2 }, { item ->
             mMainPresenter?.onScrollEnd(item)
         })
+    }
+
+    override fun onDestroyView() {
+        CardStock.takeFrom(browseGrid2)
+        super.onDestroyView()
     }
 
     override fun getPosition(): Int = selectedPosition1

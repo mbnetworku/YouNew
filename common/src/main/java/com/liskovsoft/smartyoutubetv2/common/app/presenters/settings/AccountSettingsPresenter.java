@@ -82,6 +82,16 @@ public class AccountSettingsPresenter extends BasePresenter<Void> {
                 : getContext().getString(R.string.settings_accounts), this::unhold, capture);
     }
 
+    /** YouNew: "None" is the chosen one only while no account is in use. */
+    private static boolean isAnySelected(List<Account> accounts) {
+        for (Account account : accounts) {
+            if (account.isSelected()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void appendSelectAccountSection(List<Account> accounts, List<Drawable> icons, AppDialogPresenter settingsPresenter) {
         if (accounts == null || accounts.isEmpty()) {
             return;
@@ -93,7 +103,7 @@ public class AccountSettingsPresenter extends BasePresenter<Void> {
                 getContext().getString(R.string.dialog_account_none), optionItem -> {
                     AccountSelectionPresenter.instance(getContext()).selectAccount(null);
                     settingsPresenter.closeDialog();
-                }, true
+                }, !isAnySelected(accounts)
         ));
 
         CharSequence accountName = " (" + getContext().getString(R.string.dialog_account_none) + ")";

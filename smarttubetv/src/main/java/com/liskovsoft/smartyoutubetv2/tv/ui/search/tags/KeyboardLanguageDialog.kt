@@ -20,6 +20,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
+import com.liskovsoft.smartyoutubetv2.common.misc.GlassDrawable
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData
 import com.liskovsoft.smartyoutubetv2.tv.R
 
@@ -39,7 +40,7 @@ class KeyboardLanguageDialog(private val owner: Context, private val onPicked: (
         val card = LinearLayout(owner)
         card.orientation = LinearLayout.VERTICAL
         card.setPadding(dp(18), dp(18), dp(18), dp(8))
-        card.background = rounded(ContextCompat.getColor(owner, R.color.yn_dialog), 16)
+        GlassDrawable.applyTo(card)
         card.addView(text(R.string.younew_language_title, 17f, ContextCompat.getColor(owner, R.color.yn_text_strong), true))
         val about = text(R.string.younew_language_about, 13f, ContextCompat.getColor(owner, R.color.yn_muted), false)
         about.setPadding(0, dp(6), 0, dp(8))
@@ -58,10 +59,9 @@ class KeyboardLanguageDialog(private val owner: Context, private val onPicked: (
 
         window?.let { window ->
             window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            window.setLayout(dp(371), ViewGroup.LayoutParams.MATCH_PARENT)
+            window.setLayout(dp(344), ViewGroup.LayoutParams.MATCH_PARENT)
             window.setGravity(Gravity.END)
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            window.setDimAmount(0.7f)
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND) // the page shines through the glass
             // The same full screen as the page behind it
             (owner as? Activity)?.let { window.decorView.systemUiVisibility = it.window.decorView.systemUiVisibility }
         }
@@ -70,7 +70,7 @@ class KeyboardLanguageDialog(private val owner: Context, private val onPicked: (
         val fromEnd = if (owner.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) -1 else 1
         card.alpha = 0f
         card.translationX = (fromEnd * dp(48)).toFloat()
-        card.animate().alpha(1f).translationX(0f).setDuration(180).start()
+        card.animate().alpha(1f).translationX(0f).setDuration(180).withEndAction { card.invalidate() }.start()
         first?.requestFocus()
     }
 
@@ -95,20 +95,21 @@ class KeyboardLanguageDialog(private val owner: Context, private val onPicked: (
         list.addView(header)
     }
 
-    /** One language: a dark box, white when focused. */
+    /** One language: plain, a lighter piece of glass when focused. */
     private fun addLanguage(language: KeyboardLanguage, picked: Boolean) {
         val row = LinearLayout(owner)
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(dp(12), 0, dp(12), 0)
         row.isFocusable = true
         row.isClickable = true
-        val lit = rounded(ContextCompat.getColor(owner, R.color.yn_pill), 8)
+        val lit = rounded(ContextCompat.getColor(owner, R.color.yn_glass_pill_focus), 16)
+        lit.setStroke(dp(1), ContextCompat.getColor(owner, R.color.yn_glass_pill_edge))
         val background = StateListDrawable()
         ACTIVE.forEach { background.addState(it, lit) }
-        background.addState(intArrayOf(), rounded(ContextCompat.getColor(owner, R.color.yn_button), 8))
+        background.addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
         row.background = background
 
-        val onPill = ContextCompat.getColor(owner, R.color.yn_on_pill)
+        val onPill = ContextCompat.getColor(owner, R.color.yn_text_strong)
         val colors = ColorStateList(ACTIVE + arrayOf(intArrayOf()), intArrayOf(onPill, onPill, onPill, ContextCompat.getColor(owner, R.color.yn_text)))
         val name = text(0, 15f, 0, true)
         name.text = language.name

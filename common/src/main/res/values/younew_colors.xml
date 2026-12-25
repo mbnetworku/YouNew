@@ -28,6 +28,20 @@
     <color name="yn_focus">#3A3A3A</color>
     <color name="yn_pressed">#4A4A4A</color>
     <color name="yn_current">#26FFFFFF</color>
+    <!-- the entries of the side menu: a lighter piece of glass for the open section and for the focus -->
+    <color name="yn_glass_pill">#30FFFFFF</color>
+    <color name="yn_glass_pill_focus">#4DFFFFFF</color>
+    <color name="yn_glass_pill_edge">#A6FFFFFF</color>
+    <!-- menus and pop-ups: dark glass (see GlassDrawable). plain = without a picture of the page behind it -->
+    <color name="yn_glass_menu_base">#0F0F0F</color>
+    <color name="yn_glass_menu_tint">#99090A0C</color>
+    <color name="yn_glass_menu_plain">#1AFFFFFF</color>
+    <color name="yn_glass_menu_sheen">#1FFFFFFF</color>
+    <color name="yn_glass_menu_rim_bright">#A6CFE3FF</color>
+    <color name="yn_glass_menu_rim_soft">#40FFFFFF</color>
+    <!-- small buttons that lie straight on a running video -->
+    <color name="yn_glass_chip">#A6101216</color>
+    <color name="yn_glass_chip_focus">#CC565B63</color>
     <color name="yn_dialog">#181818</color>
     <color name="yn_badge">#2A2A2A</color>
     <!-- pictures -->

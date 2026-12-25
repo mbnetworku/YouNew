@@ -124,6 +124,30 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
         }
     }
 
+    private var accountInMenu = false
+
+    /** YouNew: the account is shown somewhere else on this screen (on top of the side menu), so not here too. */
+    fun setAccountInMenu(inMenu: Boolean) {
+        accountInMenu = inMenu
+        if (inMenu) {
+            isAccountViewEnabled = false
+            accountView?.visibility = View.GONE
+        }
+    }
+
+    /** YouNew: the search box and the buttons beside it glide aside while the side menu is open, and back again. */
+    fun makeRoomForMenu(isOpen: Boolean) {
+        val buttons = findViewById<View>(R.id.title_buttons_scroll) ?: return
+        val room = if (isOpen) resources.getDimension(R.dimen.younew_menu_room) * (if (isRtl()) -1 else 1) else 0f
+
+        buttons.animate().cancel()
+        if (isLaidOut && isShown) {
+            buttons.animate().translationX(room).setDuration(200).withEndAction { hideBadgeUnderButtons() }.start()
+        } else {
+            buttons.translationX = room
+        }
+    }
+
     private var hiddenBySection = false
     private var askedVisibility = View.VISIBLE
 
@@ -311,7 +335,7 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
         val mainUIData = MainUIData.instance(context)
 
         isSearchOrbEnabled = mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_SEARCH)
-        isAccountViewEnabled = mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_BROWSE_ACCOUNTS)
+        isAccountViewEnabled = !accountInMenu && mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_BROWSE_ACCOUNTS)
         isLanguageViewEnabled = false // YouNew: no Language button in the top bar (Settings > Language & Country does the same)
         isGlobalClockEnabled = GeneralData.instance(context).isGlobalClockEnabled
 

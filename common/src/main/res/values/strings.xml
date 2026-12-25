@@ -866,6 +866,7 @@
     <string name="younew_quality">Video quality</string>
     <string name="younew_quality_auto">Automatic (best for this TV)</string>
     <string name="younew_switch_account">Switch account</string>
+    <string name="younew_guest">Guest</string>
     <string name="younew_signed_in">You\'re signed in. Your YouTube history, subscriptions and playlists are here now.</string>
     <string name="younew_signin_no_internet">No internet. Trying again…</string>
     <string name="younew_signin_refused">Google doesn\'t open this page here. Please scan the QR code with your phone.</string>

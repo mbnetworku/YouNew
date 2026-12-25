@@ -20,7 +20,7 @@
         android:hint="@string/simple_edit_value_hint"
         android:imeOptions="actionNext"
         android:inputType="textUri|textPersonName"
-        android:textColor="@color/dialog_text_color"
+        android:textColor="@color/yn_text_strong"
         android:textCursorDrawable="@null"
         android:background="@drawable/younew_edit_bg"
         android:paddingStart="16dp"
@@ -28,5 +28,5 @@
         android:paddingTop="11dp"
         android:paddingBottom="11dp"
         android:singleLine="true"
-        android:textColorHint="@color/white_20" />
+        android:textColorHint="@color/yn_text_soft" />
 </LinearLayout>

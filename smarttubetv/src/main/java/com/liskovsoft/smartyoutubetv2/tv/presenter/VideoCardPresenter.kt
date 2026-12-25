@@ -4,8 +4,6 @@ import android.animation.ObjectAnimator
 import android.app.Activity
 import android.content.Context
 import android.graphics.Color
-import android.graphics.Outline
-import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.os.Build.VERSION
 import android.text.TextUtils
@@ -13,7 +11,6 @@ import android.util.Pair
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewOutlineProvider
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.leanback.widget.Presenter
@@ -54,8 +51,14 @@ open class VideoCardPresenter : LongClickPresenter() {
     private var height = 0
     private var isWide = false
 
-    override fun onCreateViewHolder(parent: ViewGroup): ViewHolder {
-        val context = parent.context
+    private var colorsOf: Context? = null
+
+    /** Reads the colours of the cards, once for every screen. */
+    private fun readColors(context: Context) {
+        if (colorsOf === context) {
+            return
+        }
+        colorsOf = context
 
         defaultBackgroundColor = ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardDefaultBackground))
         defaultTextColor = ContextCompat.getColor(context, R.color.card_default_text)
@@ -65,6 +68,12 @@ open class VideoCardPresenter : LongClickPresenter() {
         titleColor = ContextCompat.getColor(context, R.color.yn_card_title)
         titleSelectedColor = ContextCompat.getColor(context, R.color.yn_text_strong)
         channelColor = ContextCompat.getColor(context, R.color.yn_muted)
+    }
+
+    /** Takes a card from the stock, or makes one if there is none, and gives it the look of this list. */
+    override fun onCreateViewHolder(parent: ViewGroup): ViewHolder {
+        val context = parent.context
+        readColors(context)
 
         cardPreviewType = getCardPreviewType(context)
         thumbQuality = getThumbQuality(context)
@@ -76,17 +85,8 @@ open class VideoCardPresenter : LongClickPresenter() {
 
         updateDimensions(context)
 
-        val cardView = object : ComplexImageCardView(context) {
-            override fun setSelected(selected: Boolean) {
-                updateCardBackgroundColor(this, selected || hasFocus())
-                super.setSelected(selected)
-            }
-
-            override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
-                super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
-                updateCardBackgroundColor(this, gainFocus || isSelected)
-            }
-        }
+        val cardView = CardStock.of(context)?.take(context) ?: VideoCard(context)
+        cardView.look = this
 
         cardView.setTitleLinesNum(2) // YouTube TV: titles up to 2 lines
         isWide = width >= WIDE_CARD_DP * context.resources.displayMetrics.density
@@ -94,15 +94,11 @@ open class VideoCardPresenter : LongClickPresenter() {
         styleTexts(cardView)
         cardView.enableTextAutoScroll(isCardTextAutoScrollEnabled)
         cardView.setTextScrollSpeed(cardTextScrollSpeed)
-        cardView.isFocusable = true
-        cardView.isFocusableInTouchMode = true
         ViewUtil.enableSingleClick(cardView) // one mouse click plays the video
         cardView.enableBadge(isBadgeEnabled())
         cardView.enableTitle(isTitleEnabled())
         cardView.enableContent(isContentEnabled())
-        cardView.setBackgroundColor(Color.TRANSPARENT)
-        styleThumbnail(cardView)
-        updateCardBackgroundColor(cardView, false)
+        showChosen(cardView, false)
         return ViewHolder(cardView)
     }
 
@@ -142,7 +138,8 @@ open class VideoCardPresenter : LongClickPresenter() {
             else TextUtils.concat(TextUtils.ellipsize(text.subSequence(0, cut), paint, nameRoom, TextUtils.TruncateAt.END), rest)
     }
 
-    private fun updateCardBackgroundColor(view: ComplexImageCardView, selected: Boolean) {
+    /** Shows whether the card is the chosen one. */
+    internal fun showChosen(view: ComplexImageCardView, selected: Boolean) {
         // YouTube TV look: no grey box behind the text, white title, grey channel line,
         // and a white rounded ring around the thumbnail when the card is focused.
         view.findViewById<View>(R.id.info_field)?.setBackgroundColor(Color.TRANSPARENT)
@@ -187,21 +184,6 @@ open class VideoCardPresenter : LongClickPresenter() {
         animator.duration = if (show) 120L else 90L
         box.setTag(R.id.card_focus_ring_animator, animator)
         animator.start()
-    }
-    // Clips each video thumbnail to the same rounded corners on Android 5 and newer.
-    private fun styleThumbnail(view: ComplexImageCardView) {
-        val density = view.resources.displayMetrics.density
-        view.mainImageView.setBackgroundColor(ContextCompat.getColor(view.context, R.color.yn_picture)) // grey, like the skeleton, until the picture comes (was a black hole)
-        if (VERSION.SDK_INT >= 21) {
-            val radius = 12 * density
-            val image: View = view.mainImageView
-            image.outlineProvider = object : ViewOutlineProvider() {
-                override fun getOutline(v: View, outline: Outline) {
-                    outline.setRoundRect(0, 0, v.width, v.height, radius)
-                }
-            }
-            image.clipToOutline = true
-        }
     }
 
     override fun onBindViewHolder(viewHolder: Presenter.ViewHolder, item: Any?) {

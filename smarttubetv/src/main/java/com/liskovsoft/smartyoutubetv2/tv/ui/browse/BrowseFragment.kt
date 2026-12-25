@@ -110,6 +110,12 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
 
     override fun onCreateHeadersSupportFragment(): HeadersSupportFragment = ExtendedHeadersSupportFragment()
 
+    /** YouNew: the search box moves aside, so the open menu never covers it. */
+    override fun onMenuShown(isOpen: Boolean) {
+        (titleView as? NavigateTitleView)?.makeRoomForMenu(isOpen)
+        (mainFragment as? SearchPanelFragment)?.makeRoomForMenu(isOpen, true)
+    }
+
     private fun setupEventListeners() {
         headersSupportFragment.setOnHeaderClickedListener { viewHolder, row ->
             val headerId = row.headerItem.id
@@ -254,6 +260,7 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
 
         if (title is NavigateTitleView) {
             title.setTopicButtonsVisible(false) // YouNew: hidden - the top header has no shortcuts (was: shown on Home only, getSelectedHeaderId() == MediaGroup.TYPE_HOME)
+            title.setAccountInMenu(true) // YouNew: hidden - the account stands on top of the side menu
             val type = mSections[getSelectedHeaderId()]?.type
             title.setHiddenBySection(type == BrowseSection.TYPE_SETTINGS_GRID || type == BrowseSection.TYPE_SEARCH_PANEL)
         }

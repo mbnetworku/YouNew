@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.headers;
 
+import android.content.Context;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.View.OnLayoutChangeListener;
@@ -9,6 +10,8 @@ import androidx.leanback.widget.Row;
 import androidx.leanback.widget.RowHeaderPresenter;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.KeyHelpers;
+
+import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse.MenuProfileView;
 
 public class ExtendedHeadersSupportFragment extends HeadersSupportFragment {
     public interface OnHeaderLongPressedListener {
@@ -25,6 +28,12 @@ public class ExtendedHeadersSupportFragment extends HeadersSupportFragment {
 
     public ExtendedHeadersSupportFragment() {
         Helpers.setField(this, "mAdapterListener", mCustomAdapterListener);
+    }
+
+    /** YouNew: who is watching stands above the entries. */
+    @Override
+    protected View onCreateTopView(Context context) {
+        return new MenuProfileView(context);
     }
 
     public void setOnHeaderLongPressedListener(OnHeaderLongPressedListener listener) {

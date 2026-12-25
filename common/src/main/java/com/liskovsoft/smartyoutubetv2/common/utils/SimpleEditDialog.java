@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat;
 import com.liskovsoft.sharedutils.helpers.KeyHelpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.R;
+import com.liskovsoft.smartyoutubetv2.common.misc.GlassDrawable;
 
 public class SimpleEditDialog {
     public interface OnChange {
@@ -38,11 +39,9 @@ public class SimpleEditDialog {
         show(context, dialogTitle, dialogTitle, defaultValue, onChange, onDismiss, true);
     }
 
-    /** YouNew: round corners, and buttons that are white when they have the focus, like everywhere in the app. */
-    private static void styleDialog(AlertDialog dialog) {
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(R.drawable.younew_dialog_bg);
-        }
+    /** YouNew: dark glass with round corners, and buttons that light up when they have the focus, like every menu of the app. */
+    public static void styleDialog(AlertDialog dialog) {
+        GlassDrawable.applyTo(dialog);
 
         for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
             Button button = dialog.getButton(which);
@@ -53,7 +52,7 @@ public class SimpleEditDialog {
     }
 
     private static void show(Context context, String dialogTitle, String dialogHint, String defaultValue, OnChange onChange, Runnable onDismiss, boolean isPassword) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.AppDialog);
+        AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.YouNewGlassDialog);
         LayoutInflater inflater = LayoutInflater.from(context);
         View contentView = inflater.inflate(R.layout.simple_edit_dialog, null);
 

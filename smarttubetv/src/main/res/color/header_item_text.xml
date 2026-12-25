@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sidebar icon and text: dark on the white focused bar, white everywhere else. -->
+<!-- Sidebar icon and text: white on the glass, with and without the focus. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_focused="true" android:color="@color/yn_on_pill" />
     <item android:color="@color/yn_text_strong" />
 </selector>

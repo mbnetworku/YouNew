@@ -5,7 +5,7 @@
     <!-- Changes to original image style: style="?attr/imageCardViewImageStyle" -->
     <!-- Change 1: width and height set to match_parent to fix image black borders -->
     <!-- Change 2: layout_viewType attr is moved out to parent container -->
-    <ImageView
+    <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.CardPicture
         android:id="@+id/main_image"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -42,12 +42,10 @@
                   android:paddingTop="2dp"
                   android:paddingBottom="2dp"
                   android:textSize="@dimen/card_badge_text_size" />
-        <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.styled.CardProgressBar
-            android:id="@+id/clip_progress"
-            android:visibility="visible"
+        <!-- YouNew: the place of the watched line. The line itself is made when a card needs it. -->
+        <FrameLayout
+            android:id="@+id/clip_progress_box"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/lb_basic_card_info_badge_margin"
-            android:max="100"
-            android:progress="45"/>
+            android:layout_height="@dimen/lb_basic_card_info_badge_margin"/>
     </LinearLayout>
 </merge>

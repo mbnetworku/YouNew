@@ -21,6 +21,16 @@
         <item name="android:horizontalSpacing">@dimen/browse_row_horizontal_spacing</item>
     </style>
 
+    <!-- YouNew: rows on the pages with the side menu begin at the edge of the screen: videos slide under the glass menu.
+         The first video still stands where it did (72 dp further out, 72 dp more padding). See VideoRowsFragment. -->
+    <style name="YouNewHomeRowStyle" parent="RowViewStyle">
+        <item name="android:layout_marginStart">-72dp</item>
+        <item name="android:paddingStart">78dp</item>
+    </style>
+    <style name="YouNewHomePage">
+        <item name="rowHorizontalGridStyle">@style/YouNewHomeRowStyle</item>
+    </style>
+
     <!-- Keep row headings aligned with the first thumbnail while the icon rail is collapsed. -->
     <style name="YouNewBrowseRowHeaderDockStyle" parent="Widget.Leanback.Row.HeaderDock">
         <item name="android:paddingStart">@dimen/browse_row_start_padding</item>

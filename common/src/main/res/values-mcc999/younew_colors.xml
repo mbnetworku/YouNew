@@ -19,6 +19,17 @@
     <color name="yn_focus">#D6D6D6</color>
     <color name="yn_pressed">#C6C6C6</color>
     <color name="yn_current">#17000000</color>
+    <color name="yn_glass_pill">#1A000000</color>
+    <color name="yn_glass_pill_focus">#33000000</color>
+    <color name="yn_glass_pill_edge">#4D000000</color>
+    <color name="yn_glass_menu_base">#FFFFFF</color>
+    <color name="yn_glass_menu_tint">#CCFFFFFF</color>
+    <color name="yn_glass_menu_plain">#0A000000</color>
+    <color name="yn_glass_menu_sheen">#33FFFFFF</color>
+    <color name="yn_glass_menu_rim_bright">#4D000000</color>
+    <color name="yn_glass_menu_rim_soft">#26000000</color>
+    <color name="yn_glass_chip">#A6101216</color>
+    <color name="yn_glass_chip_focus">#CC565B63</color>
     <color name="yn_dialog">#FFFFFF</color>
     <color name="yn_badge">#EFEFEF</color>
     <color name="yn_ring">#0F0F0F</color>

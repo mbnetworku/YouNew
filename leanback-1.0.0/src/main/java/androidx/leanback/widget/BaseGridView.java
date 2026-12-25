@@ -1135,6 +1135,22 @@ public abstract class BaseGridView extends RecyclerView {
     }
 
     /**
+     * YouNew: fills a new list in steps: for every picture of the screen only as many items as there is time for. The screen
+     * keeps moving meanwhile. Without it, all visible items are built for one picture.
+     */
+    public void setBuildsInSteps(boolean inSteps) {
+        mLayoutManager.setBuildsInSteps(inSteps);
+    }
+
+    /**
+     * YouNew: items that have left the visible area stay built until they are this many pixels away, so going back to them
+     * costs nothing.
+     */
+    public void setKeptSpace(int keptSpace) {
+        mLayoutManager.setKeptSpace(keptSpace);
+    }
+
+    /**
      * Returns pixels of extra space for layout child in invisible area.
      *
      * @hide

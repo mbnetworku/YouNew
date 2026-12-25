@@ -237,6 +237,13 @@ public final class TransitionHelper {
         }
     }
 
+    /** YouNew: leaves out all views of one kind. */
+    public static void exclude(Object transition, Class<?> kind, boolean exclude) {
+        if (Build.VERSION.SDK_INT >= 19) {
+            ((Transition) transition).excludeTarget(kind, exclude);
+        }
+    }
+
     public static void excludeChildren(Object transition, int targetId, boolean exclude) {
         if (Build.VERSION.SDK_INT >= 19) {
             ((Transition) transition).excludeChildren(targetId, exclude);

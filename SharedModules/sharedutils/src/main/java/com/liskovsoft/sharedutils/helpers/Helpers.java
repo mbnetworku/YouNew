@@ -443,12 +443,31 @@ public final class Helpers {
     /**
      * Any number, e.g. -1.0, 15
      */
+    private static final Pattern NUMBER = Pattern.compile("^[-+]?\\d*\\.?\\d+$");
+
+    /** Is the text a number, with or without a sign and a point? */
     public static boolean isNumeric(String s) {
-        return s != null && s.matches("^[-+]?\\d*\\.?\\d+$");
+        return s != null && NUMBER.matcher(s).matches();
     }
 
+    /**
+     * Is the text a whole number, with or without a sign? YouNew: it is asked for every setting at the start and for every video of
+     * a list, so it goes through the letters itself. Making a search pattern each time took much longer.
+     */
     public static boolean isInteger(String s) {
-        return s != null && s.matches("^[-+]?\\d+$");
+        if (s == null) {
+            return false;
+        }
+
+        int start = !s.isEmpty() && (s.charAt(0) == '-' || s.charAt(0) == '+') ? 1 : 0;
+
+        for (int i = start; i < s.length(); i++) {
+            if (!Character.isDigit(s.charAt(i))) {
+                return false;
+            }
+        }
+
+        return s.length() > start;
     }
 
     public static boolean hasWords(String s) {

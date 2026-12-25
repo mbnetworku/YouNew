@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YouNew: the glass of the side menu in the (hidden) white look. The dark one has the same names in values. -->
+<resources>
+    <color name="younew_glass_base">#FFFFFF</color>
+    <color name="younew_glass_edge">#4DFFFFFF</color>
+    <color name="younew_glass_middle">#B3FFFFFF</color>
+    <color name="younew_glass_plain">#F2F2F2F2</color>
+    <color name="younew_glass_sheen">#66FFFFFF</color>
+    <color name="younew_glass_rim_bright">#59000000</color>
+    <color name="younew_glass_rim_soft">#1F000000</color>
+</resources>

@@ -58,5 +58,6 @@ open class BrowseActivity : LeanbackActivity() {
         if (browseThemeResId > 0) {
             setTheme(browseThemeResId)
         }
+        theme.applyStyle(R.style.YouNewHomePage, true) // YouNew: the rows reach under the glass side menu
     }
 }

@@ -3,6 +3,7 @@ package com.liskovsoft.smartyoutubetv2.common.app.models.data;
 import com.liskovsoft.mediaserviceinterfaces.data.ChapterItem;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
@@ -41,6 +42,27 @@ public class VideoGroup {
     private int mAction = ACTION_APPEND;
     private int mType = -1;
     public boolean isQueue;
+
+    /**
+     * YouNew: reads all entries of an answer once, on the thread that has loaded it. They work out their texts when they are asked
+     * for the first time and remember them. The screen asks a moment later and gets them at once; before, it did all that work
+     * itself and stood still meanwhile.
+     */
+    public static void readAhead(Object result) {
+        if (result instanceof MediaGroup) {
+            readAhead(((MediaGroup) result).getMediaItems());
+        } else if (result instanceof MediaItemMetadata) {
+            readAhead(((MediaItemMetadata) result).getSuggestions());
+        } else if (result instanceof List) {
+            for (Object item : (List<?>) result) {
+                if (item instanceof MediaItem) {
+                    Video.from((MediaItem) item);
+                } else if (item instanceof MediaGroup) {
+                    readAhead(item);
+                }
+            }
+        }
+    }
 
     public static VideoGroup from(BrowseSection section) {
         return from((MediaGroup) null, section);

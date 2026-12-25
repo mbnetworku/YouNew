@@ -77,10 +77,7 @@ class SettingsPanelView(
     // The colours, dark or white
     private val textColor = ContextCompat.getColor(context, R.color.yn_text_strong)
     private val mutedColor = ContextCompat.getColor(context, R.color.yn_muted)
-    private val pillColor = ContextCompat.getColor(context, R.color.yn_pill)
-    private val onPillColor = ContextCompat.getColor(context, R.color.yn_on_pill_strong)
     private val cardColor = ContextCompat.getColor(context, R.color.yn_card)
-    private val focusColor = ContextCompat.getColor(context, R.color.yn_focus)
     private val hoverColor = ContextCompat.getColor(context, R.color.yn_hover)
     private val pressedColor = ContextCompat.getColor(context, R.color.yn_pressed)
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -386,8 +383,6 @@ class SettingsPanelView(
         bar.addView(tabScroll, tabScrollParams)
         root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
-        val onPill = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()), intArrayOf(onPillColor, textColor))
-
         for (index in pages.indices) {
             val tab = LinearLayout(context)
             tab.orientation = LinearLayout.HORIZONTAL
@@ -401,7 +396,6 @@ class SettingsPanelView(
 
             val label = text(pages[index].title, 18, textColor, false)
             label.setSingleLine(true)
-            label.setTextColor(onPill)
             tab.addView(label)
 
             tab.setOnClickListener { showPage(index) }
@@ -473,8 +467,6 @@ class SettingsPanelView(
         titleRow.addView(title)
         left.addView(titleRow)
 
-        val onPill = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()), intArrayOf(onPillColor, textColor))
-
         for (index in pages.indices) {
             val item = LinearLayout(context)
             item.orientation = LinearLayout.HORIZONTAL
@@ -490,7 +482,7 @@ class SettingsPanelView(
             item.background = pageBarBackground()
 
             val itemIcon = icon(pageIcon(index), 18)
-            itemIcon.imageTintList = onPill // white on the black screen, black on the white chosen page
+            itemIcon.imageTintList = ColorStateList.valueOf(textColor)
             val iconLp = LinearLayout.LayoutParams(dp(18), dp(18))
             iconLp.marginEnd = dp(12)
             itemIcon.isDuplicateParentStateEnabled = true
@@ -499,8 +491,6 @@ class SettingsPanelView(
             val label = text(pages[index].title, 14, textColor, true)
             label.maxLines = 2
             label.ellipsize = TextUtils.TruncateAt.END
-            label.setTextColor(onPill)
-            label.isDuplicateParentStateEnabled = true
             item.addView(label)
 
             item.setOnClickListener { showPage(index) }
@@ -914,6 +904,7 @@ class SettingsPanelView(
 
         if (description != null && description.isNotEmpty()) {
             val descView = text(description.toString(), 12, mutedColor, false)
+            descView.textAlignment = View.TEXT_ALIGNMENT_VIEW_START // under the title, also a Latin name in Arabic
             descView.setPaddingRelative(0, dp(2), 0, 0)
             block.addView(descView)
         }
@@ -1185,28 +1176,37 @@ class SettingsPanelView(
 
     private fun pageBackground(): StateListDrawable {
         val states = StateListDrawable()
-        states.addState(intArrayOf(android.R.attr.state_selected), round(pillColor))
-        states.addState(intArrayOf(android.R.attr.state_focused), round(focusColor))
-        states.addState(intArrayOf(android.R.attr.state_hovered), round(hoverColor))
+        states.addState(intArrayOf(android.R.attr.state_focused), glassPill(true))
+        states.addState(intArrayOf(android.R.attr.state_selected), glassPill(false))
+        states.addState(intArrayOf(android.R.attr.state_hovered), round(hoverColor, 18))
         states.addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
         return states
     }
 
-    /** The list of pages: white bar while the remote is on it, grey for the open page while the remote is elsewhere. */
+    /** A lighter piece of glass, like in the side menu; with a light edge where the remote is. */
+    private fun glassPill(focused: Boolean): GradientDrawable {
+        val pill = round(ContextCompat.getColor(context, if (focused) R.color.yn_glass_pill_focus else R.color.yn_glass_pill), 18)
+        if (focused) {
+            pill.setStroke(dp(1), ContextCompat.getColor(context, R.color.yn_glass_pill_edge))
+        }
+        return pill
+    }
+
+    /** The list of pages: bright glass while the remote is on it, softer for the open page while the remote is elsewhere. */
     private fun pageBarBackground(): StateListDrawable {
         val states = StateListDrawable()
-        states.addState(intArrayOf(android.R.attr.state_focused), round(pillColor, 9))
-        states.addState(intArrayOf(android.R.attr.state_selected), round(focusColor, 9))
-        states.addState(intArrayOf(android.R.attr.state_hovered), round(hoverColor, 9))
+        states.addState(intArrayOf(android.R.attr.state_focused), glassPill(true))
+        states.addState(intArrayOf(android.R.attr.state_selected), glassPill(false))
+        states.addState(intArrayOf(android.R.attr.state_hovered), round(hoverColor, 18))
         states.addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
         return states
     }
 
     private fun rowBackground(): StateListDrawable {
         val states = StateListDrawable()
-        states.addState(intArrayOf(android.R.attr.state_pressed), round(pressedColor))
-        states.addState(intArrayOf(android.R.attr.state_focused), round(focusColor))
-        states.addState(intArrayOf(android.R.attr.state_hovered), round(hoverColor))
+        states.addState(intArrayOf(android.R.attr.state_pressed), round(pressedColor, 18))
+        states.addState(intArrayOf(android.R.attr.state_focused), glassPill(true))
+        states.addState(intArrayOf(android.R.attr.state_hovered), round(hoverColor, 18))
         states.addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
         return states
     }

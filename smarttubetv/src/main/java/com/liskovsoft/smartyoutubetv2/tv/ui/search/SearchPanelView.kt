@@ -89,16 +89,25 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
      * which costs one position lookup; the layout is only redone when the panel really moved.
      */
     private val moveWatcher = ViewTreeObserver.OnPreDrawListener {
-        val place = IntArray(2)
-        getLocationOnScreen(place)
-        if (place[0] != lastLeft && width > 0) {
-            lastLeft = place[0]
+        val left = leftOnScreen()
+        if (Math.abs(left - lastLeft) > 2 && width > 0) {
+            lastLeft = left
             post { refit() }
         }
         true
     }
 
     private val refitTask = Runnable { refit() }
+
+    /**
+     * Where the panel begins. The page gliding aside for the open menu does not count as a new place: nothing is laid
+     * out again for that short moment.
+     */
+    private fun leftOnScreen(): Int {
+        val place = IntArray(2)
+        getLocationOnScreen(place)
+        return place[0] - ((parent as? View)?.translationX ?: 0f).toInt()
+    }
 
     init {
         build(isNarrow(0))
@@ -183,10 +192,8 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
 
     /** The part of this panel's width that is on the screen. */
     private fun visibleWidth(): Int {
-        val place = IntArray(2)
-        getLocationOnScreen(place)
         val screen = WindowSize.width(this)
-        val visible = minOf(width, screen - maxOf(0, place[0]))
+        val visible = minOf(width, screen - maxOf(0, leftOnScreen()))
         return if (visible > 0) visible else width
     }
 

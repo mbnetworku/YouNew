@@ -695,6 +695,17 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
     private int mExtraLayoutSpace;
 
     /**
+     * YouNew: items stay built as long as they are not further away from the visible area than this.
+     */
+    private int mKeptSpace;
+
+    /**
+     * YouNew: see BaseGridView.setBuildsInSteps
+     */
+    private boolean mBuildsInSteps;
+    private final Runnable mBuildMore = this::requestLayout;
+
+    /**
      * Temporary variable: an int array of length=2.
      */
     static int[] sTwoInts = new int[2];
@@ -1842,17 +1853,29 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
         return mExtraLayoutSpace;
     }
 
+    /** YouNew: see BaseGridView.setKeptSpace */
+    void setKeptSpace(int keptSpace) {
+        mKeptSpace = keptSpace;
+    }
+
+    /** YouNew: see BaseGridView.setBuildsInSteps */
+    void setBuildsInSteps(boolean inSteps) {
+        mBuildsInSteps = inSteps;
+    }
+
     private void removeInvisibleViewsAtEnd() {
         if ((mFlag & (PF_PRUNE_CHILD | PF_SLIDING)) == PF_PRUNE_CHILD) {
+            int kept = Math.max(mExtraLayoutSpace, mKeptSpace);
             mGrid.removeInvisibleItemsAtEnd(mFocusPosition, (mFlag & PF_REVERSE_FLOW_PRIMARY) != 0
-                    ? -mExtraLayoutSpace : mSizePrimary + mExtraLayoutSpace);
+                    ? -kept : mSizePrimary + kept);
         }
     }
 
     private void removeInvisibleViewsAtFront() {
         if ((mFlag & (PF_PRUNE_CHILD | PF_SLIDING)) == PF_PRUNE_CHILD) {
+            int kept = Math.max(mExtraLayoutSpace, mKeptSpace);
             mGrid.removeInvisibleItemsAtFront(mFocusPosition, (mFlag & PF_REVERSE_FLOW_PRIMARY) != 0
-                    ? mSizePrimary + mExtraLayoutSpace : -mExtraLayoutSpace);
+                    ? mSizePrimary + kept : -kept);
         }
     }
 
@@ -2267,6 +2290,14 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
         }
         mFocusPositionOffset = 0;
 
+        // YouNew: a list that is filled for the first time from its start, or that only goes on filling, can do it in steps.
+        // After a change of the items all of them are placed at once, or those that wait would fade out.
+        final boolean isEmpty = getChildCount() == 0;
+        final boolean inSteps = mBuildsInSteps && (isEmpty ? mFocusPosition <= 0 : !state.didStructureChange());
+        if (inSteps) {
+            BuildPace.start();
+        }
+
         View savedFocusView = findViewByPosition(mFocusPosition);
         int savedFocusPos = mFocusPosition;
         int savedSubFocusPos = mSubFocusPosition;
@@ -2310,7 +2341,7 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
                 endPos = lastVisibleIndex;
             }
             mGrid.setStart(startFromPosition);
-            if (endPos != NO_POSITION) {
+            if (endPos != NO_POSITION && !(inSteps && isEmpty)) { // in steps not even the first line is built at once
                 // MOD: fix RecycleView crash on Asus tablet
                 try {
                     while (appendOneColumnVisibleItems() && findViewByPosition(endPos) == null) {
@@ -2331,6 +2362,7 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
         // we must do this for fastRelayout() for the append item case
         int oldFirstVisible;
         int oldLastVisible;
+        mGrid.setBuildsInSteps(inSteps);
         do {
             updateScrollLimits();
             oldFirstVisible = mGrid.getFirstVisibleIndex();
@@ -2366,6 +2398,13 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
             //   5  (back to 1 and loop forever)
         } while (mGrid.getFirstVisibleIndex() != oldFirstVisible
                 || mGrid.getLastVisibleIndex() != oldLastVisible);
+        mGrid.setBuildsInSteps(false);
+        if (inSteps) {
+            mBaseGridView.removeCallbacks(mBuildMore);
+            if (mGrid.isMoreToBuild()) {
+                mBaseGridView.postOnAnimation(mBuildMore);
+            }
+        }
         try {
             removeInvisibleViewsAtFront();
             removeInvisibleViewsAtEnd();

@@ -17,7 +17,8 @@
     <dimen name="channel_page_start">48dp</dimen>
     <dimen name="channel_title_height">116dp</dimen>
     <!-- Match YouTube TV's broad, compact search pill and raised top control line. -->
-    <dimen name="browse_title_start_margin">10dp</dimen>
+    <dimen name="browse_title_start_margin">22dp</dimen> <!-- YouNew: begins where the videos begin -->
+    <dimen name="younew_menu_room">110dp</dimen> <!-- YouNew: the open menu is so much wider than the closed one -->
     <dimen name="browse_search_pill_width">250dp</dimen>
     <dimen name="browse_search_pill_height">30dp</dimen>
     <!-- text_badge_image_view.xml, default: 12sp -->
@@ -111,6 +112,10 @@
     <integer name="lb_details_description_subtitle_max_lines">2</integer>
     <integer name="lb_details_description_title_max_lines">2</integer>
 
+    <!-- YouNew: menus are a floating glass panel, a bit narrower than before (360dp), with room around it -->
+    <dimen name="lb_settings_pane_width">316dp</dimen>
+    <dimen name="younew_menu_margin">14dp</dimen>
+
     <!-- App Dialog title tweaks -->
     <dimen name="lb_preference_decor_title_margin_top">10dp</dimen>
     <dimen name="lb_preference_decor_title_margin_bottom">10dp</dimen>
@@ -186,10 +191,10 @@
     <dimen name="tooltip_y_offset_non_touch_mod">0dp</dimen>
     <dimen name="tooltip_y_offset_touch_mod">16dp</dimen>
     <!-- YouNew: settings dialog sizes (YouTube TV look) -->
-    <dimen name="lb_preference_item_primary_text_size">18sp</dimen>
-    <dimen name="lb_preference_item_secondary_text_size">14sp</dimen>
-    <dimen name="lb_preference_item_text_space_top">12dp</dimen>
-    <dimen name="lb_preference_item_text_space_bottom">12dp</dimen>
-    <dimen name="lb_preference_item_padding_start">24dp</dimen>
-    <dimen name="lb_preference_item_padding_end">24dp</dimen>
+    <dimen name="lb_preference_item_primary_text_size">16sp</dimen>
+    <dimen name="lb_preference_item_secondary_text_size">13sp</dimen>
+    <dimen name="lb_preference_item_text_space_top">6dp</dimen>
+    <dimen name="lb_preference_item_text_space_bottom">6dp</dimen>
+    <dimen name="lb_preference_item_padding_start">16dp</dimen>
+    <dimen name="lb_preference_item_padding_end">16dp</dimen>
 </resources>

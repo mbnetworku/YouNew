@@ -27,6 +27,7 @@ import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter.ChannelHeaderCallback
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelTitlePresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.BrowseRowVideoCardPresenter
+import com.liskovsoft.smartyoutubetv2.tv.presenter.CardStock
 import com.liskovsoft.smartyoutubetv2.tv.presenter.CustomListRowPresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ShortsCardPresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.VideoCardPresenter
@@ -72,6 +73,8 @@ abstract class MultipleRowsFragment : RowsSupportFragment(), VideoSection {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        LinesAhead.attach(verticalGridView, mRowPresenter)
+
         // YouNew: endless Home. A finger or a mouse wheel scrolls the list without moving the focus, so the
         // "focus is on one of the last rows" check never ran there and the list ended. Also watch the scrolling.
         verticalGridView?.addOnScrollListener(object : RecyclerView.OnScrollListener() {
@@ -87,6 +90,11 @@ abstract class MultipleRowsFragment : RowsSupportFragment(), VideoSection {
                 }
             }
         })
+    }
+
+    override fun onDestroyView() {
+        CardStock.takeFrom(verticalGridView)
+        super.onDestroyView()
     }
 
     /** The last row is (nearly) on the screen, or the list cannot scroll down any more: ask for more rows. */
@@ -131,6 +139,7 @@ abstract class MultipleRowsFragment : RowsSupportFragment(), VideoSection {
                     // the "focus is near the end of the row" check never ran and the row stopped after its first
                     // cards. Also watch the row's own scrolling.
                     if (holder is ListRowPresenter.ViewHolder) {
+                        holder.gridView.setBuildsInSteps(true)
                         ListEndWatcher.attach(holder.gridView, ViewUtil.ROW_SCROLL_CONTINUE_NUM, {
                             val row = holder.row // the holder is reused for other rows
                             (row as? ListRow)?.adapter as? VideoGroupObjectAdapter

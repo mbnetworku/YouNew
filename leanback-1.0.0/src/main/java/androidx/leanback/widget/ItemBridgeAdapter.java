@@ -283,7 +283,11 @@ public class ItemBridgeAdapter extends RecyclerView.Adapter implements FacetProv
         PresenterSelector presenterSelector = mPresenterSelector != null
                 ? mPresenterSelector : mAdapter.getPresenterSelector();
         Object item = mAdapter.get(position);
-        Presenter presenter = presenterSelector.getPresenter(item);
+        return getPresenterType(presenterSelector.getPresenter(item));
+    }
+
+    /** YouNew: the view type of the items that this presenter shows. So holders can be made before there are any items. */
+    public final int getPresenterType(Presenter presenter) {
         int type = mPresenters.indexOf(presenter);
         if (type < 0) {
             mPresenters.add(presenter);

@@ -15,7 +15,7 @@
     <color name="orb_bright_color">#EFEFEF</color>
     <color name="orb_icon_color">#0F0F0F</color>
     <color name="lb_error_background_color_translucent">#FFFFFF</color>
-    <color name="lb_preference_decor_list_background">#FFFFFF</color>
+    <color name="lb_preference_decor_list_background">#00000000</color>
     <color name="lb_preference_item_primary_text_color_default">#0F0F0F</color>
     <color name="lb_preference_item_secondary_text_color_default">#606060</color>
 </resources>

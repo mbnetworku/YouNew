@@ -16,6 +16,7 @@ import com.liskovsoft.sharedutils.helpers.KeyHelpers
 import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.sharedutils.okhttp.OkHttpManager
 import com.liskovsoft.smartyoutubetv2.common.R
+import com.liskovsoft.smartyoutubetv2.common.utils.SimpleEditDialog
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Request
@@ -144,7 +145,7 @@ open class WebProxyDialog(context: Context) {
 
     @RequiresApi(api = Build.VERSION_CODES.KITKAT)
     protected open fun showProxyConfigDialog() {
-        val builder = AlertDialog.Builder(mContext, R.style.AppDialog)
+        val builder = AlertDialog.Builder(mContext, R.style.YouNewGlassDialog)
         val inflater = LayoutInflater.from(mContext)
         val contentView = inflater.inflate(R.layout.web_proxy_dialog, null)
 
@@ -181,6 +182,7 @@ open class WebProxyDialog(context: Context) {
 
         mNumTests = 0
         dialog.show()
+        SimpleEditDialog.styleDialog(dialog) // YouNew: the same glass as every other window
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             dialogView<TextView>(R.id.proxy_config_message).text = ""

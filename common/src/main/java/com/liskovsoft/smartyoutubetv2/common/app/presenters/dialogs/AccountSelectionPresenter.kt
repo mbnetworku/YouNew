@@ -110,7 +110,7 @@ open class AccountSelectionPresenter(context: Context?) : BasePresenter<Void>(co
             getContext()!!.getString(R.string.dialog_account_none), { _ ->
                 selectAccount(null)
                 settingsPresenter.closeDialog()
-            }, true
+            }, accounts.none { it.isSelected } // YouNew: "None" is the chosen one only while no account is in use
         ))
 
         var index = -1

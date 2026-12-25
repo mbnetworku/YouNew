@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.os.Build
 import android.text.TextUtils.TruncateAt
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.Choreographer
 import android.view.Choreographer.FrameCallback
 import android.view.View
@@ -32,8 +33,13 @@ open class MarqueeTextViewCompat : TextView {
      * as displayed in TextView. Calculating text length using paint may not match
      * the actual width when rendered in TextView, which can cause the text to be
      * truncated by a few pixels and stop scrolling.
+     * YouNew: it is made when the text begins to move for the first time. Most texts never do.
      */
     private var textView: TextView? = null
+    private var isReady = false // the parent constructor has finished
+    private var innerAlignment = View.TEXT_ALIGNMENT_VIEW_START
+    private var innerBackground = 0
+    private var heightSpec = 0
 
     // Nullable: it is still null while the parent constructor runs
     private val frameCallback: FrameCallback? = object : FrameCallback {
@@ -96,27 +102,57 @@ open class MarqueeTextViewCompat : TextView {
             speed = dpToPx(DEFAULT_SPEED, context)
         }
 
-        val inner = TextView(context, attrs)
-        inner.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-        inner.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        inner.maxLines = 1
-        inner.maxWidth = Int.MAX_VALUE
-        inner.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-        inner.ellipsize = TruncateAt.END
-        textView = inner
+        isReady = true
 
         super.setEllipsize(TruncateAt.END) // Important: disable marquee on the container view
 
         ViewUtil.fixApi28BrokenGridNavigation(this)
     }
 
+    /** Makes the text that moves through this view: the same letters, but all in one line. */
+    private fun createInner(): TextView {
+        val inner = TextView(context)
+        inner.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        inner.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        inner.maxLines = 1
+        inner.maxWidth = Int.MAX_VALUE
+        inner.textAlignment = innerAlignment
+        inner.ellipsize = TruncateAt.END
+        inner.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
+        inner.typeface = typeface
+        inner.paintFlags = paintFlags
+        inner.letterSpacing = letterSpacing
+        inner.setTextColor(textColors)
+        inner.setBackgroundColor(innerBackground)
+        inner.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom)
+        inner.includeFontPadding = includeFontPadding
+        if (Build.VERSION.SDK_INT >= 28) {
+            inner.isFallbackLineSpacing = isFallbackLineSpacing
+        }
+        inner.gravity = gravity
+        inner.layoutDirection = layoutDirection
+        inner.textDirection = textDirection
+        inner.text = text
+
+        return inner
+    }
+
+    /** Has the moving text ready, in its full length. */
+    private fun prepareInner() {
+        if (textView == null) {
+            val inner = createInner()
+            inner.measure(MeasureSpec.UNSPECIFIED, heightSpec)
+            inner.layout(left, top, left + inner.measuredWidth, bottom)
+            textView = inner
+        }
+    }
+
     override fun setText(text: CharSequence?, type: BufferType?) {
         super.setText(text, type)
         // When executing the parent constructor, if AttributeSet contains text,
-        // setText will be called first, and textView is not initialized yet
-        val inner = textView
-        if (inner != null) {
-            inner.text = text
+        // setText will be called first, and this class is not initialized yet
+        textView?.text = text
+        if (isReady) {
             if (!isLayoutRequested) {
                 requestLayout()
             }
@@ -126,10 +162,9 @@ open class MarqueeTextViewCompat : TextView {
     override fun setTextSize(unit: Int, size: Float) {
         super.setTextSize(unit, size)
         // When executing the parent constructor, if AttributeSet contains textSize,
-        // setTextSize will be called first, and textView is not initialized yet
-        val inner = textView
-        if (inner != null) {
-            inner.textSize = size
+        // setTextSize will be called first, and this class is not initialized yet
+        textView?.setTextSize(unit, size)
+        if (isReady) {
             if (!isLayoutRequested) {
                 requestLayout()
             }
@@ -138,18 +173,17 @@ open class MarqueeTextViewCompat : TextView {
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        heightSpec = heightMeasureSpec
         textView?.measure(MeasureSpec.UNSPECIFIED, heightMeasureSpec)
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
-        val inner = textView
-        if (inner != null) {
-            inner.layout(left, top, left + inner.measuredWidth, bottom)
+        textView?.let { it.layout(left, top, left + it.measuredWidth, bottom) }
 
+        if (isReady) {
             laidOut = true
 
-            updateFps()
             updateTextFullyVisible()
             updateMarquee()
         }
@@ -244,6 +278,7 @@ open class MarqueeTextViewCompat : TextView {
 
     override fun setBackgroundColor(color: Int) {
         super.setBackgroundColor(color)
+        innerBackground = color
         textView?.setBackgroundColor(color)
     }
 
@@ -264,6 +299,7 @@ open class MarqueeTextViewCompat : TextView {
 
     override fun setTextAlignment(textAlignment: Int) {
         super.setTextAlignment(textAlignment)
+        innerAlignment = textAlignment
         textView?.textAlignment = textAlignment
     }
 
@@ -341,6 +377,8 @@ open class MarqueeTextViewCompat : TextView {
             leftX = 0f
             stopScroll()
         } else {
+            prepareInner()
+            updateFps()
             restartScroll()
         }
     }

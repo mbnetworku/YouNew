@@ -23,11 +23,26 @@
     android:paddingEnd="@dimen/lb_browse_header_padding_end"
     android:elevation="@dimen/lb_browse_headers_z"
     >
+    <!-- YouNew: the glass under the entries; its size follows them (HeadersSupportFragment.placeGlass) -->
+    <androidx.leanback.widget.GlassPanelView
+        android:id="@+id/younew_glass"
+        android:layout_width="50dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="10dp"
+        android:importantForAccessibility="no" />
+
     <androidx.leanback.widget.VerticalGridView
         android:id="@+id/browse_headers"
         android:layout_width="@dimen/lb_browse_headers_width"
         android:layout_height="match_parent"
         style="?attr/headersVerticalGridStyle"/>
+    <!-- YouNew: who is watching, above the first entry (HeadersSupportFragment.onCreateTopView) -->
+    <FrameLayout
+        android:id="@+id/younew_menu_top"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginStart="15dp"
+        android:layout_marginEnd="15dp" />
     <!-- YouTV Plus brand at the top of the sidebar -->
     <TextView
         android:id="@+id/younew_brand"

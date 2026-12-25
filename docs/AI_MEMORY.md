@@ -196,6 +196,97 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
 - Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.
 
+### 33.34: the glass keeps a finished picture (step 2 of the test round; 2026-12-25, local build, NOT published)
+Owner said "Start step 2". Same look was the condition: old and new glass compared point by point, difference under 0.3 of 255.
+- CAUSE: the glass recorded `behind.draw()`, which only LINKS to the views of the page. Every step any view moved made the blur
+  dirty again, also without an `invalidate()`. And a node with a `RenderEffect` drawn with four different clips is blurred four times.
+- `BehindGlass` (new): `hasChanged` puts all that is seen behind the glass into one number (views, places, strength, drawables);
+  `paint` paints that part view by view, so nothing outside a card is linked. `GlassPanelView` draws anew only for a change there, in
+  every second picture at most, and once more 0.12 s after the page has come to rest (for the faint glow on the edge).
+- `Backdrop` has three nodes: the page part, the blur, and the finished picture (a layer of its own) that the four steps of the bent
+  edge use. While the menu opens the page part is painted once, in the final width.
+- MENU ANIMATION: the transition noted the bounds of every view of the page twice. The page (it stands still, `IS_MENU_FLOATING`)
+  and the icons are excluded now in `createHeadersTransition`.
+- LESS PAINTING: `CardPicture` hides its grey background under an opaque picture; `lb_row_header.xml` is a
+  `NonOverlappingLinearLayout`, so a grey title needs no extra layer (there were 7 of them in each picture).
+- MEASURED (Android 12 box, prepared, signed-out copy): inside the opening and closing movement 45-56 of about 108 pictures over their
+  deadline -> 3. Moving right 4.6 -> 2.4 %, down 6.9 -> 4.9 %, walking down the menu 8.6 -> 3.9 %.
+- OPEN: the first picture after a key press is late nearly every time (TV at rest, low clock), so `gfxinfo` still says 10 % for opening and
+  closing. Subscriptions hung once for 0.5 s in six rounds; cause unknown.
+- LESSONS: `dumpsys gfxinfo <app> framestats` compares each picture with its own deadline: better than "Janky frames", which mostly
+  counts the first picture of each key press. `debug.hwui.overdraw show` shows what is painted several times. `atrace gfx view` names extra
+  layers ("alpha caused saveLayer"). A test copy with a lower version code doesn't install over a newer one, without a message.
+
+### 33.33: sections and rows without a hang (step 1 of the test round; 2026-12-25, local build, NOT published)
+Owner said yes to step 1 of the plan below. One step at a time: the owner tries each version before the next step starts.
+- BUILD IN STEPS: `BuildPace` gives each picture 6 ms for new lines; `Grid`/`GridLayoutManager` stop when the time is used up and go
+  on in the next picture. Only for grids with `setBuildsInSteps(true)` (Home rows and the video grids, not the player rows).
+- READY CARDS: `CardStock` (one per activity) keeps finished `VideoCard`s; a closed page gives its cards back. `LinesAhead` makes
+  spare cards, row shells and the next lines while nothing moves. A card belongs to no page: its colours come from `look`.
+- LIGHTER CARDS: the watched line and the moving title are made only when needed; `CardPicture` asks for no layout when only its
+  picture changes.
+- LISTS READ IN THE BACKGROUND: `RxHelper.setOnLoaded` shows each answer to `VideoGroup.readAhead` on the loading thread. The entries
+  work out their texts on first use and keep them, so the main thread no longer does it. `Helpers.isInteger` without a pattern.
+- `FileHelpers.getFileContents` left every settings file open; closed now. `HeadersSupportFragment` fits its rows before drawing.
+- MEASURED (Android 12 box, prepared state, 2 runs): longest picture when a section opens 0.09-0.13 s -> 0.04-0.06 s (once
+  0.10 s); late pictures while moving 4-7 %, goal was 3 %. The recordings now show mostly waiting for the drawing thread; the
+  glass has a good part in that (step 2).
+- OPEN: guest Home. A topic search can take about 7 s and come back empty, then it is asked again; Home shows the skeleton
+  meanwhile (33.32 too). Idea: show the last rows again (`HomeRowsCache.loadOnce` does it only for the first Home).
+- LESSONS: to find unclosed files put `StrictMode.setVmPolicy(detectLeakedClosableObjects, penaltyLog)` into a test copy for one run.
+  `am profile start --sampling` shows where each thread waits (needs `profileable` in the test copy). A 4K picture of the screen
+  takes seconds, the player's buttons are gone by then: press first, take the picture afterwards. After an install close
+  the "installed" window, or the next install script talks to the wrong window.
+
+### Test round on 33.32 (2026-12-25, nothing changed in the app)
+Owner: test everything, one report, then fix step by step; smoothness first. The report `TEST_REPORT_33.32.md` lies in the
+main folder of the owner's PC and is NOT for GitHub.
+- HOW: a signed-out copy next to the real app (`-PyounewFast` with minify switched off by an init script) for everything that
+  plays videos; the owner's app was only looked at. Copy and files are removed again.
+- PLAN: 1 (done in 33.33) prepare cards early and build a section row by row (like `PlayerRowsPager.prepareRows`), 2 (done in 33.34) draw the
+  glass again only when needed, 3 keep the TV token (`TvPoTokenProvider`, only in memory now) between starts, 4 let Android compile sooner after
+  an update, 5 same look on all pages, 6 player menus and settings, 7 test again.
+- LESSONS: compare speed only with the same compile state (`dumpsys package dexopt`: `verify` right after an install,
+  `speed-profile` later). The "gpu percentile" of `gfxinfo` goes UP when there is less to do (the chip lowers its clock): count
+  late pictures instead, three runs each. R8 made the file 14 % smaller but not clearly faster.
+
+### 33.32: glass menus everywhere, account on top of the side menu (2026-12-25, local build, NOT published)
+Owner sent a picture of the bottom bar of YouTube's phone app and asked for the same glass on the side menu, then on "every
+menu, pop-up menu, everything", and for a narrower side menu. (32.97 had another glass look, which was refused; this one was liked.)
+- SIDE MENU: `GlassPanelView` (leanback) under the list. Android 12 and newer: the page behind it is recorded in a sixth of its
+  size and blurred by the graphics chip (`RenderEffect`), drawn again only when the page is dirty. Older or low-RAM devices:
+  the same panel without the blur. The entries are pills of lighter glass; the open section keeps its pill in the closed rail.
+- THE MENU FLOATS: `BrowseSupportFragment.IS_MENU_FLOATING`. The page no longer moves when it opens, and the rows slide under the
+  rail (`YouNewHomeRowStyle`, `VideoRowsFragment.letRowsReachUnderMenu`). Widths: `OPEN_PILL_DP`, `RAIL_PILL_DP` in
+  `HeadersSupportFragment`.
+- POP-UPS are windows of their own and cannot look through themselves, and many TV boxes have no blur between windows. So
+  `GlassPicture` copies the page once when the menu opens (`PixelCopy`, on Android 7 and older a plain drawing), in an eighth of
+  its size, and blurs the copy; `GlassDrawable.applyTo(view or dialog)` paints it. `MotherActivity.getPage()` = the last screen
+  that is not a menu. Over a running video the glass shows the moment the menu was opened, it does not move along.
+- Used by: `AppDialogFragment` (all option menus, lists, comments, chat), `KeyboardLanguageDialog`, `SimpleEditDialog`,
+  `WebProxyDialog`. The see-through buttons on a video ("skip", chapters) are dark glass chips: `transparent_dialog_item_bg`.
+  Settings lists use the same pills. New menus: call `GlassDrawable.applyTo`, take the `yn_glass_*` colours.
+- THE ACCOUNT stands on top of the side menu, above Search (owner's wish): `MenuProfileView`, put there by
+  `HeadersSupportFragment.onCreateTopView`. Picture and name, or a person and "Guest". OK = list of accounts (or the sign-in page),
+  holding OK = account settings. Up from the first entry goes there, Down comes back. The account button of the top bar is hidden
+  (`NavigateTitleView.setAccountInMenu`), so there is one account picture on the screen.
+- THE MENU NEVER COVERS THE SEARCH BOX: `BrowseSupportFragment.onMenuShown` tells the top bar and the Search page to glide aside by
+  `younew_menu_room` (`makeRoomForMenu` in `NavigateTitleView` and `SearchPanelFragment`), mirrored in Arabic.
+- FIXED: Settings > Accounts said "Select account: None" for somebody who is signed in.
+- TESTED on the Android 12 box (signed in, English and Arabic, key by key): side menu open and closed, account entry, account chooser,
+  Search page, menu of a video, typing window, list of keyboard languages, Settings. No crash. Start from closed 0.89 s (4 times).
+  Late pictures: sideways 2 to 7 %, down 10 %, menu open and close 11 % (slowest picture 46 ms).
+- NOT SEEN: the "Guest" entry (nobody was signed out for it), the menus over a running video (comments, chat, quality), mouse and touch
+  on the new entry, and every device older than Android 12 (plain panel) or a phone.
+- LESSON: a view that is not on the screen yet does not know its direction (`layoutDirection` says left to right): the Search page moved to
+  the wrong side in Arabic. Ask a parent that is attached.
+- LESSON: a window style with `android:background` paints that colour over EVERY part inside, so the glass of the typing window was
+  hidden. Small windows use `YouNewGlassDialog`. A window counts as done only when a picture of it was looked at.
+- LESSON: the list of the side menu has a background of its own from its style; it hid the glass completely in the first try.
+- LESSON: icons of 301 px shown in 38 px have rough edges (mipmaps did not help): `IconHeaderItemPresenter.smoothIcon` halves them.
+- LESSON: test keys and the owner's remote got mixed on the shared TV. Before sending keys watch `getevent` (injected keys do not
+  show up there) and stop at the first real press.
+
 ### 33.31: new name YouTV Plus, new logo, compared with YouTube's TV app (2026-12-25; the Releases page shows if it is published)
 - **Published 2026-12-25 from the owner's PC, without an Action:** 4 files (all, armeabi-v7a, arm64-v8a, x86) signed with the published key
   `f1a8be92`, so 33.19 can update in place. No `modern` files any more; the old modern app takes the normal ones. The downloads were compared

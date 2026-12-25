@@ -197,6 +197,8 @@ object ViewUtil {
         if (mainContainer is FrameLayout && VERSION.SDK_INT >= 21) {
             // ViewOutlineProvider: NoClassDefFoundError on API 19
             mainContainer.outlineProvider = ViewOutlineProvider.BACKGROUND
+            mainContainer.background = null // YouNew: no glass either, only the buttons
+            mainContainer.clipToOutline = false
         }
         if (mainFrame is LinearLayout) {
             mainFrame.setBackgroundColor(transparent)

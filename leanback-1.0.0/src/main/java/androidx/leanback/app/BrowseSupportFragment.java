@@ -1102,6 +1102,17 @@ public class BrowseSupportFragment extends BaseSupportFragment {
             }
             if (DEBUG) Log.v(TAG, "onFocusSearch focused " + focused + " + direction " + direction);
 
+            // YouNew: Up in the open menu goes on to the account above the first entry and ends there; Down comes back
+            if (IS_MENU_FLOATING && mCanShowHeaders && mShowingHeaders
+                    && mHeadersSupportFragment.getView() != null && mHeadersSupportFragment.getView().hasFocus()) {
+                View account = mHeadersSupportFragment.getTopView();
+                if (direction == View.FOCUS_UP) {
+                    return account != null ? account : focused;
+                }
+                if (direction == View.FOCUS_DOWN && account != null && account.hasFocus()) {
+                    return mHeadersSupportFragment.getVerticalGridView();
+                }
+            }
             // YouNew: Settings and Search have no top bar (GONE): Up then stays inside the section
             if (getTitleView() != null && focused != getTitleView()
                     && getTitleView().getVisibility() != View.GONE
@@ -1158,7 +1169,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
             // Make sure not changing focus when requestFocus() is called.
             if (mCanShowHeaders && mShowingHeaders) {
                 if (mHeadersSupportFragment != null && mHeadersSupportFragment.getView() != null
-                        && mHeadersSupportFragment.getView().requestFocus(
+                        && mHeadersSupportFragment.getVerticalGridView().requestFocus( // YouNew: the entries, not the account above them
                                 direction, previouslyFocusedRect)) {
                     return true;
                 }
@@ -1368,6 +1379,12 @@ public class BrowseSupportFragment extends BaseSupportFragment {
                 mShowingHeaders
                         ? R.transition.lb_browse_headers_in : R.transition.lb_browse_headers_out);
 
+        if (IS_MENU_FLOATING && mScaleFrameLayout.getParent() instanceof View) {
+            // the page stands still: without this, the place of every view in it was noted twice, and the menu began with a hitch
+            TransitionHelper.exclude(mHeadersTransition, (View) mScaleFrameLayout.getParent(), true);
+            TransitionHelper.exclude(mHeadersTransition, android.widget.ImageView.class, true); // the icons stay where they are too
+        }
+
         TransitionHelper.addTransitionListener(mHeadersTransition, new TransitionListener() {
             @Override
             public void onTransitionStart(Object transition) {
@@ -1405,7 +1422,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     }
 
     void updateTitleViewVisibility() {
-        if (!mShowingHeaders) {
+        if (!mShowingHeaders || IS_MENU_FLOATING) { // the open menu begins below the top bar
             boolean showTitleView;
             if (mIsPageRow && mMainFragmentAdapter != null) {
                 // page fragment case:
@@ -1497,10 +1514,24 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         if (DEBUG) Log.v(TAG, "showHeaders " + show);
         mHeadersSupportFragment.setHeadersEnabled(show);
         setHeadersOnScreen(show);
+        mHeadersSupportFragment.setGlassBehind(mScaleFrameLayout.getParent() instanceof View
+                ? (View) mScaleFrameLayout.getParent() : null);
         expandMainFragment(!show);
+        onMenuShown(show);
     }
 
+    /** YouNew: the menu opens (true) or closes: the top bar can make room for it. */
+    protected void onMenuShown(boolean isOpen) {
+    }
+
+    /**
+     * YouNew: the open menu lies on the page like a piece of glass, the page stays where it is (so nothing has to be laid
+     * out again when the menu opens). False: the page moves to the right, as before.
+     */
+    private static final boolean IS_MENU_FLOATING = true;
+
     private void expandMainFragment(boolean expand) {
+        expand = expand || IS_MENU_FLOATING;
         MarginLayoutParams params = (MarginLayoutParams) mScaleFrameLayout.getLayoutParams();
         params.setMarginStart(!expand ? mContainerListMarginStart : getRailWidthPx());
         mScaleFrameLayout.setLayoutParams(params);
@@ -1720,7 +1751,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
 
         if (mCanShowHeaders && mShowingHeaders && mHeadersSupportFragment != null
                 && mHeadersSupportFragment.getView() != null) {
-            mHeadersSupportFragment.getView().requestFocus();
+            mHeadersSupportFragment.getVerticalGridView().requestFocus();
         } else if ((!mCanShowHeaders || !mShowingHeaders) && mMainFragment != null
                 && mMainFragment.getView() != null) {
             mMainFragment.getView().requestFocus();

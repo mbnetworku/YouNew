@@ -20,6 +20,7 @@ import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionCategory
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.views.AppDialogView
+import com.liskovsoft.smartyoutubetv2.common.misc.GlassDrawable
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils
 import com.liskovsoft.smartyoutubetv2.tv.R
@@ -48,6 +49,19 @@ open class AppDialogFragment : LeanbackSettingsFragment(), AppDialogView {
         presenter = newPresenter
         newPresenter.setView(this)
         manager = AppPreferenceManager(activity)
+    }
+
+    /** YouNew: the menu is a floating glass panel, with a little room between it and the edges of the screen. */
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
+        val view = super.onCreateView(inflater, container, savedInstanceState)
+
+        view?.findViewById<View>(R.id.settings_preference_fragment_container)?.let { panel ->
+            val margin = resources.getDimensionPixelSize(R.dimen.younew_menu_margin)
+            (panel.layoutParams as? ViewGroup.MarginLayoutParams)?.setMargins(margin, margin, margin, margin)
+            GlassDrawable.applyTo(panel)
+        }
+
+        return view
     }
 
     override fun onPause() {

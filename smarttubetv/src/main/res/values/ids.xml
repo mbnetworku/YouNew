@@ -3,6 +3,8 @@
     <!-- YouNew: where a video card keeps its focus ring and the ring's animation -->
     <item name="card_focus_ring" type="id" />
     <item name="card_focus_ring_animator" type="id" />
+    <!-- YouNew: where a screen keeps its spare video cards -->
+    <item name="card_stock" type="id" />
     <!-- YouNew: where the Search page shows its results -->
     <item name="search_results_container" type="id" />
 </resources>

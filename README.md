@@ -43,6 +43,25 @@ right, and choices open in place.
 
 ## What's new
 
+**33.34**
+
+- The glass menu opens, closes and moves more smoothly, and so do the rows next to it. It looks the same as before.
+
+**33.33**
+
+- Smoother: a section opens row by row, and the rows no longer stop for a moment when you move up and down.
+- The red line of a video you have started follows the round corners of the picture.
+
+**33.32**
+
+- A new look for all menus: dark glass, with the page shining softly through it.
+- Your picture and name are at the top of the side menu, above Search. Not signed in: it shows *Guest*. Press **OK** there to
+  sign in or to change the account.
+- The side menu is narrower and opens over the page, and it never covers the search box.
+- Menus of videos are slimmer, so more of their entries fit on the screen.
+
+The moving glass of the side menu needs Android 12 or newer. On older versions it is a plain dark panel.
+
 **33.31**
 
 - New name and new logo: YouTV Plus.

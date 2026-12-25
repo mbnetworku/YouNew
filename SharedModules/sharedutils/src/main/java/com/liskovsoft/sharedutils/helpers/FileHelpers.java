@@ -671,6 +671,7 @@ public class FileHelpers {
         return System.currentTimeMillis() - file.lastModified() < freshTimeMS;
     }
 
+    /** The text of a file, null if there is no such file. The file is closed afterwards: this is how all settings are read at the start. */
     @Nullable
     public static String getFileContents(File source) {
         if (source == null || !source.exists()) {
@@ -678,10 +679,12 @@ public class FileHelpers {
         }
 
         String result = null;
-        try {
-            result = toString(new FileInputStream(source));
+        try (InputStream in = new FileInputStream(source)) {
+            result = toString(in);
         } catch (FileNotFoundException e) {
             Log.e(TAG, "File not found: %s", source.getAbsolutePath());
+        } catch (IOException e) {
+            Log.e(TAG, "Can't close the file: %s", source.getAbsolutePath());
         }
         return result;
     }

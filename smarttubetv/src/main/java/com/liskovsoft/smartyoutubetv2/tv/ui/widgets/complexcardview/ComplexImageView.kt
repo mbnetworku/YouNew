@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
@@ -14,6 +15,7 @@ import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.ImageView.ScaleType
@@ -27,6 +29,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils
 import com.liskovsoft.smartyoutubetv2.tv.R
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.embedplayer.EmbedPlayerView
+import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.styled.CardProgressBar
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil
 import java.lang.ref.WeakReference
 import kotlin.math.min
@@ -58,7 +61,6 @@ class ComplexImageView : RelativeLayout {
         badgeText = findViewById<TextView>(R.id.extra_text_badge).also {
             it.background = GradientDrawable().apply { cornerRadius = BADGE_CORNER_DP * resources.displayMetrics.density }
         }
-        progressBar = findViewById(R.id.clip_progress)
         progressContainer = findViewById(R.id.clip_info)
         previewContainer = findViewById(R.id.preview_container)
     }
@@ -105,16 +107,34 @@ class ComplexImageView : RelativeLayout {
     }
 
     /**
-     * Sets the progress.
+     * Sets the progress. The line is made for the first video that needs it (most videos don't).
      */
     fun setProgress(percent: Int) {
-        val bar = progressBar ?: return
         if (percent > 0) {
+            val bar = progressBar ?: CardProgressBar(context).also {
+                progressBar = it
+                findViewById<ViewGroup>(R.id.clip_progress_box)?.let { box ->
+                    roundLikePicture(box)
+                    box.addView(it)
+                }
+            }
             bar.progress = percent
             bar.visibility = View.VISIBLE
         } else {
-            bar.visibility = View.INVISIBLE
+            progressBar?.visibility = View.INVISIBLE
         }
+    }
+
+    /** The watched line lies on the lower edge of the picture: it ends in the same round corners. */
+    private fun roundLikePicture(box: View) {
+        val radius = PICTURE_CORNER_DP * resources.displayMetrics.density
+        box.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                // as if the box were a taller picture, of which only the lower edge is seen
+                outline.setRoundRect(0, (-2 * radius).toInt(), view.width, view.height, radius)
+            }
+        }
+        box.clipToOutline = true
     }
 
     fun setPreviewUrlEnabled(enabled: Boolean) {

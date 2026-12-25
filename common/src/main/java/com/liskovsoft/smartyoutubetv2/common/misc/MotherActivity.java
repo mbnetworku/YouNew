@@ -50,6 +50,8 @@ public class MotherActivity extends FragmentActivity {
     private static boolean sIsLastScreenDark;
     /** YouNew: the screen in front, see refreshLook. */
     private static WeakReference<MotherActivity> sFrontScreen = new WeakReference<>(null);
+    /** YouNew: the last screen that is not a menu: what a menu opens over. */
+    private static WeakReference<MotherActivity> sPage = new WeakReference<>(null);
     private int mLookVersion; // YouNew: the colours and font this screen was made with
     private ScreensaverManager mScreensaverManager;
     // Make static in case Don't keep activities enabled in Developer settings
@@ -289,6 +291,7 @@ public class MotherActivity extends FragmentActivity {
         sFrontScreen = new WeakReference<>(this);
         if (!isMenu()) {
             sIsLastScreenDark = isAlwaysDark();
+            sPage = new WeakReference<>(this);
             updateLook();
         }
     }
@@ -322,6 +325,12 @@ public class MotherActivity extends FragmentActivity {
         if (front != null) {
             front.updateLook();
         }
+    }
+
+    /** YouNew: the page a menu opens over (null when there is none any more). */
+    static MotherActivity getPage() {
+        MotherActivity page = sPage.get();
+        return page != null && !page.isDestroyed() ? page : null;
     }
 
     /** YouNew: counts the visible screens of the app, see onStop. */

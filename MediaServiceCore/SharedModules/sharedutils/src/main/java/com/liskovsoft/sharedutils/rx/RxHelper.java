@@ -33,6 +33,25 @@ import java.util.concurrent.TimeUnit;
 public class RxHelper {
     private static final String TAG = RxHelper.class.getSimpleName();
     private static @Nullable Scheduler sCachedScheduler;
+    private static volatile @Nullable OnResult<Object> sOnLoaded;
+
+    /** YouNew: sees every result on the thread that has loaded it, before it goes to the screen. */
+    public static void setOnLoaded(@Nullable OnResult<Object> onLoaded) {
+        sOnLoaded = onLoaded;
+    }
+
+    /** Shows a result to the one that waits for it (see setOnLoaded). A mistake there must not stop the result. */
+    private static void tellLoaded(Object result) {
+        OnResult<Object> onLoaded = sOnLoaded;
+
+        if (onLoaded != null) {
+            try {
+                onLoaded.onResult(result);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Can't look at the result ahead: %s", e.getMessage());
+            }
+        }
+    }
 
     /**
      * YouNew: what to do with a task when the pool and its queue are full. The original policy (CallerRunsPolicy) runs
@@ -381,6 +400,7 @@ public class RxHelper {
         // https://github.com/ReactiveX/RxJava/issues/6542
         return observable
                 .subscribeOn(getCachedScheduler())
+                .doOnNext(RxHelper::tellLoaded)
                 .observeOn(AndroidSchedulers.mainThread());
     }
 
@@ -394,6 +414,7 @@ public class RxHelper {
         // fix blocking (e.g. SponsorBlock not responding)
         return observable
                 .subscribeOn(Schedulers.newThread())
+                .doOnNext(RxHelper::tellLoaded)
                 .observeOn(AndroidSchedulers.mainThread());
     }
 

@@ -1,6 +1,8 @@
 package com.liskovsoft.smartyoutubetv2.tv.presenter
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
@@ -21,6 +23,7 @@ import com.bumptech.glide.request.target.Target
 import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.smartyoutubetv2.tv.R
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil
+import kotlin.math.roundToInt
 
 open class IconHeaderItemPresenter(private val resId: Int, private val iconUrl: String?) : RowHeaderPresenter() {
     private var unselectedAlpha = 0f
@@ -53,7 +56,7 @@ open class IconHeaderItemPresenter(private val resId: Int, private val iconUrl: 
                     .into(iconView)
             } else {
                 val icon = if (resId > 0) ContextCompat.getDrawable(rootView.context, resId) else defaultIcon
-                iconView.setImageDrawable(icon)
+                iconView.setImageDrawable(smoothIcon(rootView.context, icon))
                 // YouNew: dark icon on the white focused bar (pictures of channels keep their colours)
                 iconView.imageTintList = ContextCompat.getColorStateList(rootView.context, R.color.header_item_text)
             }
@@ -74,6 +77,27 @@ open class IconHeaderItemPresenter(private val resId: Int, private val iconUrl: 
         holder.view.isSelected = holder.selectLevel > 0.5f
     }
 
+    /** YouNew: the icons are 301 points large and are shown in about 38. Made smaller in one step they had rough edges, so they are halved until they are nearly small enough. */
+    private fun smoothIcon(context: Context, icon: Drawable?): Drawable? {
+        val large = (icon as? BitmapDrawable)?.bitmap ?: return icon
+        val size = (ICON_DP * context.resources.displayMetrics.density).roundToInt()
+        var small: Bitmap = SMOOTH_ICONS[resId]?.takeIf { it.width == size } ?: large
+
+        if (small !== large) {
+            return BitmapDrawable(context.resources, small)
+        }
+        if (large.width != large.height || large.width <= size) {
+            return icon
+        }
+
+        while (small.width > 2 * size) {
+            small = Bitmap.createScaledBitmap(small, small.width / 2, small.height / 2, true)
+        }
+        small = Bitmap.createScaledBitmap(small, size, size, true)
+        SMOOTH_ICONS[resId] = small
+        return BitmapDrawable(context.resources, small)
+    }
+
     private val errorListener: RequestListener<Drawable> = object : RequestListener<Drawable> {
         override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>?, isFirstResource: Boolean): Boolean {
             Log.e(TAG, "Glide load failed: $e")
@@ -86,5 +110,7 @@ open class IconHeaderItemPresenter(private val resId: Int, private val iconUrl: 
 
     private companion object {
         val TAG: String = IconHeaderItemPresenter::class.java.simpleName
+        const val ICON_DP = 19f // the largest size the side menu shows (see HeadersSupportFragment.fitRowsToHeight)
+        val SMOOTH_ICONS = HashMap<Int, Bitmap>()
     }
 }

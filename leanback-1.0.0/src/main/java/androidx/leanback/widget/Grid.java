@@ -126,6 +126,10 @@ abstract class Grid {
         }
     }
 
+    /** YouNew: build only as many items as there is time for (see BuildPace). */
+    private boolean mBuildsInSteps;
+    private boolean mIsMoreToBuild;
+
     protected Provider mProvider;
     protected boolean mReversedFlow;
     protected int mSpacing;
@@ -316,10 +320,31 @@ abstract class Grid {
      */
     protected final boolean checkAppendOverLimit(int toLimit) {
         if (mLastVisibleIndex < 0) {
+            if (mBuildsInSteps) {
+                BuildPace.hasTime(); // YouNew: the first item is built in any case, but it counts
+            }
             return false;
         }
-        return mReversedFlow ? findRowMin(true, null) <= toLimit + mSpacing :
+        boolean isFull = mReversedFlow ? findRowMin(true, null) <= toLimit + mSpacing :
                     findRowMax(false, null) >= toLimit - mSpacing;
+        if (!isFull && mBuildsInSteps && mLastVisibleIndex < mProvider.getCount() - 1 && !BuildPace.hasTime()) {
+            mIsMoreToBuild = true;
+            return true; // stop here, the next layout goes on
+        }
+        return isFull;
+    }
+
+    /** YouNew: with true, appending stops when the time for this picture is used up. */
+    final void setBuildsInSteps(boolean inSteps) {
+        mBuildsInSteps = inSteps;
+        if (inSteps) {
+            mIsMoreToBuild = false;
+        }
+    }
+
+    /** YouNew: did appending stop before the visible area was full? */
+    final boolean isMoreToBuild() {
+        return mIsMoreToBuild;
     }
 
     /**

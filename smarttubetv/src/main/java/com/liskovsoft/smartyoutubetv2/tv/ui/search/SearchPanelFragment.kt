@@ -80,12 +80,28 @@ class SearchPanelFragment : Fragment(), BrowseSupportFragment.MainFragmentAdapte
         }
 
         mainFragmentAdapter.fragmentHost?.notifyViewCreated(mainFragmentAdapter)
+        makeRoomForMenu((parentFragment as? BrowseSupportFragment)?.isShowingHeaders == true, false)
 
         // Once the page is on the screen, or the results couldn't take the focus
         view.post {
             if (panel != null) {
                 SearchPresenter.instance(activity).onPanelReady(this)
             }
+        }
+    }
+
+    /** The whole page glides aside while the side menu is open, so the menu never covers the search field. */
+    fun makeRoomForMenu(isOpen: Boolean, animate: Boolean) {
+        val page = view ?: return
+        // Asks the Home screen: a page that is not on the screen yet does not know its direction
+        val direction = if ((parentFragment?.view ?: page).layoutDirection == View.LAYOUT_DIRECTION_RTL) -1 else 1
+        val room = if (isOpen) resources.getDimension(R.dimen.younew_menu_room) * direction else 0f
+
+        page.animate().cancel()
+        if (animate && page.isLaidOut) {
+            page.animate().translationX(room).setDuration(200).start()
+        } else {
+            page.translationX = room
         }
     }
 
