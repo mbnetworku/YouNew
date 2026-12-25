@@ -214,6 +214,8 @@ Owner: put the certificates in order for Android 7.0 and older, and make a compl
 - NOT tested: a real Android 5.0 to 7.0 device. The emulator tests of the release run on 5.0 and 5.1: look at them first.
 - EMULATOR TEST: since 33.27 the debug app is called `com.younew.tv.preview`, but `smoke-test.sh` still looked for `com.younew.tv`: all four
   jobs failed without ever opening the app. The name is corrected, the test has NOT been run since.
+- ACTIONS START ONLY BY HAND. RULE from the owner: a push, merge or pull request must not start a run. Never put `push` or `pull_request`
+  back into `build-apk.yml`. Releases are still made with **Run workflow** and a `release_tag`; have this file in `main` first.
 - README: new page, new pictures (`docs/readme/`), licence named as in LICENSE (MIT, it said GPL). Maintainer steps, names of secrets
   and key folders were taken out; they stay in TECHNICAL.md. Keep it that way: the README is for users.
 
