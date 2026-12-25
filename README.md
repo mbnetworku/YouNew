@@ -1,145 +1,146 @@
-<p align="center"><img src="docs/banner.png" alt="YouTv Plus" width="360"></p>
-
-<h1 align="center">YouTv Plus</h1>
-
 <p align="center">
-  A clean, rounded, YouTube TV-style video app for Android TV boxes, smart TVs, phones and tablets.<br>
-  <b>Works on Android 5.0 and newer.</b>
+  <img src="docs/readme/header.svg" alt="YouNew TV: YouTube videos on your TV, made for the remote" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus.apk"><b>⬇ Download YouTvPlus.apk</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/mbnetworku/YouNew/releases/latest">All files</a>
-  &nbsp;·&nbsp;
-  <a href="#install">How to install</a>
-  &nbsp;·&nbsp;
-  <a href="#questions-and-answers">Questions</a>
+  <a href="https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus.apk"><b>Download the app</b></a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="#install">Install</a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="#remote-control">Remote control</a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="#questions">Questions</a>
 </p>
 
----
+YouNew TV plays YouTube videos on Android TV boxes, smart TVs, tablets and phones. It opens without an account, every
+screen can be used with the arrow keys of a remote, and it keeps itself up to date.
 
-## Why YouTv Plus
+![Player settings with the playback choices open](docs/readme/settings-player.jpg)
 
-| | |
+## What you get
+
+**A player for the sofa.** One row of buttons, and the next videos right below the picture. Let the next video start by
+itself, repeat the same one, or stop at the end. Sponsor parts can be skipped; this is off until you turn it on.
+
+**Every kind of video in the sidebar.** Home, Shorts, News, Live, Subscriptions, Music, Gaming, History and Playlists. The rows
+keep loading as you go to the right.
+
+**Search in your language.** The keyboard, the voice search and the suggestions change language together.
+
+| Search with suggestions | Choose the search language |
 | --- | --- |
-| 📺 **Made for the TV** | Dark theme, big rounded 16:9 thumbnails, a clear focus ring and a slim sidebar that opens to show names. |
-| 🖱 **Remote, mouse, touch** | Everything can be used with a remote, a USB mouse, a keyboard or a finger. Works on a phone upright and sideways. |
-| ⚙️ **One Settings screen** | Opens inside the Home screen next to the sidebar. Pages on the left (Accounts, General, Player, Language, Subtitles, Appearance, About), their options on the right. Choices unfold in place, with no pop-ups. Round, coloured icons and smooth animations. |
-| 🔄 **Updates itself** | When a new version is on GitHub the app offers "Update now / Later" (at most every 12 hours). Settings › About has the switch and a "Check for updates now" button. |
-| 🔑 **Three ways to sign in** | Google's page inside the app, the same page in a pop-up window, or scan the QR code with your phone. Signing in is optional. |
-| 🕘 **History** | The videos you watched, newest first, with how far you got. Works without an account. |
-| 🧹 **Clean feeds** | One "Clean up my feeds" page instead of many switches. |
-| 🎬 **More** | Shorts player, topic buttons on Home (Music, Gaming, News, Sports), English and Arabic layout. |
+| ![Search page with keyboard and suggestions](docs/readme/search.jpg) | ![List of search languages](docs/readme/search-languages.jpg) |
+
+**No account needed.** History and subscriptions are kept on your device. If you want your own feed, sign in on the TV or scan
+a QR code with your phone.
+
+**Settings on one screen.** Pages on the left, options on the right, and choices open in place.
+
+| Subscriptions without an account | Appearance |
+| --- | --- |
+| ![Empty subscriptions page with a button to find videos](docs/readme/subscriptions.jpg) | ![Appearance page of the settings](docs/readme/settings-appearance.jpg) |
+
+## New in 33.29
+
+- Videos start more evenly: the rare start that took 25 seconds is gone.
+- Quick presses forward and back no longer stop the video for a long time.
+- The Shorts page fills faster.
+- A changed setting is kept, even if the box is switched off a moment later.
+- 4K is chosen only when the screen can show it, so 1080p screens load less.
+- Connections on Android 5.0 to 7.0 were renewed.
+
+Measured on one Android 12 TV box with fast internet: a video starts in about 2 seconds when the app is already open, and
+most jumps take 0.3 to 2 seconds. The very first video after an install takes longer, once.
+
+Version 33.29 is the newest source code. The published download can be older; its number is on the
+[Releases page](https://github.com/mbnetworku/YouNew/releases).
 
 ## Download
 
-Newest version: **[YouTvPlus.apk](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus.apk)**
-
-| File | For |
+| File | Choose it for |
 | --- | --- |
-| **`YouTvPlus.apk`** | Any device. Take this one if you are not sure (bigger file). |
-| `YouTvPlus-armeabi-v7a.apk` | Most Android TV boxes and TVs (32-bit ARM). Smaller. |
-| `YouTvPlus-arm64-v8a.apk` | Newer 64-bit boxes, phones and tablets. |
-| `YouTvPlus-x86.apk` | PCs and emulators. |
+| [`YouTvPlus.apk`](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus.apk) | Any TV box, TV, tablet or phone. Take this one if you are not sure. |
+| [`YouTvPlus-armeabi-v7a.apk`](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus-armeabi-v7a.apk) | Most TV boxes and TVs (32-bit). Smaller file. |
+| [`YouTvPlus-arm64-v8a.apk`](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus-arm64-v8a.apk) | Newer 64-bit boxes, tablets and phones. Smaller file. |
+| [`YouTvPlus-x86.apk`](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus-x86.apk) | Emulators and x86 devices. |
 
-Older versions and notes: [Releases page](https://github.com/mbnetworku/YouNew/releases).
+The files and the launcher picture still carry the app's earlier name, YouTv Plus. It is the same app.
 
 ## Install
 
-**On the device itself**
-1. Download the APK (or copy it with a USB stick).
-2. Open it with the file manager and allow *Unknown sources* when Android asks.
-3. Press *Install*, then *Open*.
+1. Download the file on the TV box, or copy it with a USB stick.
+2. Open it in a file manager. If Android asks, allow that file manager to install apps.
+3. Choose **Install**, then **Open**.
 
-**From a computer with ADB** (TV and computer on the same network, network debugging on):
+Later versions are offered inside the app. You can also look yourself: **Settings > About > Check for updates now**.
+
+<details>
+<summary>Install from a computer with ADB</summary>
+
+Turn on network debugging on the TV, with the TV and the computer in the same network:
 
 ```bash
-adb connect <TV_IP>:5555
+adb connect <address of the TV>
 ```
 
 ```bash
 adb install -r YouTvPlus.apk
 ```
 
-> **First time only:** if an older build of the app is installed and Android says the update conflicts
-> (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), uninstall the old one once, then install this one.
+</details>
 
-## How it looks
+## Remote control
 
-These pictures were taken by the automatic test on an Android emulator (small 640x320 screen, no Google account, no real
-videos), so they show the layout, not your own channels. A real TV or phone shows the same screens larger.
-
-| | |
+| Key | While a video plays |
 | --- | --- |
-| ![Settings next to the sidebar](docs/screenshots/settings_in_home.jpg) Settings opens next to the sidebar, not on a screen of its own. | ![Player settings](docs/screenshots/settings_page_2.jpg) Player page of Settings: a short list, one option per row. |
-| ![Appearance](docs/screenshots/settings_page_5.jpg) Appearance page. | ![A choice list](docs/screenshots/settings_choice_open.jpg) A choice opens as a list in the same place. |
-| ![Empty history](docs/screenshots/sidebar_History.jpg) History before you sign in: it says what to do. | ![No subscriptions](docs/screenshots/sidebar_Subscriptions.jpg) Subscriptions before you sign in. |
-| ![Search](docs/screenshots/sidebar_Search.jpg) Search with the on-screen keyboard. | ![Loading](docs/screenshots/player_loading.jpg) The player while a video loads. |
+| **Left / Right** | Jump back or forward. Press several times, or hold, to go further. |
+| **OK** | Show the buttons |
+| **Down** | Go to the next videos |
+| **Play/Pause, Rewind, Fast forward** | Work too, if your remote has them |
+| **Back** | Leave the video |
 
-## Questions and answers
+In Shorts, **Down** opens the next one and **Up** the one before. A mouse works everywhere: click to open, use the wheel to scroll.
 
-**Do I need a Google account?** No. Subscriptions are kept on the device. Sign in only if you want your own feed.
+## Questions
 
-**Why must I uninstall once?** Android installs an update only when it is signed with the same key as the installed app.
-Early builds used a temporary key that changed every time. Builds made with the project's own key (see
-[Signing key](#signing-key-for-the-maintainer)) update over each other, and the in-app updater then works.
+**Do I need a Google account?**  
+No. Sign in only if you want your own feed and playlists.
 
-**Google Play Protect shows a warning.** The app is not on the Play Store, so Play Protect may ask you to confirm.
-Choose *Install anyway* if you trust the source. This project does not try to get around Google's checks.
+**Why does Google Play Protect show a message?**  
+The app is not in the Play Store, so Play Protect may ask before it installs. Install it only if you trust this page.
 
-**Google sign-in asks for more.** Google decides how its sign-in page behaves (extra checks, 2-step verification).
-If one method fails, try another of the three, or use the app without signing in.
+**Android says the app was not installed. What now?**  
+An older copy on your device may be signed differently. Uninstall that copy once and install again. Uninstalling removes the
+history and settings kept in the app.
 
-**It does not look right on my screen.** Open an [issue](https://github.com/mbnetworku/YouNew/issues) with a
-screenshot, your device and the version from Settings › About.
+**Nothing loads on my older TV box. What can I do?**  
+Check the date and time of the box first. With a wrong date it can't connect.
 
-## How it is checked
+**Can I use it on a phone?**  
+Yes. The screens are made for a TV, so hold the phone sideways.
 
-Every push is built by GitHub Actions. The APK is checked (minimum Android 5.0, signed, aligned) and started on
-emulators with Android 5.0, 5.1, 8.0 and 11. The build fails if the app crashes or the Settings panel is blank or
-cut off, and a release is published only when all of those pass. Real-device behaviour (mouse on a TV box, Google
-sign-in with a real account) is tested by hand, not by the emulators.
+**Something does not work. Where do I report it?**  
+Open an [issue](https://github.com/mbnetworku/YouNew/issues) with your device, your Android version and the app version from
+**Settings > About**. Leave your account name and other personal details out of the text and the pictures.
 
 ## For developers
 
-- [docs/TECHNICAL.md](docs/TECHNICAL.md): architecture (Settings panel, sidebar, updater), build, tests, release, known traps.
-- [docs/CLAUDE.md](docs/CLAUDE.md): rules and working notes for AI assistants and contributors.
-- [docs/AI_MEMORY.md](docs/AI_MEMORY.md): version timeline, decisions, lessons and open items.
+You need JDK 17 and the Android SDK (platform 34).
 
-**Build** (JDK 17, Android SDK platform 34, build-tools 30.0.3):
+```bash
+git clone https://github.com/mbnetworku/YouNew.git
+```
 
 ```bash
 ./gradlew assembleStfdroidRelease
 ```
 
-Output: `smarttubetv/build/outputs/apk/stfdroid/release/YouTvPlus-<version>-<abi>.apk`. Without a keystore the
-debug key is used, so the file still installs. On Windows, turn on long paths and clone into a short folder:
-
-```bash
-git config --global core.longpaths true
-```
-
-```bash
-git clone https://github.com/mbnetworku/YouNew.git C:\src\yn
-```
-
-### Signing key (for the maintainer)
-
-On Windows double-click `tools\make-signing-key.bat`. It asks for administrator rights, creates the key in
-*Documents\YouTvPlus-key*, copies it to the clipboard and opens the GitHub secrets page. Add the four secrets
-`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` there. Never put the key or passwords in
-the repository or in chat.
-
-### New release
-
-1. Raise `versionCode` and `versionName` in `smarttubetv/build.gradle`.
-2. Push, then run the *Build and check APK* workflow with `release_tag` set to `v<versionName>`, or publish a
-   release with that tag on GitHub.
-3. The APKs are attached automatically after the emulator checks pass.
+The finished files are in `smarttubetv/build/outputs/apk/stfdroid/release/`. The parts of the app, the tests and known traps are
+described in [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
 ## Licence and credits
 
-Based on [SmartTube](https://github.com/yuliskov/SmartTube) by Yurii Liskov and contributors, and on the
-MediaServiceCore and SharedModules libraries by the same author. Released under the **GNU GPL v3** (see `LICENSE`),
-the same licence as the original. Not affiliated with or endorsed by Google or YouTube.
+MIT, see [LICENSE](LICENSE). Included libraries and some single files have their own licences, named in their folders or at the
+top of the file. YouNew TV is based on [SmartTube](https://github.com/yuliskov/SmartTube) by Yurii Liskov and contributors.
+
+YouNew TV is an independent project. It is not made, checked or supported by Google or YouTube.

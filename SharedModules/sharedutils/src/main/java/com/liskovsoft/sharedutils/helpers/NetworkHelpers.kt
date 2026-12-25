@@ -41,8 +41,10 @@ object NetworkHelpers {
             Log.d("NetworkHelpers", fullUrl)
 
             val conn = getBestHttpsURLConnection(URL(fullUrl))
-            // fix SSLPeerUnverifiedException (because we're connecting by ip)
-            conn.hostnameVerifier = HostnameVerifier { _, _ -> true }
+            // The address in the url is an ip: the certificate must belong to the server that was asked for
+            conn.hostnameVerifier = HostnameVerifier { _, session ->
+                HttpsURLConnection.getDefaultHostnameVerifier().verify(url.host, session)
+            }
             conn
         } ?: getBestHttpsURLConnection(url)
     }

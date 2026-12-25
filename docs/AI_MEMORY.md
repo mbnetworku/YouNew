@@ -196,6 +196,29 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
 - Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.
 
+### 33.29: connections on old Android renewed, new README (2026-12-25, local build, NOT published)
+Owner: put the certificates in order for Android 7.0 and older, and make a completely new README without critical information.
+- Android 5.0 to 7.0 lack root certificates that servers use today. `OldAndroidTrust` asks the device's own list first, then the 22
+  roots inside the app
+  (`sharedutils/src/main/resources/younew/root-certificates.pem`, from Mozilla's list). Neither knows the server: refused.
+  Android 7.1 and newer are unchanged. If the list can't be read, the device's own check stays. RULE: never weaken this check.
+- The update check and download (`AppUpdater.open`) use both lists too: GitHub's download server has a root (ISRG Root X1) that
+  Android 7.0 and older do not know.
+- `NetworkHelpers.getDohURLConnection` (not used today) compares the certificate with the server asked for.
+- The roots end between 2029 and 2046. If a service moves to another root, add it to the file, in both copies of SharedModules.
+- An old box with a wrong date can't connect until its date is right. That is normal for every checked connection.
+- Tested with Java 17 as a device whose own list knows no server: 11 real servers (YouTube, pictures, sign-in, GitHub with its download
+  servers, sponsor parts) answered; unknown issuer, self-signed, expired and wrong name were refused.
+- Tested on the Android 12 box with a test build that was forced onto the old-Android path: videos played and jumped (OkHttp), the same
+  servers answered, the same four fakes were refused, through OkHttp and through the updater's plain connection.
+- NOT tested: a real Android 5.0 to 7.0 device. The emulator tests of the release run on 5.0 and 5.1: look at them first.
+- EMULATOR TEST: since 33.27 the debug app is called `com.younew.tv.preview`, but `smoke-test.sh` still looked for `com.younew.tv`: all four
+  jobs failed without ever opening the app. The name is corrected, the test has NOT been run since.
+- ACTIONS START ONLY BY HAND. RULE from the owner: a push, merge or pull request must not start a run. Never put `push` or `pull_request`
+  back into `build-apk.yml`. Releases are still made with **Run workflow** and a `release_tag`; have this file in `main` first.
+- README: new page, new pictures (`docs/readme/`), licence named as in LICENSE (MIT, it said GPL). Maintainer steps, names of secrets
+  and key folders were taken out; they stay in TECHNICAL.md. Keep it that way: the README is for users.
+
 ### 33.28: videos start and jump without long stops (2026-12-25, local build, NOT published)
 Owner: videos lag although the internet is fast; problems when jumping forward and back and at the beginning. Only the core was
 changed, no screen, no icon. RULE from the owner: never write in code or comments which other project something comes from.

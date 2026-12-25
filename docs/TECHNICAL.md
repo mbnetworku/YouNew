@@ -93,8 +93,8 @@ and tests run on GitHub Actions. Workflow `.github/workflows/build-apk.yml`:
 3. **attach-to-release** (only when a release tag is given): creates the GitHub Release and uploads
    `YouTvPlus.apk` (universal) and `YouTvPlus-<abi>.apk`. It runs only if every smoke test passed.
 
-Triggers: every push to `main` or `claude/**`, pull requests, and **Run workflow** with the input `release_tag`
-(for example `v32.86`; empty = test only). Pushing a tag `v*` also works where tags can be pushed.
+Trigger: only by hand (since 33.29, the owner's wish), with **Run workflow** and the input `release_tag`
+(for example `v32.86`; empty = test only).
 
 ### What the smoke test checks (`smoke-test.sh`)
 - The app starts and is still running; no `FATAL EXCEPTION`.

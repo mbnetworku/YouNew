@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the debug APK on the running emulator, starts it, and fails if the app crashes.
 set -u
-PKG=com.younew.tv
+PKG=com.younew.tv.preview # the debug app has its own name, so it can be installed beside the normal one
 FAILED=0
 
 # Waits until the emulator answers again (at most 90 s). A freshly booted emulator (seen on API 30) can drop

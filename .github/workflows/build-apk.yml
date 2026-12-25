@@ -1,18 +1,14 @@
 name: Build and check APK
 
+# Starts only by hand: Actions > Build and check APK > Run workflow. A push, a merge or a pull request starts nothing
+# (the owner's wish).
 on:
-  push:
-    branches: [ main, 'claude/**' ]
-    tags: [ 'v*' ]
-  pull_request:
   workflow_dispatch:
     inputs:
       release_tag:
         description: 'Publish a release with this tag (for example v32.68). Leave empty for a normal check.'
         required: false
         default: ''
-  release:
-    types: [ published ]
 
 jobs:
   build:
