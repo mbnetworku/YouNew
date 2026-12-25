@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- YouTV Plus: the dark back of the app icon (Android 8+) -->
+<!-- YouTV Plus: the back of the app icon (Android 8+): red, lighter at the top -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="315" android:startColor="#24262E" android:endColor="#0B0C10" />
+    <gradient android:angle="270" android:startColor="#FF545E" android:endColor="#BE0E1E" />
 </shape>

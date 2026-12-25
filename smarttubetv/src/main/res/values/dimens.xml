@@ -127,7 +127,7 @@
     <dimen name="lb_preference_decor_title_margin_end">24dp</dimen>
 
     <!-- Make in-app logo smaller -->
-    <dimen name="lb_browse_title_icon_height">30dp</dimen>
+    <dimen name="lb_browse_title_icon_height">36dp</dimen>
     <!-- YouNew: compact top bar and flat sidebar rows, like YouTube on TV -->
     <dimen name="lb_browse_padding_top">18dp</dimen>
     <dimen name="lb_search_orb_size">30dp</dimen>

@@ -196,7 +196,7 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
 - Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.
 
-### 33.35: small glass search box, glass buttons, time bar in small steps (2026-12-25, local build, NOT published, NOT committed)
+### 33.35: small glass search box, glass buttons, time bar in small steps (2026-12-25, on the work branch and on `main`, no release yet)
 Owner: glass for the top like the side menu; a first version as a long bar was refused ("I need only the search area, the mic area, not that
 big"). Then: the Search page must look the same, the box a little wider, the time bar must not jump 10 seconds, the buttons must stay in sight.
 - SEARCH BOX: `GlassPanelView` under the microphone and the search words only (`NavigateTitleView.setGlass`, `placeGlass`); the logo has no glass.
@@ -223,9 +223,18 @@ big"). Then: the Search page must look the same, the box a little wider, the tim
   After a jump the film ran again within 1 to 2 s (single, quick and held presses; public test film).
 - TESTED there: Home, Shorts, open menu, Search, results, Filters, Arabic (all of these), time bar with single, quick and held keys. Also: paused stays
   paused, Home in the middle of a move, all kinds of buttons, Left from Play goes to Previous. No crash.
-- README (33.35): rewritten for the user. The "no ads" wording is only what the code (the player request asks for no ad parts) and the tests
-  back up. Pictures in `docs/readme/` (home, menu, search, results, channel, player, settings, settings-appearance) come from the signed-out
-  copy, so no account or e-mail is on them; `search-languages.jpg` and `subscriptions.jpg` are no longer shown there (old look, can go).
+- README (2026-12-26): short and in plain words for people who are not technical (the owner's wish): what it is, six pictures, 3 install steps, the
+  remote, questions, one line of news. The version history moved to `docs/HISTORY.md` (add new versions there); files for one kind of device, ADB and
+  building are in a closed "advanced users" part. The "no ad" wording says only what our tests showed (no ad came up) and that we can't promise it.
+  Pictures in `docs/readme/` come from the signed-out copy, so no account or e-mail is on them. Four pictures without a use were removed.
+- LOGO (2026-12-26): red tile, a big white play button with the name YouTV in it, a plus badge. The TV frame of the first red version was left out: with
+  it the name was too small to read. The letters are drawn as lines, no font. Files: `drawable/younew_icon_front.xml` and `younew_icon_back.xml`
+  (adaptive icon, everything inside the centre 66 of 108 units), `mipmap-nodpi/app_icon.png`, `app_icon_alt.png`, `app_banner.png`, `app_logo*.png`,
+  `common/.../drawable-hdpi to -xxxhdpi/younew_mark.png` (PNG logo on Home and in the account chooser, in place of the drawing `younew_mark.xml`; the
+  same picture for the hidden white look), `docs/readme/header.svg` and `logo.svg`. On Home it is 36 dp high (was 24). `younew_badge.xml`
+  still has the old mark; it belongs to a hidden line of the side menu.
+  Checked once on the Android 12 box: launcher row and its big picture (that launcher shows the square icon and the name, not the banner), Home, side menu,
+  player, start of the real app, no crash. NOT seen: the banner on a launcher that uses it, the account chooser, the alternative icon, older Android.
 - NOT tested: the Shorts buttons with their new edge, phones, Android 5 to 11, the row of preview pictures (another choice in Settings), a screen reader, live videos.
 - LESSONS: pictures of the player need the other video view (`isTextureViewEnabled`), and in that build the film hangs after a jump: judge jumps only
   in the normal build, by `dumpsys SurfaceFlinger --latency` of the layer named "...(BLAST)#0". `input` can't hold a key: a `monkey -f` script

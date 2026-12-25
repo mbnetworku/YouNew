@@ -584,7 +584,7 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
 
     override fun isEmpty(): Boolean = mSectionFragmentFactory?.isEmpty() ?: true
 
-    /** Draws the logo of the top bar: the mark, then the name. The picture is as wide as its text, so the name is never cut off. */
+    /** Draws the logo of the top bar: the red logo picture (younew_mark.png), then the name. The picture is as wide as its text, so the name is never cut off. */
     override fun updateBadge() {
         val context = context ?: return
         val dp = context.resources.displayMetrics.density
@@ -597,18 +597,15 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
         val name = "YouTV"
         val nameEnd = " Plus" // in the red of the logo
         val mark = ContextCompat.getDrawable(context, R.drawable.younew_mark)
-        val markHeight = 24f * dp
-        val markWidth = markHeight * 252 / 234
-        val textStart = markWidth + 7f * dp
+        val markSize = height.toFloat() // the logo is square and as high as the bar's picture
+        val textStart = markSize + 9f * dp
         val width = Math.ceil((textStart + paint.measureText(name) + paint.measureText(nameEnd) + 2f * dp).toDouble()).toInt()
 
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         bitmap.density = context.resources.displayMetrics.densityDpi
         val canvas = Canvas(bitmap)
 
-        // The star stands out at the top: the middle of the TV frame (56 % down) is lined up with the text
-        val markTop = middle - markHeight * 0.56f
-        mark?.setBounds(0, Math.round(markTop), Math.round(markWidth), Math.round(markTop + markHeight))
+        mark?.setBounds(0, 0, Math.round(markSize), Math.round(markSize))
         mark?.draw(canvas)
 
         val textBase = middle - (paint.ascent() + paint.descent()) / 2

@@ -1,234 +1,120 @@
 <p align="center">
-  <img src="docs/readme/header.svg" alt="YouTV Plus: YouTube videos on your TV, made for the remote" width="100%">
+  <img src="docs/readme/header.svg" alt="YouTV Plus: YouTube on your TV, made simple" width="100%">
 </p>
 
-<p align="center">
-  <a href="https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus.apk"><b>Download the app</b></a>
-  &nbsp;&nbsp;|&nbsp;&nbsp;
-  <a href="#install">Install</a>
-  &nbsp;&nbsp;|&nbsp;&nbsp;
-  <a href="#remote-control">Remote control</a>
-  &nbsp;&nbsp;|&nbsp;&nbsp;
-  <a href="#history">History</a>
-  &nbsp;&nbsp;|&nbsp;&nbsp;
-  <a href="#questions">Questions</a>
-</p>
+<h3 align="center"><a href="https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus.apk">⬇ Download YouTV Plus</a></h3>
 
-YouTV Plus is a YouTube app for Android TV boxes, TVs, tablets and phones. It is made for the remote, it works without an
-account, and it shows no ads in the videos. Its screens are dark, with menus, buttons and the search box in dark glass.
+<p align="center">Free. For Android TV boxes, Android TVs, tablets and phones.</p>
 
-## Why YouTV Plus
+YouTV Plus lets you watch YouTube on your TV. It looks good, it is easy to use with the remote, and you don't need an account.
 
-- **No ads in the videos.** The app asks YouTube for each video without its ad parts. In our tests no ad came up. YouTube can
-  change its service at any time; see [Questions](#questions).
-- **Made for the remote.** Every screen works with the arrow keys, and a mouse works too.
-- **Dark glass look.** The side menu, the menus, the pop-ups, the search box and the buttons are dark glass, with the page
-  shining softly through it. The app stays dark.
-- **Extras.** Skip the sponsor parts of a video, a sleep timer, repeat or stop after a video, play only the sound or in a small
-  picture, choose the subtitle style, and remember the speed you like. See [Extras](#extras).
-- **Tested on Android 12.** The main tests ran on an Android 12 TV box. The app supports Android 5.0 and newer; tell us if
-  something does not work on your device.
+## Why you will like it
 
-| Home | Side menu |
+- **No ad breaks.** In our tests, no ad came up in the videos.
+- **Easy.** Everything works with the arrow keys and OK. A mouse works too.
+- **Beautiful.** Dark screens with menus and buttons that look like glass.
+- **Your language.** Type or speak to search, in English, Arabic and more.
+- **More than YouTube.** Skip the sponsor parts of a video, set a sleep timer, play only the sound, or repeat a video.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/home.jpg" alt="Home page with videos and the search box"><br><b>Home</b></td>
+    <td width="50%"><img src="docs/readme/menu.jpg" alt="Side menu that looks like glass"><br><b>Menu</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/readme/results.jpg" alt="Videos found for the word nature"><br><b>Search</b></td>
+    <td><img src="docs/readme/player.jpg" alt="A video with the player buttons below it"><br><b>Player</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/readme/channel.jpg" alt="Page of a channel with its videos"><br><b>Channel</b></td>
+    <td><img src="docs/readme/settings.jpg" alt="Settings with the most used options first"><br><b>Settings</b></td>
+  </tr>
+</table>
+
+## Install in 3 steps
+
+1. **Get the file.** Open this page on your TV and press [Download](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus.apk). Or download it on a computer and copy it
+   to the TV with a USB stick.
+2. **Open the file** on the TV. If Android asks, allow it to install apps.
+3. **Press Install, then Open.** That's it.
+
+The app tells you when a new version is ready. You can also check yourself: **Settings > About > Check for updates now**.
+
+## Use the remote
+
+| Press | What happens in a video |
 | --- | --- |
-| ![Home with the search box in glass](docs/readme/home.jpg) | ![Side menu in dark glass, also for guests](docs/readme/menu.jpg) |
-| **Search** | **Results** |
-| ![Search page with keyboard and suggestions](docs/readme/search.jpg) | ![Search results with the Filters button](docs/readme/results.jpg) |
-| **Channel page** | **Player** |
-| ![Channel page with subscribe, search and sort](docs/readme/channel.jpg) | ![Player with its buttons in glass](docs/readme/player.jpg) |
-| **Settings** | **Appearance** |
-| ![Settings with the most used options first](docs/readme/settings.jpg) | ![Appearance: font and sizes](docs/readme/settings-appearance.jpg) |
-
-## What you get
-
-**A player for the sofa.** Two rows of buttons under the video, and the next videos below them. Press **Down** to reach them.
-The next video can start by itself, the same video can repeat, or the player can stop after this one.
-
-**Time bar in small steps.** One press of **Left** or **Right** jumps 5 seconds. Quick presses go further, and holding a key
-glides through the video. The video jumps once, when you stop, and the buttons stay in sight all the time.
-
-**Sidebar with everything.** Home, Shorts, News, Live, Subscriptions, Music, Gaming, History and Playlists. The rows keep
-loading as you go to the right.
-
-**Search in your language.** The keyboard, the voice search and the suggestions change language together.
-
-**No account needed.** History and subscriptions are kept on your device. For your own YouTube feed and playlists, scan a QR
-code with your phone (nothing to type), or sign in on Google's own page with the remote.
-
-**Settings on one screen.** The options you need most are on the first page. Pages are on the left, options on the right, and
-a choice opens in place.
-
-## Extras
-
-- **Skip sponsor parts.** Uses the community [SponsorBlock](https://sponsor.ajay.app) database to skip sponsors, intros and
-  endings inside a video. Off until you turn it on.
-- **Background playback.** Picture in picture, only the sound, or play behind the other screens.
-- **Sleep timer.**
-- **Repeat modes.** The next video starts by itself, the same video repeats, or the player stops after this one.
-- **Previews** while you move through the time bar: one frame, or a carousel. Animated previews on the cards are optional too.
-- **Subtitles.** Size, style (white, yellow or white on a transparent or black background) and language.
-- **Speed.** Remember the playback speed: none, the same on every video, or for each video.
-- **Look.** Choose the font, the size of everything on the screen, and the size of the video pictures.
-- **Phone and history.** Link the TV with your phone, and pause the search history.
-- **Mouse.** Click to open, use the wheel to scroll.
-
-## History
-
-The newest version is first. Older versions stay on the [Releases page](https://github.com/mbnetworku/YouNew/releases).
-
-**33.35**
-
-- The microphone and the search box sit on one small piece of dark glass. It looks the same on Home, on the Search page and
-  above the results.
-- The buttons have the same glass look: in the player, on the Search page, on channel pages and on the sign-in page.
-- The time bar moves in small steps: 5 seconds for one press, more for quick presses, and holding glides. The video loads once,
-  when you stop.
-- All player buttons stay in sight while you move along the bar, and the small preview picture follows the mark.
-
-**33.34**
-
-- The glass menu opens, closes and moves more smoothly, and so do the rows next to it.
-
-**33.33**
-
-- Sections open row by row, and the rows move up and down smoothly.
-- The red line of a video you have started follows the rounded corners of its picture.
-
-**33.32**
-
-- New dark glass for all menus and pop-ups, with the page shining softly through it.
-- Your picture is at the top of the side menu, above Search. Not signed in, it shows *Guest*: press **OK** there to sign in or
-  to change the account.
-- The side menu is narrower and opens over the page.
-- Menus of videos are slimmer, so more of their entries fit on the screen.
-
-The moving glass of the side menu needs Android 12 or newer. On older versions it is a plain dark panel.
-
-**33.31**
-
-- New name and logo: YouTV Plus.
-- Channel pages with picture, name, subscribers, and buttons to subscribe, search and sort.
-- Clearer cards: bold titles, and the length of a video in a small rounded box.
-- A microphone next to the search box on Home.
-- Previews: a video can play in its picture while you stay on it. Off until you turn it on.
-- Choose the font in **Settings > Appearance**.
-- **Settings** can link your phone with a TV code and pause the search history.
-- The menu of a video begins with the useful things; *Block* and *Not interested* are at the end.
-
-**33.30**
-
-- The search box on Home opens the Search page.
-- **Down** in the player shows the next videos in two small rows, with the video in sight above them.
-- Quick presses to the left and right add up.
-- Settings open with the options you need most.
-- Signing in is easier: scan a QR code, or use Google's page with the remote.
-- Arabic pages are lined up properly.
-
-**33.29**
-
-- Videos start more evenly.
-- Quick presses forward and back add up.
-- The Shorts page fills faster, and a changed setting is always kept.
-- 4K is chosen only when the screen can show it, so 1080p screens load less.
-- Connections on Android 5.0 to 7.0 were renewed.
-
-In our tests on one Android 12 TV box with fast internet, a video started in about two seconds when the app was already open.
-The very first video after an install takes longer, once.
-
-This history describes the source code. The published download can be a little older; its number is on the
-[Releases page](https://github.com/mbnetworku/YouNew/releases).
-
-## Download
-
-| File | Choose it for |
-| --- | --- |
-| [`YouTvPlus.apk`](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus.apk) | Any TV box, TV, tablet or phone. Take this one if you are not sure. |
-| [`YouTvPlus-armeabi-v7a.apk`](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus-armeabi-v7a.apk) | Most TV boxes and TVs (32-bit). Smaller file. |
-| [`YouTvPlus-arm64-v8a.apk`](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus-arm64-v8a.apk) | Newer 64-bit boxes, tablets and phones. Smaller file. |
-| [`YouTvPlus-x86.apk`](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus-x86.apk) | Emulators and x86 devices. |
-
-The app was called YouNew TV for a while. It is the same app, and your settings stay when you update.
-
-## Install
-
-1. Download the file on the TV box, or copy it with a USB stick.
-2. Open it in a file manager. If Android asks, allow that file manager to install apps.
-3. Choose **Install**, then **Open**.
-
-Later versions are offered inside the app. You can also look yourself: **Settings > About > Check for updates now**.
-
-<details>
-<summary>Install from a computer with ADB</summary>
-
-Turn on network debugging on the TV, with the TV and the computer in the same network:
-
-```bash
-adb connect <address of the TV>
-```
-
-```bash
-adb install -r YouTvPlus.apk
-```
-
-</details>
-
-## Remote control
-
-| Key | While a video plays |
-| --- | --- |
-| **Left / Right** | Jump 5 seconds. Press several times quickly to go further, or hold the key to glide. The video jumps once, when you stop. |
-| **OK** | Jump to the chosen place at once. Otherwise show the buttons. |
-| **Back** | While you are moving, keep the place. Otherwise leave the video. |
-| **Down** | Go to the buttons, then to the next videos |
-| **Play/Pause, Rewind, Fast forward** | Work too, if your remote has them |
-
-In Shorts, **Down** opens the next one and **Up** the one before. A mouse works everywhere: click to open, use the wheel to scroll.
+| **OK** | Shows the buttons |
+| **Left / Right** | Goes 5 seconds back or forward. Hold the key to go further. |
+| **Down** | Goes to the buttons, then to the next videos |
+| **Back** | Goes back, or closes the video |
 
 ## Questions
 
-**Are there ads?**
-The app asks YouTube for each video without its ad parts, and in our tests no ad came up. YouTube can change its service at any
-time. If an ad shows up, open an [issue](https://github.com/mbnetworku/YouNew/issues) with your device, your Android version
-and the app version from **Settings > About**.
+**Do I need a Google account?**<br>
+No. Sign in only if you want to see your own subscriptions and playlists. You can do it with your phone: just scan the code on the TV.
 
-**Do I need a Google account?**
-No. Sign in only if you want your own feed and playlists.
+**Will I never see an ad?**<br>
+We can't promise that. We saw none in our tests, but YouTube can change things at any time.
 
-**Why does Google Play Protect show a message?**
-The app is not in the Play Store, so Play Protect may ask before it installs. Install it only if you trust this page.
+**Google Play Protect shows a message. Why?**<br>
+The app is not in the Play Store, so Android may ask first. Install it only if you trust this page.
 
-**Android says the app was not installed. What now?**
-An older copy on your device may be signed differently. Uninstall that copy once and install again. Uninstalling removes the
-history and settings kept in the app.
+**It says "App not installed". What can I do?**<br>
+Remove the old copy of the app first, then install again. This also removes the history and settings saved in the app.
 
-**Nothing loads on my older TV box. What can I do?**
-Check the date and time of the box first. With a wrong date it can't connect.
+**Nothing loads. What can I do?**<br>
+Check the date and time of your TV box. If they are wrong, the app can't connect.
 
-**Can I use it on a phone?**
-Yes. The screens are made for a TV, so hold the phone sideways.
+**Does it work on my device?**<br>
+It is made for Android 5.0 and newer. We test it on an Android 12 TV box. On a phone, hold it sideways.
 
-**Something does not work. Where do I report it?**
-Open an [issue](https://github.com/mbnetworku/YouNew/issues) with your device, your Android version and the app version from
-**Settings > About**. Leave your account name and other personal details out of the text and the pictures.
+**I need help.**<br>
+[Write to us here](https://github.com/mbnetworku/YouNew/issues). Tell us your device and the app version (**Settings > About**).
+Please leave out your name, e-mail and other private things.
 
-## For developers
+## What's new
 
-You need JDK 17 and the Android SDK (platform 34).
+**Version 33.35:** a new red logo, a search box and buttons that look like glass, and smaller steps when you move through a video.
+
+The download can be one version behind this page. See [all changes](docs/HISTORY.md) and [all downloads](https://github.com/mbnetworku/YouNew/releases).
+
+<details>
+<summary><b>For advanced users and developers</b></summary>
+
+<br>
+
+**Smaller files for one kind of device**
+
+| File | For |
+| --- | --- |
+| [`YouTvPlus-armeabi-v7a.apk`](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus-armeabi-v7a.apk) | Most TV boxes and TVs (32-bit) |
+| [`YouTvPlus-arm64-v8a.apk`](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus-arm64-v8a.apk) | Newer 64-bit boxes, tablets and phones |
+| [`YouTvPlus-x86.apk`](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus-x86.apk) | Emulators and x86 devices |
+
+**Install from a computer.** Turn on network debugging on the TV, then:
+
+```bash
+adb connect <address of the TV>
+adb install -r YouTvPlus.apk
+```
+
+**Build it yourself.** You need JDK 17 and the Android SDK (platform 34):
 
 ```bash
 git clone https://github.com/mbnetworku/YouNew.git
-```
-
-```bash
+cd YouNew
 ./gradlew assembleStfdroidRelease
 ```
 
-The finished files are in `smarttubetv/build/outputs/apk/stfdroid/release/`. The parts of the app, the tests and known traps are
-described in [docs/TECHNICAL.md](docs/TECHNICAL.md).
+How the app is built is described in [docs/TECHNICAL.md](docs/TECHNICAL.md). Skipping sponsor parts uses the community
+[SponsorBlock](https://sponsor.ajay.app) database; it is off until you turn it on.
 
-## Licence and credits
+</details>
+
+## Licence
 
 MIT, see [LICENSE](LICENSE). Included libraries and some single files have their own licences, named in their folders or at the
-top of the file. YouTV Plus is based on [SmartTube](https://github.com/yuliskov/SmartTube) by Yurii Liskov and contributors.
+top of the file.
 
 YouTV Plus is an independent project. It is not made, checked or supported by Google or YouTube.
