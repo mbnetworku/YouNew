@@ -61,8 +61,18 @@ would risk the player. Kotlin and Java run on the same Android runtime and call 
 | 29 | Screen contracts (`common`) | `app/views` (12 of 13 files; ViewManager later) | done (PR #28), all 4 emulators passed |
 | 30 | Web proxy settings (`common`) | `proxy` (4 of 5 files; `Proxy` is a copy of Oracle code under its own licence, so it stays Java like other vendored code) | done (PR #28), all 4 emulators passed |
 | 31 | Player decoder tweaks (`common`) | `exoplayer/versions/renderer` (5 files) | done (PR #29), all 4 emulators passed |
-| 32 | Player helpers: start-up buffer, volume boost, subtitles, zoom (`common`) | `exoplayer/other` (4 of 5 files; DebugInfoManager later) | build running |
-| 33 | Video source builder and live-stream manifest (`common`) | `exoplayer` (ExoMediaSourceFactory, LiveDashManifestParser) | build running |
-| 34 | Video, audio and subtitle track matching (`common`) | `exoplayer/selector/track` (4 files) | build running |
-| 35 | Quality label (`common`) | `exoplayer/selector` (TrackInfoFormatter2; FormatItem waits until the Java files that use its constants in `switch` are Kotlin) | build running |
-| 36+ | `common/`: views, errors, settings presenters, presenters, prefs, misc, utils, exoplayer | one or more folders per batch | |
+| 32 | Player helpers: start-up buffer, volume boost, subtitles, zoom (`common`) | `exoplayer/other` (4 of 5 files; DebugInfoManager later) | done (PR #30), all 4 emulators passed |
+| 33 | Video source builder and live-stream manifest (`common`) | `exoplayer` (ExoMediaSourceFactory, LiveDashManifestParser) | done (PR #30), all 4 emulators passed |
+| 34 | Video, audio and subtitle track matching (`common`) | `exoplayer/selector/track` (4 files) | done (PR #30), all 4 emulators passed |
+| 35 | Quality label (`common`) | `exoplayer/selector` (TrackInfoFormatter2; FormatItem waits until the Java files that use its constants in `switch` are Kotlin) | done (PR #30), all 4 emulators passed |
+| 36 | Track selector helpers and format items (`common`) | `exoplayer/selector` (TrackSelectorUtil, ExoFormatItem) | done (PR #30), all 4 emulators passed |
+| 37 | Small helpers (`common`) | `misc` (BuildKind, LoadingStatus, UpdateFileProvider, BrowseProcessor and its manager, RemoteControlWorker, RemoteControlReceiver) | done (PR #30), all 4 emulators passed |
+| 38 | Services, ticks and buffering (`common`) | `misc` (VideoPrefetcher, BufferingDetector, TickleManager, RemoteControlService, BackgroundPlaybackService) | done (PR #30), all 4 emulators passed |
+| 39 | Remote keys, crash restore, backup receiver (`common`) | `misc` (KeyTranslator, GlobalKeyTranslator, PlayerKeyTranslator, CrashRestorer, BackupReceiverActivity) | done (PR #30), all 4 emulators passed |
+| 40 | Settings items, thumbnails, loading, quick actions (`common`) | `app/models/data` (SettingsItem, SettingsGroup), `utils` (ClickbaitRemover, LoadingManager, TvQuickActions, CopyOnWriteHashList), `autoframerate/internal/UhdHelperListener` | done (PR #30), all 4 emulators passed |
+| 41 | Small settings stores and icon helpers (`common`) | `prefs` (NetworkData, HiddenPrefs, DeArrowData), `utils` (CenteredImageSpan, GlideIconFetcher) | done (PR #30), all 4 emulators passed |
+| 42 | Sign-in, add device, details and web page presenters (`common`) | `app/presenters` (6 files) | done (PR #30), all 4 emulators passed |
+| 43 | Title processors for browse rows (`common`) | `misc` (UnlocalizedTitleProcessor, DeArrowProcessor) | build running |
+| 44 | Remote control and accounts settings (`common`) | `prefs` (RemoteControlData, AccountsData) | build running |
+| 45 | Backup zip helpers (`common`) | `misc` (ZipHelper, ZipHelper2) | build running |
+| 46+ | `common/`: track selector manager, debug info, view manager, presenters, settings presenters, prefs, misc, utils, playback controllers | one or more folders per batch | |
