@@ -49,6 +49,9 @@ open class EventsOverridePlaybackFragment : SurfacePlaybackFragment() {
         }
 
         if (consumeEvent) {
+            if (controlsHidden && isControlsOverlayVisible) {
+                onControlsOpenedByKey(keyCode) // the handler has shown the controls itself
+            }
             return true
         }
 
@@ -68,6 +71,13 @@ open class EventsOverridePlaybackFragment : SurfacePlaybackFragment() {
 
                 if (keyAction == KeyEvent.ACTION_DOWN) {
                     tickle()
+
+                    // YouNew: Left/Right start seeking at once, OK presses Play/Pause at once,
+                    // Up/Down only bring up the controls
+                    if (controlsHidden && isControlsOverlayVisible && onControlsOpenedByKey(keyCode) &&
+                        (keyCode == KeyEvent.KEYCODE_DPAD_DOWN || keyCode == KeyEvent.KEYCODE_DPAD_UP)) {
+                        consumeEvent = true
+                    }
                 }
             }
             KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> {
@@ -95,6 +105,12 @@ open class EventsOverridePlaybackFragment : SurfacePlaybackFragment() {
         }
         return consumeEvent
     }
+
+    /**
+     * YouNew: a key has just brought up the hidden controls: choose what gets the focus.
+     * @return false if the videos below the controls are in front (then the key works there as usual)
+     */
+    protected open fun onControlsOpenedByKey(keyCode: Int): Boolean = false
 
     private fun getInputEventHandler(): View.OnKeyListener? = Helpers.getField(this, "mInputEventHandler") as View.OnKeyListener?
 

@@ -71,6 +71,16 @@ public class SabrFragmentedMp4Adapter extends FragmentedMp4Extractor {
         this.extractorInput = new SabrExtractorInput(sabrStream);
     }
 
+    /**
+     * YouNew: a new request starts here. The one before may have been stopped in the middle (the first request ends as
+     * soon as the formats are known), so what is left of it has to go or it is read as the start of the new one.
+     */
+    @Override
+    public void seek(long position, long timeUs) {
+        extractorInput.dispose();
+        super.seek(position, timeUs);
+    }
+
     @Override
     public int read(ExtractorInput input, PositionHolder seekPosition)
             throws IOException, InterruptedException {

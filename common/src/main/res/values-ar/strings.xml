@@ -107,11 +107,15 @@
   <string name="next_video_info_is_not_loaded_yet">لم يتم تحميل معلومات الفيديو التالي بعد</string>
   <string name="card_multiline_title">عناوين متعددة الأسطر</string>
   <string name="cards_style">نمط البطاقات</string>
-  <string name="repeat_mode_all">تشغيل جميع الفيديوهات واحد تلو الأخَر</string>
-  <string name="repeat_mode_one">تكرار الفيديو الحالي</string>
+  <string name="repeat_mode_all">تشغيل الفيديو التالي تلقائيًا</string>
+  <string name="repeat_mode_one">تكرار هذا الفيديو</string>
+  <string name="younew_skip_sponsors">تخطي المقاطع الدعائية تلقائيًا</string>
+  <string name="younew_skip_sponsors_desc">يتخطى الرعاية والمقدمات والنهايات داخل الفيديو. عند الإيقاف: يُشغَّل كل فيديو كاملًا.</string>
+  <string name="younew_skip_sponsors_on">تخطي المقاطع الدعائية: مفعّل</string>
+  <string name="younew_skip_sponsors_off">تخطي المقاطع الدعائية: متوقف</string>
   <string name="repeat_mode_pause">إيقاف التشغيل بعد كل فيديو (باستثناء قائمة الانتظار)</string>
   <string name="repeat_mode_pause_alt">تشغيل فيديوهات قائمة التشغيل فقط بشكل مستمر</string>
-  <string name="repeat_mode_none">إنهاء التشغيل بعد فيديو واحد (باستثناء قائمة الانتظار)</string>
+  <string name="repeat_mode_none">التوقف بعد هذا الفيديو</string>
   <string name="subscribed_to_channel">مشترك في القناة</string>
   <string name="unsubscribed_from_channel">غير مشترك في القناة</string>
   <string name="subtitle_yellow_transparent">صفراء على خلفية شفافة</string>
@@ -438,6 +442,7 @@
   <string name="player_ending_time">ينتهي عند \"%s</string>
   <string name="badge_new_content">محتوى جديد</string>
   <string name="badge_live">مباشر</string>
+  <string name="younew_header_live">مباشر</string>
   <string name="add_device_view_description">لربط الجهاز، أدخل هذا الرمز في تطبيق YouTube على هاتفك في قسم الإعدادات/المشاهدة على التلفزيون\nملاحظة: يعمل هذا فقط مع لوحة مفاتيح Gboard!</string>
   <string name="playback_controls_repeat_pause">إيقاف التكرار</string>
   <string name="playback_controls_repeat_list">تكرار القائمة</string>
@@ -486,6 +491,7 @@
   <string name="lost_setting_warning">سيتم تغيير إعدادات التطبيق. تأكد من إنشاء نسخة احتياطية من الإعدادات.</string>
   <string name="pause_history">إيقاف السجلّ</string>
   <string name="clear_history">محو سجلّ المشاهدة</string>
+  <string name="younew_press_again">%s: اضغط مرة أخرى للتأكيد</string>
   <string name="resume_history">استئناف السجلّ</string>
   <string name="chapters">الفصول</string>
   <string name="auto_frame_rate_modes">الأوضاع المدعومة</string>
@@ -749,7 +755,7 @@
         <item quantity="other">%s ثانية</item>
     </plurals>
     <string name="younew_add_account">إضافة حساب</string>
-    <string name="younew_watch_as_guest">المشاهدة كضيف</string>
+    <string name="younew_watch_as_guest">تخطي تسجيل الدخول</string>
     <string name="younew_shorts_subscribed">مشترك</string>
     <string name="younew_shorts_channel">القناة</string>
     <string name="younew_shorts_hint">▲ ▼  الفيديو القصير التالي / السابق</string>
@@ -790,6 +796,15 @@
     <string name="younew_gesture_speed">سرعة %1$sx</string>
     <string name="younew_header_search">بحث</string>
     <string name="younew_search_hint">اكتب أو تحدث للبحث</string>
+    <string name="younew_listening">جارٍ الاستماع…</string>
+    <string name="younew_not_heard">لم أسمع ذلك. حاول مرة أخرى</string>
+    <string name="younew_filters">عوامل التصفية</string>
+    <string name="younew_language_title">اختر لغة البحث</string>
+    <string name="younew_language_about">تغيير لغة لوحة المفاتيح والصوت والاقتراحات</string>
+    <string name="younew_language_recent">الأخيرة</string>
+    <string name="younew_language_all">الكل</string>
+    <string name="younew_watch_again">شاهد مرة أخرى</string>
+    <string name="younew_allow_mic">اسمح باستخدام الميكروفون للبحث بالصوت</string>
     <string name="younew_search_space">مسافة</string>
     <string name="younew_group_language">اللغة والموقع</string>
     <string name="younew_group_about">حول</string>
@@ -808,9 +823,14 @@
     <string name="younew_update_p_failed">فشل التحديث. حاول مرة أخرى.</string>
     <string name="younew_playback_gave_up">تعذّر تشغيل هذا الفيديو. اضغط تشغيل للمحاولة مرة أخرى.</string>
     <string name="younew_fast_no_update">هذه نسخة Fast التجريبية. لا تحدّث نفسها.</string>
-    <string name="younew_history_local_only">لم تسجّل الدخول، لذلك يعرض السجل فقط الفيديوهات التي شاهدتها في هذا التطبيق (محفوظة على هذا الجهاز).\nسجّل الدخول بحساب Google لترى سجل مشاهدة YouTube الكامل هنا.</string>
+    <string name="younew_history_local_only">لم تسجّل الدخول: تظهر هنا فقط الفيديوهات التي شاهدتها على هذا الجهاز</string>
     <string name="younew_history_signin_button">تسجيل الدخول بحساب Google</string>
     <string name="younew_channel_new_videos">فيديوهات جديدة</string>
+    <string name="younew_display">العرض</string>
+    <string name="younew_display_question">ماذا تريد أن ترى أثناء التشغيل؟</string>
+    <string name="younew_display_artwork">مشغّل الموسيقى (الغلاف والصوت فقط)</string>
+    <string name="younew_display_video">الفيديو</string>
+    <string name="younew_player_description">الوصف</string>
     <string name="younew_loading">جارٍ التحميل…</string>
     <string name="younew_loading_slow">ما زال التحميل جارياً… قد يكون الاتصال بطيئاً</string>
     <string name="younew_loading_very_slow">يستغرق وقتاً طويلاً. اضغط رجوع للخروج أو انتظر.</string>

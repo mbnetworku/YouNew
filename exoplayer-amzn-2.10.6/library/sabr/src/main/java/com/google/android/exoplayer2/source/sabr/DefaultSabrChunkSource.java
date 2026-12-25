@@ -628,7 +628,7 @@ public class DefaultSabrChunkSource implements SabrChunkSource {
                 sabrHeaders);
         Log.e(TAG, "Load init chunk: track=" + trackType + ", rn=" + manifest.getSabrRequestNumber());
         return new InitializationChunk(dataSource, dataSpec, trackFormat,
-                trackSelectionReason, trackSelectionData, representationHolder.extractorWrapper);
+                trackSelectionReason, trackSelectionData, representationHolder.extractorWrapper).setStopWhenReady();
     }
 
     protected Chunk newMediaChunk(

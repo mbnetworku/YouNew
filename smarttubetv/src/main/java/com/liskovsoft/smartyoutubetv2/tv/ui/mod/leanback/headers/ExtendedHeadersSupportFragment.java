@@ -83,5 +83,11 @@ public class ExtendedHeadersSupportFragment extends HeadersSupportFragment {
                     }
                 }
 
+                /** YouNew: this listener replaces the one of the base class, so the row's size and look are set from here. */
+                @Override
+                public void onBind(ItemBridgeAdapter.ViewHolder viewHolder) {
+                    onHeaderBound(viewHolder);
+                }
+
             };
 }

@@ -1,5 +1,11 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -22,7 +28,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.SplashPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView
 import com.liskovsoft.smartyoutubetv2.common.misc.CrashRestorer
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils
@@ -31,6 +36,8 @@ import com.liskovsoft.smartyoutubetv2.tv.presenter.IconHeaderItemPresenter
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.dialog.ErrorDialogFragment
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.headers.ExtendedHeadersSupportFragment
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager
+import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.SkeletonView
+import com.liskovsoft.smartyoutubetv2.tv.ui.search.SearchPanelFragment
 import com.liskovsoft.smartyoutubetv2.tv.ui.settings.SettingsPanelFragment
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse.NavigateTitleView
 
@@ -204,8 +211,9 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
 
         updateBadge()
 
-        // This title replaces badge in case one is null
-        //setTitle(getString(R.string.browse_title));
+        // The activity label is shown over the first sidebar entry (Search) when the
+        // headers expand. The badge already carries the branding on the right.
+        setTitle("")
 
         // Set fastLane (or headers) background color
         brandColor = ContextCompat.getColor(context, brandColorRes)
@@ -247,6 +255,8 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
 
         if (title is NavigateTitleView) {
             title.setTopicButtonsVisible(false) // YouNew: hidden - the top header has no shortcuts (was: shown on Home only, getSelectedHeaderId() == MediaGroup.TYPE_HOME)
+            val type = mSections[getSelectedHeaderId()]?.type
+            title.setHiddenBySection(type == BrowseSection.TYPE_SETTINGS_GRID || type == BrowseSection.TYPE_SEARCH_PANEL)
         }
     }
 
@@ -386,6 +396,10 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
     fun onBackStep(): Boolean {
         val main = mainFragment
 
+        if (main is SearchPanelFragment && !isShowingHeaders && main.onBack()) { // from the results to the keyboard
+            return true
+        }
+
         if (main is SettingsPanelFragment) {
             if (main.onBack()) {
                 return true
@@ -504,26 +518,72 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
     }
 
     override fun showProgressBar(show: Boolean) {
-        val callback = if (show) Runnable { mProgressBarManager.show() } else Runnable { mProgressBarManager.hide() }
+        val callback = if (show) Runnable {
+            if (chooseLoadingPicture()) {
+                mProgressBarManager.show()
+            }
+        } else Runnable { mProgressBarManager.hide() }
 
         // Essential. Need to run on the main thread.
         Handler(Looper.getMainLooper()).post(callback)
+    }
+
+    /**
+     * YouNew: an empty section shows grey shapes where its videos will be (skeleton). A section that already has
+     * videos loads more of them silently: no turning picture over the videos. Only the channel list of Subscriptions
+     * keeps it, because there the space next to the list is empty until the videos of the channel come.
+     * @return false if nothing has to be shown
+     */
+    private fun chooseLoadingPicture(): Boolean {
+        val type = mSectionFragmentFactory?.getCurrentType()
+        if (!isEmpty() && type != BrowseSection.TYPE_MULTI_GRID) {
+            return false
+        }
+        val kind = if (!isEmpty()) SkeletonView.NONE else when (type) {
+            BrowseSection.TYPE_ROW -> SkeletonView.ROWS
+            BrowseSection.TYPE_GRID, BrowseSection.TYPE_MULTI_GRID -> SkeletonView.GRID
+            BrowseSection.TYPE_SHORTS_GRID -> SkeletonView.SHORTS
+            else -> SkeletonView.NONE
+        }
+        mProgressBarManager.setSkeleton(kind, view?.findViewById(R.id.scale_frame) as ViewGroup?)
+        return true
     }
 
     override fun isProgressBarShowing(): Boolean = mProgressBarManager.isShowing
 
     override fun isEmpty(): Boolean = mSectionFragmentFactory?.isEmpty() ?: true
 
+    /** Draws the logo of the top bar. The picture is as wide as its text, so the name is never cut off. */
     override fun updateBadge() {
         val context = context ?: return
+        val dp = context.resources.displayMetrics.density
+        val height = context.resources.getDimensionPixelSize(R.dimen.lb_browse_title_icon_height)
+        val middle = height / 2f
 
-        val splashPresenter = SplashPresenter.instance(context) ?: return
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+        paint.textSize = 16f * dp
+        val name = "YouNew TV"
+        val markWidth = 26f * dp
+        val markHeight = 18f * dp
+        val textStart = markWidth + 6f * dp
+        val width = Math.ceil((textStart + paint.measureText(name) + 2f * dp).toDouble()).toInt()
 
-        val appLogoRes = Helpers.getThemeAttr(context, R.attr.appLogo)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        bitmap.density = context.resources.displayMetrics.densityDpi
+        val canvas = Canvas(bitmap)
 
-        val bridgeIcon = Utils.getDrawable(context, splashPresenter.bridgePackageName, "app_icon")
-
-        // Top right corner logo
-        badgeDrawable = ContextCompat.getDrawable(context, R.mipmap.app_logo) // YouNew logo top right, like YouTube TV
+        paint.color = Color.rgb(235, 56, 45)
+        canvas.drawRoundRect(RectF(0f, middle - markHeight / 2, markWidth, middle + markHeight / 2), 5f * dp, 5f * dp, paint)
+        paint.color = Color.WHITE
+        val triangle = android.graphics.Path().apply {
+            moveTo(markWidth / 2 - 3.5f * dp, middle - 5f * dp)
+            lineTo(markWidth / 2 - 3.5f * dp, middle + 5f * dp)
+            lineTo(markWidth / 2 + 5f * dp, middle)
+            close()
+        }
+        canvas.drawPath(triangle, paint)
+        canvas.drawText(name, textStart, middle - (paint.ascent() + paint.descent()) / 2, paint)
+        badgeDrawable = BitmapDrawable(context.resources, bitmap)
     }
 }

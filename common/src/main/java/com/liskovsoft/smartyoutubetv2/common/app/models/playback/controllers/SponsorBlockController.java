@@ -89,6 +89,9 @@ public class SponsorBlockController extends BasePlayerController {
         mSkipExclude = false;
         if (getPlayer() != null) {
             getPlayer().setSeekBarSegments(null); // reset colors
+            // YouNew: right from the start, or a press while the video is still loading switches the wrong way
+            boolean enabled = getSponsorBlockData().isSponsorBlockEnabled() && item != null && !getSponsorBlockData().isChannelExcluded(item.channelId);
+            getPlayer().setButtonState(R.id.action_content_block, enabled ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
         }
     }
 
@@ -105,6 +108,8 @@ public class SponsorBlockController extends BasePlayerController {
 
         if (enabled) {
             updateSponsorSegmentsAndWatch(item);
+        } else {
+            getPlayer().setSeekBarSegments(null); // nothing is skipped: no colored parts on the bar either
         }
     }
 
@@ -134,19 +139,13 @@ public class SponsorBlockController extends BasePlayerController {
         }
 
         if (buttonId == R.id.action_content_block) {
-            List<SponsorSegment> foundSegments = findMatchedSegments(getPlayer().getPositionMs(), mOriginalSegments, true);
+            // YouNew: the button only switches the skipping on or off (it used to jump when pressed inside such a part)
+            Video video = getVideo();
+            String channelId = video != null ? video.channelId : null;
 
-            if (foundSegments != null) {
-                SponsorSegment lastSegment = foundSegments.get(foundSegments.size() - 1);
-                setPositionMs(lastSegment.getEndMs());
-            } else {
-                Video video = getVideo();
-                String channelId = video != null ? video.channelId : null;
-
-                getSponsorBlockData().setSponsorBlockEnabled(buttonState != PlayerUI.BUTTON_ON);
-                getSponsorBlockData().stopExcludingChannel(channelId);
-                onVideoLoaded(video);
-            }
+            getSponsorBlockData().setSponsorBlockEnabled(buttonState != PlayerUI.BUTTON_ON);
+            getSponsorBlockData().stopExcludingChannel(channelId);
+            onVideoLoaded(video);
         }
     }
 

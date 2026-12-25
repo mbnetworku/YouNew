@@ -1069,12 +1069,12 @@ PY
   if ui_dump player-controls; then
     BUTTONS=$(grep -o 'content-desc="[^"]\+"' ui-player-controls.xml | sed 's/content-desc="//;s/"$//' | sort -u | tr '\n' '|')
     echo "CHECK player buttons on the screen: ${BUTTONS:-none found}"
-    POS=$(grep -o 'text="[0-9]*:[0-9][0-9]"' ui-player-controls.xml | head -1)
+    POS=$(grep -o 'text="[0-9]*:[0-9][0-9][^"]*"' ui-player-controls.xml | head -1)
     sleep 6
     adb shell input keyevent KEYCODE_DPAD_CENTER || true
     sleep 1
     ui_dump player-controls-later > /dev/null || true
-    POS2=$(grep -o 'text="[0-9]*:[0-9][0-9]"' ui-player-controls-later.xml 2>/dev/null | head -1)
+    POS2=$(grep -o 'text="[0-9]*:[0-9][0-9][^"]*"' ui-player-controls-later.xml 2>/dev/null | head -1)
     if [ -n "$POS" ] && [ "$POS" != "$POS2" ]; then
       echo "CHECK video plays: OK (time $POS then $POS2)"
     else

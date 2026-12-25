@@ -54,6 +54,8 @@ open class IconHeaderItemPresenter(private val resId: Int, private val iconUrl: 
             } else {
                 val icon = if (resId > 0) ContextCompat.getDrawable(rootView.context, resId) else defaultIcon
                 iconView.setImageDrawable(icon)
+                // YouNew: dark icon on the white focused bar (pictures of channels keep their colours)
+                iconView.imageTintList = ContextCompat.getColorStateList(rootView.context, R.color.header_item_text)
             }
         }
 

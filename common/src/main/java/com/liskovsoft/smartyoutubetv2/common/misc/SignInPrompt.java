@@ -58,17 +58,13 @@ public class SignInPrompt {
 
         AppDialogPresenter dialog = AppDialogPresenter.instance(context);
 
-        java.util.List<com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem> text = new java.util.ArrayList<>();
-        text.add(UiOptionItem.from(context.getString(R.string.younew_history_local_only)));
-        dialog.appendStringsCategory(context.getString(R.string.header_history), text);
-
         dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.younew_history_signin_button), option -> {
             dialog.closeDialog();
             YTSignInPresenter.instance(context).start();
         }));
         dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.younew_signin_not_now), option -> dialog.closeDialog()));
 
-        dialog.showDialog(context.getString(R.string.header_history));
+        dialog.showDialog(context.getString(R.string.younew_history_local_only)); // the text itself as the title: always readable
     }
 
     public static void show(Context context, @Nullable Runnable withoutAccount) {

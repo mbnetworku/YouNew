@@ -8,6 +8,7 @@ import com.liskovsoft.youtubeapi.browse.v1.BrowseService;
 import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper;
 import com.liskovsoft.googlecommon.common.locale.LocaleManager;
 import com.liskovsoft.youtubeapi.search.SearchApiHelper;
+import com.liskovsoft.youtubeapi.search.SearchLanguage;
 import com.liskovsoft.youtubeapi.search.v1.models.SearchResult;
 import com.liskovsoft.youtubeapi.search.v1.models.SearchResultContinuation;
 import com.liskovsoft.youtubeapi.search.v1.models.SearchTags;
@@ -64,7 +65,7 @@ public class SearchService {
 
     public List<String> getSearchTags(String searchText) {
         String country = null;
-        String language = null;
+        String language = SearchLanguage.forQuery(searchText);
 
         LocaleManager localeManager = LocaleManager.instance();
         country = localeManager.getCountry();

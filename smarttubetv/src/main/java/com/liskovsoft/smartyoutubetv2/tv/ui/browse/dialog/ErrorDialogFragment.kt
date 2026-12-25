@@ -93,6 +93,8 @@ open class ErrorDialogFragment(private val mDialogData: ErrorFragmentData?) : Er
         val mTextView = Helpers.getField(this, "mTextView") as TextView?
         val mImageView = Helpers.getField(this, "mImageView") as ImageView?
         if (mTextView != null && mImageView != null) {
+            mTextView.textAlignment = View.TEXT_ALIGNMENT_CENTER
+            mTextView.gravity = android.view.Gravity.CENTER // YouNew: the text is in the middle, under the picture
             mTextView.maxLines = if (mImageView.visibility == View.GONE) EXPANDED_MAX_LINES else NORMAL_MAX_LINES
         }
 

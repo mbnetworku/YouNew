@@ -116,11 +116,15 @@
     <string name="next_video_info_is_not_loaded_yet">Next video info is not loaded yet</string>
     <string name="card_multiline_title">Multiline titles</string>
     <string name="cards_style">Cards style</string>
-    <string name="repeat_mode_all">Play videos continuously</string>
-    <string name="repeat_mode_one">Repeat current video</string>
+    <string name="repeat_mode_all">Play the next video automatically</string>
+    <string name="repeat_mode_one">Repeat this video</string>
+    <string name="younew_skip_sponsors">Skip sponsor parts automatically</string>
+    <string name="younew_skip_sponsors_desc">Jumps over sponsors, intros and endings inside videos. Off: every video plays in full.</string>
+    <string name="younew_skip_sponsors_on">Skip sponsor parts: on</string>
+    <string name="younew_skip_sponsors_off">Skip sponsor parts: off</string>
     <string name="repeat_mode_pause">Pause playback after each video (except queue)</string>
     <string name="repeat_mode_pause_alt">Play only playlist videos continuously</string>
-    <string name="repeat_mode_none">Stop playback after one video (except queue)</string>
+    <string name="repeat_mode_none">Stop after this video</string>
     <string name="subscribed_to_channel">Subscribed</string>
     <string name="unsubscribed_from_channel">Unsubscribed</string>
     <string name="subtitle_yellow_transparent">Yellow on transparent background</string>
@@ -478,6 +482,7 @@
     <string name="player_ending_time">Ends at %s</string>
     <string name="badge_new_content">NEW CONTENT</string>
     <string name="badge_live">LIVE</string>
+    <string name="younew_header_live">Live</string>
     <string name="add_device_view_description">To link the device enter this code on your phone\'s YouTube app in section Settings/Watch on TV\nNOTE: This only works with the Gboard keyboard!</string>
     <string name="playback_controls_repeat_pause">Repeat Pause</string>
     <string name="playback_controls_repeat_list">Repeat List</string>
@@ -535,6 +540,7 @@
     <string name="disable_history">Disable history</string>
     <string name="enable_history">Enable history</string>
     <string name="clear_history">Clear history</string>
+    <string name="younew_press_again">%s: press again to confirm</string>
     <string name="chapters">Chapters</string>
     <string name="card_multiline_subtitle">Multiline subtitles</string>
     <string name="auto_frame_rate_modes">Supported modes</string>
@@ -758,7 +764,7 @@
     </plurals>
     <!-- YouNew account chooser -->
     <string name="younew_add_account">Add account</string>
-    <string name="younew_watch_as_guest">Watch as guest</string>
+    <string name="younew_watch_as_guest">Skip sign-in</string>
     <!-- YouNew Shorts player -->
     <string name="younew_shorts_subscribed">Subscribed</string>
     <string name="younew_shorts_channel">Channel</string>
@@ -800,6 +806,15 @@
     <string name="younew_gesture_speed">%1$sx speed</string>
     <string name="younew_header_search">Search</string>
     <string name="younew_search_hint">Type or speak to search</string>
+    <string name="younew_listening">Listening…</string>
+    <string name="younew_not_heard">Didn\'t hear that. Try again</string>
+    <string name="younew_filters">Filters</string>
+    <string name="younew_language_title">Select a search language</string>
+    <string name="younew_language_about">Change the language of the keyboard, voice, and suggestions</string>
+    <string name="younew_language_recent">Recent</string>
+    <string name="younew_language_all">All</string>
+    <string name="younew_watch_again">Watch again</string>
+    <string name="younew_allow_mic">Allow the microphone to search by voice</string>
     <string name="younew_search_space">SPACE</string>
     <string name="younew_group_language">Language &amp; Location</string>
     <string name="younew_group_about">About</string>
@@ -817,9 +832,14 @@
     <string name="younew_update_p_failed">The update failed. Try again.</string>
     <string name="younew_playback_gave_up">Could not play this video. Press play to try again.</string>
     <string name="younew_fast_no_update">This is the Fast test version. It does not update itself.</string>
-    <string name="younew_history_local_only">You are not signed in, so History shows only the videos you watched in this app (saved on this device).\nSign in with your Google account to see your whole YouTube watch history here.</string>
+    <string name="younew_history_local_only">Not signed in: only videos watched on this TV are shown</string>
     <string name="younew_history_signin_button">Sign in with Google</string>
     <string name="younew_channel_new_videos">New videos</string>
+    <string name="younew_display">Display</string>
+    <string name="younew_display_question">What do you want to see while it plays?</string>
+    <string name="younew_display_artwork">Music player (cover, sound only)</string>
+    <string name="younew_display_video">Video</string>
+    <string name="younew_player_description">Description</string>
     <string name="younew_loading">Loading…</string>
     <string name="younew_loading_slow">Still loading… the connection may be slow</string>
     <string name="younew_loading_very_slow">This is taking long. Press Back to leave, or wait.</string>

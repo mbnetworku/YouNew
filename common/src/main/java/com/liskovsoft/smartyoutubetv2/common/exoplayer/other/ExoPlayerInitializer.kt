@@ -22,14 +22,12 @@ import com.google.android.exoplayer2.upstream.BandwidthMeter
 import com.google.android.exoplayer2.upstream.TransferListener
 import com.liskovsoft.sharedutils.helpers.DeviceHelpers
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants
-import com.liskovsoft.smartyoutubetv2.common.misc.BuildKind
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData
 import java.util.UUID
 
 open class ExoPlayerInitializer(context: Context?) {
     private val mMaxBufferBytes: Int
-    private val mFastBuild: Boolean = BuildKind.isFast(context)
     private val mPlayerData: PlayerData = PlayerData.instance(context)
     private val mPlayerTweaksData: PlayerTweaksData = PlayerTweaksData.instance(context)
     private var mVolumeBooster: VolumeBooster? = null
@@ -92,16 +90,11 @@ open class ExoPlayerInitializer(context: Context?) {
         // Default values
         var minBufferMs = 30_000
         var maxBufferMs = 30_000
-        // YouNew: back to the original start-up wait (2.5 s of video, 5 s after a stall). The 1 s / 2.5 s values of
-        // 33.05-33.11 are the only video-path change since the owner's last working version: put back as a test
-        // for the "Response code: 403" error the owner saw on Android 14 (2026-11-13).
-        var bufferForPlaybackMs = 2_500
-        var bufferForPlaybackAfterRebufferMs = 5_000
-        if (mFastBuild) {
-            // YouNew: the Fast test build starts after 1 s of video (2.5 s after a stall) to compare the start time
-            bufferForPlaybackMs = 1_000
-            bufferForPlaybackAfterRebufferMs = 2_500
-        }
+        // YouNew: start as soon as 1 s of video is there (2.5 s after a stall) instead of 2.5 s / 5 s. This was taken
+        // back in 33.12 as a test for the "Response code: 403" error; that error came from the YouTube client
+        // (see VideoInfoService.recallWorkingClient), so the fast start is on again.
+        val bufferForPlaybackMs = 1_000
+        val bufferForPlaybackAfterRebufferMs = 2_500
 
         when (mPlayerData.videoBufferType) {
             PlayerConstants.BUFFER_HIGHEST -> {

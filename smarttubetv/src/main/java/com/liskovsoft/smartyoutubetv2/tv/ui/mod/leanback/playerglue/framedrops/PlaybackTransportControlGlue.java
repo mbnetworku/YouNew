@@ -321,8 +321,21 @@ public class PlaybackTransportControlGlue<T extends PlayerAdapter>
                 mPlayPauseAction.setIndex(index);
                 notifyItemChanged((ArrayObjectAdapter) getControlsRow().getPrimaryActionsAdapter(),
                         mPlayPauseAction);
+                onPlayPauseIconChanged();
             }
         }
+    }
+
+    /**
+     * YouNew: tells the glue whether the video is meant to play right now. Its own note is up to two seconds late
+     * (for example just after a video has started), and then the first press on Play did nothing.
+     */
+    protected void syncPlaying(boolean isPlaying) {
+        mIsPlaying = isPlaying;
+    }
+
+    /** YouNew: the Play button shows another icon now (the button may be outside of the normal two groups). */
+    protected void onPlayPauseIconChanged() {
     }
 
     final SeekUiClient mPlaybackSeekUiClient = new SeekUiClient();

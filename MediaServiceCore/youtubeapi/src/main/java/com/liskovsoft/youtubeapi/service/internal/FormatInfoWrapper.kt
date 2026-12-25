@@ -11,8 +11,19 @@ import com.liskovsoft.youtubeapi.service.YouTubeSignInService
 import com.liskovsoft.youtubeapi.service.data.YouTubeMediaItemFormatInfo
 import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService
 
+import java.util.Collections
+
 internal object FormatInfoWrapper {
-    private var mCachedFormatInfo: MediaItemFormatInfo? = null
+    /** YouNew: the data of the last few videos (it was only one), so the next video and the cards you rested on start at once. */
+    private class CachedInfo(val info: MediaItemFormatInfo) {
+        val timeMs = System.currentTimeMillis()
+    }
+    private const val MAX_CACHED = 5
+    private const val MAX_CACHE_AGE_MS = 60 * 60 * 1000L // the links inside end after some hours
+    private val mCachedInfos: MutableMap<String, CachedInfo> = Collections.synchronizedMap(
+        object : LinkedHashMap<String, CachedInfo>(8, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedInfo>): Boolean = size > MAX_CACHED
+        })
     private var mTryInnertubeFirst: Boolean = false
     private val mInnertubeResult = object { var isUnplayable: Boolean = false; var client: AppClient? = null }
     private val mInnertubeProvider: (String, String?) -> MediaItemFormatInfo? =
@@ -62,7 +73,7 @@ internal object FormatInfoWrapper {
 
     @JvmStatic
     fun invalidateCache() {
-        mCachedFormatInfo = null
+        mCachedInfos.clear()
     }
 
     @JvmStatic
@@ -142,16 +153,21 @@ internal object FormatInfoWrapper {
     }
 
     private fun getCachedFormatInfo(videoId: String?): MediaItemFormatInfo? {
-        return mCachedFormatInfo?.takeIf { videoId != null && it.getVideoId() == videoId && it.isCacheActual() }
+        val cached = mCachedInfos[videoId ?: return null] ?: return null
+        val ageMs = System.currentTimeMillis() - cached.timeMs
+        if (ageMs in 0..MAX_CACHE_AGE_MS && cached.info.isCacheActual()) {
+            return cached.info
+        }
+        mCachedInfos.remove(videoId)
+        return null
     }
 
     private fun setCachedFormatInfo(formatInfo: MediaItemFormatInfo?, clickTrackingParams: String?) {
         if (formatInfo == null || formatInfo.isUnplayable()) {
-            mCachedFormatInfo = null
             return
         }
 
-        mCachedFormatInfo = formatInfo
+        formatInfo.getVideoId()?.let { mCachedInfos[it] = CachedInfo(formatInfo) }
         formatInfo.setClickTrackingParams(clickTrackingParams)
     }
 

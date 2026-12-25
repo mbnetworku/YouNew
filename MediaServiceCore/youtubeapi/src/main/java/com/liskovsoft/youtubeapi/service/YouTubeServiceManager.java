@@ -28,7 +28,7 @@ import io.reactivex.disposables.Disposable;
 
 public class YouTubeServiceManager implements ServiceManager {
     private static final String TAG = YouTubeServiceManager.class.getSimpleName();
-    private static final long PO_TOKEN_WARM_UP_DELAY_MS = 5_000;
+    private static final long PO_TOKEN_WARM_UP_DELAY_MS = 1_000;
     private static YouTubeServiceManager sInstance;
     private Disposable mRefreshCoreDataAction;
 

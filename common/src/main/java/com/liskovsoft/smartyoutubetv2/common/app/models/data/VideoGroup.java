@@ -217,6 +217,11 @@ public class VideoGroup {
         return mMediaGroup;
     }
 
+    /** YouNew: where the next page of this list comes from. */
+    public void setMediaGroup(MediaGroup mediaGroup) {
+        mMediaGroup = mediaGroup;
+    }
+
     public BrowseSection getSection() {
         return mSection;
     }

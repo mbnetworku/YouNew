@@ -48,12 +48,15 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.SubscribeAction
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.ThumbsDownAction
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.ThumbsUpAction
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.TwoStateAction
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.DisplayAction
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.VideoInfoAction
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.VideoSpeedAction
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.VideoStatsAction
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.VideoZoomAction
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil
 import java.util.concurrent.TimeUnit
+import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tooltips.ControlButtonPresenterSelector
+import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData
 
 /**
  * Manages customizing the actions in the [PlaybackControlsRow]. Adds and manages the
@@ -85,6 +88,7 @@ open class VideoPlayerGlue(
     private val mFastForwardAction = PlaybackControlsRow.FastForwardAction(context)
     private val mRewindAction = PlaybackControlsRow.RewindAction(context)
     private var mPreviousAction = KeyEvent.ACTION_UP
+    private var mCenterActions: ArrayObjectAdapter? = null // YouNew: Previous / Play / Next
 
     init {
         val thumbsUpAction = ThumbsUpAction(context)
@@ -101,6 +105,7 @@ open class VideoPlayerGlue(
         putAction(PlaylistAddAction(context))
         putAction(SubscribeAction(context))
         putAction(VideoInfoAction(context))
+        putAction(DisplayAction(context))
         putAction(VideoSpeedAction(context))
         putAction(VideoStatsAction(context))
         putAction(SearchAction(context))
@@ -118,107 +123,90 @@ open class VideoPlayerGlue(
         putAction(SoundOffAction(context))
     }
 
+    /** The left group, as on YouTube: the channel's picture, Description, Subscribe. */
     override fun onCreatePrimaryActions(adapter: ArrayObjectAdapter) {
-        // Order matters, super.onCreatePrimaryActions() will create the play / pause action.
-        // Will display as follows:
-        // play/pause, previous, rewind, fast forward, next
-        //   > /||      |<        <<        >>         >|
-        // YouNew: Play/Pause, Previous and Next are the big round buttons in the middle of the picture now
-        // (PlayerOverlayView), so they are not repeated in this row.
-        // (Remote: OK / Play-Pause key still pause and play, the skip keys still skip.)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_OPEN_CHANNEL, R.id.action_channel)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_VIDEO_INFO, R.id.action_info)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_SUBSCRIBE, R.id.action_subscribe)
+    }
 
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_REPEAT_MODE)) {
-            adapter.add(mActions[R.id.action_repeat])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_VIDEO_SPEED)) {
-            adapter.add(mActions[R.id.action_video_speed])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_PIP)) {
-            adapter.add(mActions[R.id.action_pip])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_SCREEN_DIMMING)) {
-            adapter.add(mActions[R.id.action_screen_dimming])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_CHAT)) {
-            adapter.add(mActions[R.id.action_chat])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_SEARCH)) {
-            adapter.add(mActions[R.id.action_search])
-        }
-        // YouNew: no Share button on a TV (nobody shares from the TV the phone keeps it)
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_SHARE) && !isTvDevice(context)) {
-            adapter.add(mActions[R.id.action_share])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_SEEK_INTERVAL)) {
-            adapter.add(mActions[R.id.action_seek_interval])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_VIDEO_ZOOM)) {
-            adapter.add(mActions[R.id.action_video_zoom])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_VIDEO_ROTATE)) {
-            adapter.add(mActions[R.id.action_rotate])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_VIDEO_FLIP)) {
-            adapter.add(mActions[R.id.action_flip])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_SOUND_OFF)) {
-            adapter.add(mActions[R.id.action_sound_off])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_AFR)) {
-            adapter.add(mActions[R.id.action_afr])
-        }    }
-
+    /**
+     * The right group, as on YouTube: Like, Dislike, Comments, Save in one pill, Subtitles and the gear in the next.
+     * Buttons YouTube does not have (Speed and the hidden ones) stand between Subtitles and the gear.
+     * [PlayerTweaksData.PLAYER_BUTTON_YOUNEW] says which of them are shown.
+     */
     override fun onCreateSecondaryActions(adapter: ArrayObjectAdapter) {
-        // Does nothing
         super.onCreateSecondaryActions(adapter)
 
-        // MAX: 7 items. But with custom modification it supports more.
-        // Origin: {@link androidx.leanback.widget.ControlBarPresenter#MAX_CONTROLS}
-        // Custom mod: {@link com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.ControlBarPresenter#MAX_CONTROLS}
+        // MAX: see com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.ControlBarPresenter.MAX_CONTROLS
 
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_HIGH_QUALITY)) {
-            adapter.add(mActions[R.id.lb_control_high_quality])
+        // First pill (see PlayerButtonView.group)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_LIKE, R.id.action_thumbs_up)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_DISLIKE, R.id.action_thumbs_down)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_DISPLAY, R.id.action_display)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_CHAT, R.id.action_chat)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_ADD_TO_PLAYLIST, R.id.action_playlist_add)
+        // YouNew: no Share button on a TV (nobody shares from the TV; the phone keeps it)
+        if (!isTvDevice(context)) {
+            addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_SHARE, R.id.action_share)
         }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_OPEN_CHANNEL)) {
-            adapter.add(mActions[R.id.action_channel])
+
+        // Second pill
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_SUBTITLES, R.id.lb_control_closed_captioning)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_VIDEO_SPEED, R.id.action_video_speed)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_REPEAT_MODE, R.id.action_repeat)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_PIP, R.id.action_pip)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_SCREEN_DIMMING, R.id.action_screen_dimming)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_SEARCH, R.id.action_search)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_SEEK_INTERVAL, R.id.action_seek_interval)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_VIDEO_ZOOM, R.id.action_video_zoom)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_VIDEO_ROTATE, R.id.action_rotate)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_VIDEO_FLIP, R.id.action_flip)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_SOUND_OFF, R.id.action_sound_off)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_AFR, R.id.action_afr)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_PLAYBACK_QUEUE, R.id.action_playback_queue)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_CONTENT_BLOCK, R.id.action_content_block)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_VIDEO_STATS, R.id.action_video_stats)
+        addButton(adapter, PlayerTweaksData.PLAYER_BUTTON_HIGH_QUALITY, R.id.lb_control_high_quality)
+    }
+
+    /** Adds one button to a group, if that button is switched on. */
+    private fun addButton(adapter: ArrayObjectAdapter, button: Int, actionId: Int) {
+        if (mPlayerTweaksData.isPlayerButtonEnabled(button)) {
+            adapter.add(mActions[actionId])
         }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_LIKE)) {
-            adapter.add(mActions[R.id.action_thumbs_up])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_DISLIKE)) {
-            adapter.add(mActions[R.id.action_thumbs_down])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_SUBTITLES)) {
-            adapter.add(mActions[R.id.lb_control_closed_captioning])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_ADD_TO_PLAYLIST)) {
-            adapter.add(mActions[R.id.action_playlist_add])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_SUBSCRIBE)) {
-            adapter.add(mActions[R.id.action_subscribe])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_VIDEO_INFO)) {
-            adapter.add(mActions[R.id.action_info])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_PLAYBACK_QUEUE)) {
-            adapter.add(mActions[R.id.action_playback_queue])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_CONTENT_BLOCK)) {
-            adapter.add(mActions[R.id.action_content_block])
-        }
-        if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_VIDEO_STATS)) {
-            adapter.add(mActions[R.id.action_video_stats])
-        }    }
+    }
+
+    /** The middle group: Previous, Play/Pause, Next. */
+    private fun createCenterActions(): ArrayObjectAdapter {
+        val adapter = ArrayObjectAdapter(ControlButtonPresenterSelector(PlayerData.instance(context).isTooltipsEnabled))
+        val playPause = PlaybackControlsRow.PlayPauseAction(context)
+        mPlayPauseAction = playPause
+        adapter.add(mSkipPreviousAction)
+        adapter.add(playPause)
+        adapter.add(mSkipNextAction)
+        mCenterActions = adapter
+        return adapter
+    }
+
+    /** Playing or paused: the button in the middle shows the other icon. */
+    override fun onPlayPauseIconChanged() {
+        invalidateUi(mPlayPauseAction)
+    }
 
     override fun onCreateRowPresenter(): PlaybackRowPresenter {
         val rowPresenter = super.onCreateRowPresenter()
 
         (rowPresenter as PlaybackTransportRowPresenter).setOnActionLongClickedListener(this)
+        rowPresenter.setCenterActionsAdapter(createCenterActions())
 
         return rowPresenter
     }
 
     override fun onActionClicked(action: Action?) {
+        if (action === mPlayPauseAction) {
+            syncPlaying(mActionListener.isPlayRequested())
+        }
         if (!dispatchAction(action)) {
             // Super class handles play/pause and delegates to abstract methods next()/previous().
             super.onActionClicked(action)
@@ -287,7 +275,7 @@ open class VideoPlayerGlue(
             .load(iconUrl)
             .apply(ViewUtil.glideOptions())
             .circleCrop() // resize image
-            .into(object : SimpleTarget<Drawable>(originIcon.intrinsicWidth, originIcon.intrinsicHeight) {
+            .into(object : SimpleTarget<Drawable>(Math.max(originIcon.intrinsicWidth, 72), Math.max(originIcon.intrinsicHeight, 72)) {
                 override fun onResourceReady(resource: Drawable, transition: Transition<in Drawable>?) {
                     channelAction.icon = resource
                     channelAction.padding = 3
@@ -398,6 +386,9 @@ open class VideoPlayerGlue(
 
             // Notify adapter of action changes to handle secondary actions, such as, thumbs up/down and repeat.
             notifyActionChanged(action, controlsRow.secondaryActionsAdapter as ArrayObjectAdapter?)
+
+            // YouNew: the middle group
+            notifyActionChanged(action, mCenterActions)
         }
     }
 
@@ -510,6 +501,9 @@ open class VideoPlayerGlue(
 
         /** Skip to the next item in the queue. */
         fun onNext()
+
+        /** True if the video plays, or will play as soon as enough of it is loaded. */
+        fun isPlayRequested(): Boolean
 
         fun onPlay()
 

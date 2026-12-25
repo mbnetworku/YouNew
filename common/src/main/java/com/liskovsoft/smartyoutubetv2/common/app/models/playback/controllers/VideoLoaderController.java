@@ -40,6 +40,9 @@ public class VideoLoaderController extends BasePlayerController {
         getMainController().onNewVideo(getVideo());
     };
     private final Runnable mLoadNext = this::loadNext;
+    // YouNew: gets the next video ready soon after this one has started, so Next and "play the next video" start at once
+    private static final long PRELOAD_NEXT_DELAY_MS = 5_000;
+    private final Runnable mPreloadNext = this::preloadNextVideo;
     private final Runnable mMetadataSync = () -> {
         if (getPlayer() != null) {
             waitMetadataSync(getVideo(), false);
@@ -389,7 +392,7 @@ public class VideoLoaderController extends BasePlayerController {
     private void disposeActions() {
         MediaServiceManager.instance().disposeActions();
         RxHelper.disposeActions(mFormatInfoAction);
-        Utils.removeCallbacks(mReloadVideo, mLoadNext, mRestartEngine, mMetadataSync);
+        Utils.removeCallbacks(mReloadVideo, mLoadNext, mRestartEngine, mMetadataSync, mPreloadNext);
     }
 
     public void restartEngine() {
@@ -536,6 +539,7 @@ public class VideoLoaderController extends BasePlayerController {
     @Override
     public void onMetadata(MediaItemMetadata metadata) {
         initRandomNext();
+        Utils.postDelayed(mPreloadNext, PRELOAD_NEXT_DELAY_MS);
     }
 
     private void initRandomNext() {
@@ -617,6 +621,18 @@ public class VideoLoaderController extends BasePlayerController {
             } else {
                 getPlayer().setAspectRatio(getPlayerData().getAspectRatio());
             }
+        }
+    }
+
+    /** YouNew: fetches the data of the next video (kept in FormatInfoWrapper), without touching other requests. */
+    private void preloadNextVideo() {
+        if (isEmbedPlayer() || getPlayer() == null || getVideo() == null || getVideo().isLive) {
+            return;
+        }
+
+        Video next = mSuggestionsController.getNext();
+        if (next != null && next.hasVideo() && !next.isLive) {
+            MediaServiceManager.instance().prefetchFormatInfo(next);
         }
     }
 

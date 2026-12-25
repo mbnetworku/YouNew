@@ -124,6 +124,21 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
         }
     }
 
+    private var hiddenBySection = false
+    private var askedVisibility = View.VISIBLE
+
+    /** YouNew: Settings and Search have their own heading, so the top bar leaves the screen there (like YouTube on TV). */
+    fun setHiddenBySection(hidden: Boolean) {
+        hiddenBySection = hidden
+        super.setVisibility(if (hidden) View.GONE else askedVisibility)
+    }
+
+    /** Remembers what the Home screen asks for, and keeps the bar away while the section hides it. */
+    override fun setVisibility(visibility: Int) {
+        askedVisibility = visibility
+        super.setVisibility(if (hiddenBySection) View.GONE else visibility)
+    }
+
     override fun onFinishInflate() {
         super.onFinishInflate()
         applyTopicButtonsVisibility() // hidden until a screen asks for them
@@ -184,6 +199,13 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
             searchOrbView?.visibility = View.GONE
         }
 
+        // YouNew: the open sidebar covers this place (its name was hidden behind the search box)
+        findViewById<View>(R.id.search_pill)?.let { pill ->
+            if (pill.visibility != View.GONE) {
+                pill.visibility = searchVisibility
+            }
+        }
+
         if (isAccountViewEnabled) {
             accountView?.visibility = searchVisibility
         }
@@ -226,8 +248,8 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
 
         // YouNew: the "Search" pill opens search, same as the round search button
         val searchPill = findViewById<View>(R.id.search_pill)
-        if (searchPill != null && searchOrb != null) {
-            searchPill.setOnClickListener { searchOrb.performClick() }
+        if (searchPill != null) {
+            searchPill.setOnClickListener { SearchPresenter.instance(context).startSearch(null) }
         }
 
         // YouNew: topic buttons (Music, Gaming, News, Sports) open a search for that topic
@@ -280,12 +302,13 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
     private fun updateButtonsVisibility() {
         val mainUIData = MainUIData.instance(context)
 
-        isSearchOrbEnabled = !mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_SEARCH)
-        isAccountViewEnabled = false // YouNew: hidden - the account is chosen, added and removed in Settings > Accounts (was: mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_BROWSE_ACCOUNTS))
+        isSearchOrbEnabled = mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_SEARCH)
+        isAccountViewEnabled = mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_BROWSE_ACCOUNTS)
         isLanguageViewEnabled = false // YouNew: no Language button in the top bar (Settings > Language & Country does the same)
         isGlobalClockEnabled = GeneralData.instance(context).isGlobalClockEnabled
 
         searchOrbView!!.visibility = if (isSearchOrbEnabled) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.search_pill)?.visibility = if (isSearchOrbEnabled) View.VISIBLE else View.GONE
         accountView!!.visibility = if (isAccountViewEnabled) View.VISIBLE else View.GONE
         languageView!!.visibility = if (isLanguageViewEnabled) View.VISIBLE else View.GONE
         globalClock!!.visibility = if (isGlobalClockEnabled) View.VISIBLE else View.GONE

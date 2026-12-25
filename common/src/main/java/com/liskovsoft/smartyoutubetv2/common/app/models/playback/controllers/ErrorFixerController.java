@@ -66,7 +66,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         } else if (isOfflineVideo() && isSubtitlesEnabled()) {
             // Long loading subtitles cause hangs
             disableSubtitles();
-            mVideoLoaderController.reloadVideo();
+            reloadVideoLimited();
         } else if (isOfflineVideo() && !mBufferingDetector.isPlayable()) {
             int requiredEngine = PlayerTweaksData.PLAYER_DATA_SOURCE_OKHTTP;
             int customDns = PlayerTweaksData.DNS_TYPE_IPV4;
@@ -89,7 +89,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
                 // Also, some clients like ANDROID_REEL may just hang at start
                 MessageHelpers.showLongMessage(getContext(), "Fixing stalled client...");
                 YouTubeServiceManager.instance().switchNextClientNow();
-                mVideoLoaderController.reloadVideo();
+                reloadVideoLimited();
             }
         } else {
             // NOTE: The bug. Avoid calling reloadVideo() after lowering the quality.
@@ -98,7 +98,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             //mVideoLoaderController.restartEngine();
 
             // SABR may hang if the server issues a high backoffTime
-            mVideoLoaderController.reloadVideo();
+            reloadVideoLimited();
         }
     }
 

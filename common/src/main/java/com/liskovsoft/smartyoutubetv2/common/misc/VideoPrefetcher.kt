@@ -16,7 +16,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
  */
 object VideoPrefetcher {
     /** Rest time on a card before its data is fetched. Short enough to be ready, long enough to skip fast scrolling. */
-    private const val REST_DELAY_MS: Long = 600
+    private const val REST_DELAY_MS: Long = 400
     private val sHandler = Handler(Looper.getMainLooper())
     private var sPending: Runnable? = null
 

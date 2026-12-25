@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- YouNew: soft dark fade under the controls, like YouTube TV (dark at the bottom, clear from the middle up) -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape>
             <gradient
                 android:angle="90"
-                android:centerY="0.2"
+                android:centerY="0.3"
                 android:startColor="#E6000000"
-                android:centerColor="#E6000000"
+                android:centerColor="#8C000000"
                 android:endColor="#00000000"
                 android:type="linear" />
         </shape>

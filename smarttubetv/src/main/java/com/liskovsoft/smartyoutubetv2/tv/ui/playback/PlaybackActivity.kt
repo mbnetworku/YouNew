@@ -66,6 +66,9 @@ open class PlaybackActivity : LeanbackActivity() {
         return super.dispatchTouchEvent(event)
     }
 
+    /** YouNew: here the wheel changes the volume. */
+    override fun isWheelForLists(): Boolean = false
+
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         if (mPlaybackFragment?.onDispatchGenericMotionEvent(event) == true) {
             return true

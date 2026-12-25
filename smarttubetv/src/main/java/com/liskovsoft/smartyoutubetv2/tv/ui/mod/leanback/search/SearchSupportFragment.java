@@ -259,7 +259,7 @@ public class SearchSupportFragment extends Fragment {
                     && grantResults[0] == PERMISSION_GRANTED) {
                 startRecognition();
             } else {
-                MessageHelpers.showMessage(getContext(), com.liskovsoft.smartyoutubetv2.common.R.string.not_supported_by_device);
+                MessageHelpers.showMessage(getContext(), com.liskovsoft.smartyoutubetv2.common.R.string.younew_allow_mic);
             }
         }
     }

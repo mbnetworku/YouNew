@@ -25,6 +25,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData
 import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter.ChannelHeaderCallback
+import com.liskovsoft.smartyoutubetv2.tv.presenter.BrowseRowVideoCardPresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.CustomListRowPresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ShortsCardPresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.VideoCardPresenter
@@ -51,7 +52,8 @@ abstract class MultipleRowsFragment : RowsSupportFragment(), VideoSection {
         super.onCreate(savedInstanceState)
 
         mMainPresenter = getMainPresenter()
-        mCardPresenter = VideoCardPresenter()
+        // Home, subscriptions, history, and other shelf screens share the same YouTube TV card size.
+        mCardPresenter = BrowseRowVideoCardPresenter()
         mShortsPresenter = ShortsCardPresenter()
         mBackgroundManager = (activity as LeanbackActivity).backgroundManager
 
@@ -241,6 +243,13 @@ abstract class MultipleRowsFragment : RowsSupportFragment(), VideoSection {
         val rowsAdapter = mRowsAdapter ?: return mPendingUpdates.isEmpty()
 
         return rowsAdapter.size() == 0
+    }
+
+    /** YouNew: are there videos yet? The search bar on top of a channel page is a row too, but not one with videos. */
+    protected fun hasVideoRows(): Boolean {
+        val rowsAdapter = mRowsAdapter ?: return false
+
+        return rowsAdapter.size() > (if (mChannelHeaderCallback != null) 1 else 0)
     }
 
     override fun update(group: VideoGroup?) {

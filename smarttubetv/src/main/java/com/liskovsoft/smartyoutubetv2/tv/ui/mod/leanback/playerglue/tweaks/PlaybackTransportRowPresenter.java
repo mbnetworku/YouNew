@@ -88,6 +88,8 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         final ViewGroup mDescriptionDock;
         final ViewGroup mControlsDock;
         final ViewGroup mSecondaryControlsDock;
+        final ViewGroup mCenterControlsDock; // YouNew: Previous / Play / Next
+        String mChapterTitle; // YouNew: shown after the current time, as on YouTube
         final TextView mTotalTime;
         final TextView mCurrentTime;
         final TextView mEndingTime;
@@ -109,8 +111,10 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         final StringBuilder mTempBuilder = new StringBuilder();
         ControlBarPresenter.ViewHolder mControlsVh;
         ControlBarPresenter.ViewHolder mSecondaryControlsVh;
+        ControlBarPresenter.ViewHolder mCenterControlsVh;
         BoundData mControlsBoundData = new BoundData();
         BoundData mSecondaryBoundData = new BoundData();
+        BoundData mCenterBoundData = new BoundData();
         Presenter.ViewHolder mSelectedViewHolder;
         Object mSelectedItem;
         PlaybackControlsRow.PlayPauseAction mPlayPauseAction;
@@ -554,6 +558,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
             mControlsDock = (ViewGroup) rootView.findViewById(R.id.controls_dock);
             mSecondaryControlsDock =
                     (ViewGroup) rootView.findViewById(R.id.secondary_controls_dock);
+            mCenterControlsDock = (ViewGroup) rootView.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.center_controls_dock);
             mDescriptionViewHolder = descriptionPresenter == null ? null :
                     descriptionPresenter.onCreateViewHolder(mDescriptionDock);
             if (mDescriptionViewHolder != null) {
@@ -629,6 +634,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                 case CONTROLS_MODE_FULL:
                     mControlsVh.view.setVisibility(View.VISIBLE);
                     mSecondaryControlsVh.view.setVisibility(View.VISIBLE);
+                    mCenterControlsVh.view.setVisibility(View.VISIBLE);
                     mDescriptionViewHolder.view.setVisibility(View.VISIBLE);
                     mAdditionalInfo.setVisibility(View.GONE); // YouNew: no quality/clock text, like YouTube TV
                     //mTimeInfo.setVisibility(View.VISIBLE);
@@ -638,9 +644,10 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                     mThumbsBar.clearThumbBitmaps();
                     break;
                 case CONTROLS_MODE_COMPACT:
-                    mControlsVh.view.setVisibility(View.GONE);
-                    // MOD: use GONE to move previews closer to seek bar
-                    mSecondaryControlsVh.view.setVisibility(View.GONE);
+                    // YouNew: the buttons are under the bar now: keep their place, so the bar does not move
+                    mControlsVh.view.setVisibility(View.INVISIBLE);
+                    mSecondaryControlsVh.view.setVisibility(View.INVISIBLE);
+                    mCenterControlsVh.view.setVisibility(View.INVISIBLE);
                     mDescriptionViewHolder.view.setVisibility(View.GONE);
                     mAdditionalInfo.setVisibility(View.GONE);
                     //mTimeInfo.setVisibility(View.GONE);
@@ -726,6 +733,9 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         protected void onSetCurrentPositionLabel(long currentTimeMs) {
             if (mCurrentTime != null) {
                 formatTime(currentTimeMs, mTempBuilder);
+                if (mChapterTitle != null && !mChapterTitle.isEmpty()) {
+                    mTempBuilder.append(" • ").append(mChapterTitle); // YouNew: "0:28 • Intro"
+                }
                 mCurrentTime.setText(mTempBuilder.toString());
             }
         }
@@ -800,7 +810,21 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
             }
         }
 
+        /** YouNew: puts the focus on Play (used when the controls appear). */
+        void focusPlayButton() {
+            mCenterControlsVh.view.requestFocus();
+        }
+
+        /** YouNew: puts the focus on the progress bar, so Left and Right move through the video. */
+        void focusProgressBar() {
+            mProgressBar.requestFocus();
+        }
+
         void setSeekPreviewTitle(String title) {
+            mChapterTitle = title;
+            if (mCurrentTimeInMs != Long.MIN_VALUE) {
+                onSetCurrentPositionLabel(mCurrentTimeInMs);
+            }
             if (title != null) {
                 mThumbsBarTitle.setText(title);
                 mThumbsBarTitle.setVisibility(View.VISIBLE);
@@ -868,6 +892,9 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
     Presenter mDescriptionPresenter;
     final ControlBarPresenter mPlaybackControlsPresenter;
     final ControlBarPresenter mSecondaryControlsPresenter;
+    // YouNew: the third group of buttons, in the middle
+    final ControlBarPresenter mCenterControlsPresenter;
+    private ObjectAdapter mCenterActionsAdapter;
     OnActionClickedListener mOnActionClickedListener;
     OnActionLongClickedListener mOnActionLongClickedListener;
 
@@ -931,6 +958,19 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         mSecondaryControlsPresenter.setOnControlClickedListener(mOnControlClickedListener);
         mPlaybackControlsPresenter.setOnControlLongClickedListener(mOnControlLongClickedListener);
         mSecondaryControlsPresenter.setOnControlLongClickedListener(mOnControlLongClickedListener);
+
+        mCenterControlsPresenter = new ControlBarPresenter(com.liskovsoft.smartyoutubetv2.tv.R.layout.lb_control_bar);
+        mCenterControlsPresenter.setDefaultFocusToMiddle(true); // Play
+        mCenterControlsPresenter.setFocusRecovery(false);
+        mCenterControlsPresenter.setSharedFocusEnabled(false);
+        mCenterControlsPresenter.setOnControlSelectedListener(mOnControlSelectedListener);
+        mCenterControlsPresenter.setOnControlClickedListener(mOnControlClickedListener);
+        mCenterControlsPresenter.setOnControlLongClickedListener(mOnControlLongClickedListener);
+    }
+
+    /** YouNew: sets the buttons of the middle group (Previous, Play, Next). Call before the row is shown. */
+    public void setCenterActionsAdapter(ObjectAdapter adapter) {
+        mCenterActionsAdapter = adapter;
     }
 
     /**
@@ -1047,16 +1087,22 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
     private void initRow(final ViewHolder vh) {
         vh.mControlsVh = (ControlBarPresenter.ViewHolder) mPlaybackControlsPresenter
                 .onCreateViewHolder(vh.mControlsDock);
-        vh.mProgressBar.setProgressColor(mProgressColorSet ? mProgressColor
-                : getDefaultProgressColor(vh.mControlsDock.getContext()));
-        vh.mProgressBar.setSecondaryProgressColor(mSecondaryProgressColorSet
-                ? mSecondaryProgressColor
-                : getDefaultSecondaryProgressColor(vh.mControlsDock.getContext()));
+        // YouNew: without a colour of its own the bar keeps its white YouTube TV look (see SeekBar)
+        if (mProgressColorSet) {
+            vh.mProgressBar.setProgressColor(mProgressColor);
+        }
+        if (mSecondaryProgressColorSet) {
+            vh.mProgressBar.setSecondaryProgressColor(mSecondaryProgressColor);
+        }
         vh.mControlsDock.addView(vh.mControlsVh.view);
 
         vh.mSecondaryControlsVh = (ControlBarPresenter.ViewHolder) mSecondaryControlsPresenter
                 .onCreateViewHolder(vh.mSecondaryControlsDock);
         vh.mSecondaryControlsDock.addView(vh.mSecondaryControlsVh.view);
+
+        vh.mCenterControlsVh = (ControlBarPresenter.ViewHolder) mCenterControlsPresenter
+                .onCreateViewHolder(vh.mCenterControlsDock);
+        vh.mCenterControlsDock.addView(vh.mCenterControlsVh.view);
         ((PlaybackTransportRowView) vh.view.findViewById(R.id.transport_row))
                 .setOnUnhandledKeyListener(new PlaybackTransportRowView.OnUnhandledKeyListener() {
                 @Override
@@ -1105,6 +1151,14 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         mSecondaryControlsPresenter.onBindViewHolder(vh.mSecondaryControlsVh,
                 vh.mSecondaryBoundData);
 
+        if (mCenterActionsAdapter != null) {
+            vh.mCenterBoundData.adapter = mCenterActionsAdapter;
+            vh.mCenterBoundData.presenter = ((ControlButtonPresenterSelector)
+                    mCenterActionsAdapter.getPresenterSelector()).getSecondaryPresenter();
+            vh.mCenterBoundData.mRowViewHolder = vh;
+            mCenterControlsPresenter.onBindViewHolder(vh.mCenterControlsVh, vh.mCenterBoundData);
+        }
+
         vh.setTotalTime(row.getDuration());
         vh.setCurrentPosition(row.getCurrentPosition());
         vh.setBufferedPosition(row.getBufferedPosition());
@@ -1121,6 +1175,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         }
         mPlaybackControlsPresenter.onUnbindViewHolder(vh.mControlsVh);
         mSecondaryControlsPresenter.onUnbindViewHolder(vh.mSecondaryControlsVh);
+        mCenterControlsPresenter.onUnbindViewHolder(vh.mCenterControlsVh);
         if (row != null) {
             row.setOnPlaybackProgressChangedListener(null);
         }

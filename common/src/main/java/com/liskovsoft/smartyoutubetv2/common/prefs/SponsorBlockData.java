@@ -2,7 +2,6 @@ package com.liskovsoft.smartyoutubetv2.common.prefs;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.os.Build.VERSION;
 import com.liskovsoft.mediaserviceinterfaces.data.SponsorSegment;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
@@ -247,7 +246,9 @@ public class SponsorBlockData {
 
         String[] split = Helpers.splitData(data);
 
-        mIsSponsorBlockEnabled = Helpers.parseBoolean(split, 0, VERSION.SDK_INT > 19); // Android 4 may have memory problems
+        // YouNew: index 0 was the old switch. It was on without the user knowing, so nobody chose it: not read any more.
+        // The new one (index 12) starts off: videos play from start to end until the user asks for skipping.
+        mIsSponsorBlockEnabled = Helpers.parseBoolean(split, 12, false);
         // categories: index 2
         // don't skip segment
         // colorMarkers: index 4
@@ -310,9 +311,10 @@ public class SponsorBlockData {
         String excludedChannels = Helpers.mergeArray(mExcludedChannels.toArray());
 
         mAppPrefs.setData(SPONSOR_BLOCK_DATA, Helpers.mergeData(
-                mIsSponsorBlockEnabled, null, null, null,
+                null, null, null, null,
                 null, null, actions, colorCategories, mIsDontSkipSegmentAgainEnabled,
-                excludedChannels, mIsPaidContentNotificationEnabled, mIgnoredDurationMs
+                excludedChannels, mIsPaidContentNotificationEnabled, mIgnoredDurationMs,
+                mIsSponsorBlockEnabled
         ));
     }
 }

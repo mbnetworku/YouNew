@@ -5,13 +5,16 @@ import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
+import android.view.FocusFinder
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -20,29 +23,51 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.DrawableCompat
+import androidx.leanback.widget.BaseGridView
+import androidx.leanback.widget.HorizontalGridView
+import androidx.leanback.widget.ItemBridgeAdapter
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService
 import com.liskovsoft.smartyoutubetv2.common.app.models.search.MediaServiceSearchTagProvider
 import com.liskovsoft.smartyoutubetv2.common.app.models.search.vineyard.Tag
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.VideoActionPresenter
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter
+import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData
 import com.liskovsoft.smartyoutubetv2.tv.R
+import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter
+import com.liskovsoft.smartyoutubetv2.tv.presenter.VideoCardPresenter
+import com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.KeyboardLanguage
 import com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.OnScreenKeyboard
 import com.liskovsoft.smartyoutubetv2.tv.util.WindowSize
 
 /**
  * YouNew: the Search panel inside the Home screen (like YouTube TV).
  * <ul>
- *     <li>wide screen (TV, phone sideways): the suggestions list on the left, the round mic button and the compact
- *     keyboard on the right</li>
+ *     <li>wide screen (TV, phone sideways): the mic and the field on top, the suggestions and the compact keyboard
+ *     side by side below them, then a row of videos to watch again</li>
  *     <li>narrow screen (phone upright): the keyboard on top, the suggestions below it</li>
  * </ul>
- * The typed text shows in a rounded field above. SEARCH (or a tap on a suggestion) opens the search results,
- * the mic opens voice search.
+ * The typed text shows in a rounded field above. SEARCH (or a tap on a suggestion) shows the search
+ * results in the same place, the mic listens to the voice.
  */
-class SearchPanelView(context: Context) : FrameLayout(context) {
+class SearchPanelView(context: Context, private val host: Host) : FrameLayout(context) {
+    /** Who shows the results and listens to the voice (the Search section of the Home screen). */
+    interface Host {
+        /** SEARCH, or a suggestion was chosen. */
+        fun onSearch(query: String)
+
+        /** The mic was pressed. */
+        fun onVoice()
+    }
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private var query: TextView? = null
     private var chips: LinearLayout? = null
     private var keyboard: OnScreenKeyboard? = null
-    private val tagProvider = MediaServiceSearchTagProvider(false)
+    // Follows the setting that turns the search history off
+    private val tagProvider = MediaServiceSearchTagProvider(SearchData.instance(context).isSearchHistoryDisabled)
     private var text: String? = ""
     private var released = false
     private var narrow = false
@@ -51,6 +76,11 @@ class SearchPanelView(context: Context) : FrameLayout(context) {
     private var lastLeft = -1
     private var root: LinearLayout? = null
     private var side = 0
+    private var body: LinearLayout? = null
+    private var micButton: MicButton? = null
+    private var watchBox: View? = null
+    private var watchRow: HorizontalGridView? = null
+    private var watchAdapter: VideoGroupObjectAdapter? = null
 
     /**
      * The sidebar opened or closed, or the Home screen slid the panel into place (an animation that runs after
@@ -124,7 +154,7 @@ class SearchPanelView(context: Context) : FrameLayout(context) {
         if (narrow) {
             keyboard.setMaxWidthPx(visible - 2 * dp(12))
         } else {
-            keyboard.setMaxWidthPx(visible - 2 * dp(24) - dp(52 + 12) - dp(140))
+            keyboard.setMaxWidthPx(visible - 2 * side - dp(SUGGESTION_GAP) - dp(140))
         }
 
         // Safety net, whatever the cause: when the layout is done, if the keyboard still reaches past the screen's
@@ -189,31 +219,46 @@ class SearchPanelView(context: Context) : FrameLayout(context) {
         super.onDetachedFromWindow()
     }
 
+    /**
+     * Where the remote's arrows go: to the nearest suggestion, key or the mic. The Home screen would send Right to the
+     * first suggestion each time. Only the way to the sidebar is left to the Home screen.
+     */
+    override fun focusSearch(focused: View?, direction: Int): View? {
+        val next = if (focused != null) FocusFinder.getInstance().findNextFocus(this, focused, direction) else null
+        if (next != null) {
+            return next
+        }
+
+        val toSidebar = if (layoutDirection == View.LAYOUT_DIRECTION_RTL) View.FOCUS_RIGHT else View.FOCUS_LEFT
+        return if (focused == null || direction == toSidebar) super.focusSearch(focused, direction) else focused
+    }
+
+    /** Coming from the sidebar the focus starts on the mic (like YouTube TV), not on whatever is nearest.
+     * After a video or a dialog the focus stays where it was. */
+    override fun onRequestFocusInDescendants(direction: Int, previouslyFocusedRect: Rect?): Boolean =
+        hasFocus() || micButton?.requestFocus() == true || super.onRequestFocusInDescendants(direction, previouslyFocusedRect)
+
     private fun build(isNarrow: Boolean) {
         val context = context
         narrow = isNarrow
         removeAllViews()
+        body = null
+        watchBox = null
+        watchAdapter = null
 
         val newRoot = LinearLayout(context)
         newRoot.orientation = LinearLayout.VERTICAL
-        val newSide = dp(if (isNarrow) 12 else 24) // an upright phone needs every bit of width for the keyboard
+        val newSide = dp(if (isNarrow) 12 else 14) // an upright phone needs every bit of width for the keyboard
         newRoot.setPadding(newSide, dp(8), newSide, dp(8))
         addView(newRoot, LayoutParams(-1, -1))
         root = newRoot
         side = newSide
 
-        // Title and the typed text
-        val title = TextView(context)
-        title.setText(R.string.younew_header_search)
-        title.setTextColor(Color.WHITE)
-        title.textSize = 26f
-        title.typeface = Typeface.DEFAULT_BOLD
-        newRoot.addView(title, LinearLayout.LayoutParams(-2, -2))
-
+        // The typed text
         val newQuery = TextView(context)
         query = newQuery
         newQuery.setTextColor(Color.WHITE)
-        newQuery.textSize = 18f
+        newQuery.textSize = 16f
         newQuery.setSingleLine(true)
         newQuery.ellipsize = TextUtils.TruncateAt.START
         newQuery.gravity = Gravity.CENTER_VERTICAL
@@ -221,7 +266,6 @@ class SearchPanelView(context: Context) : FrameLayout(context) {
         val queryBg = GradientDrawable()
         queryBg.setColor(0xFF272727.toInt())
         queryBg.cornerRadius = dp(22).toFloat()
-        queryBg.setStroke(dp(1), 0xFF3A3A3A.toInt()) // soft edge, like the YouTube search field
         newQuery.background = queryBg
         showQuery()
 
@@ -240,12 +284,19 @@ class SearchPanelView(context: Context) : FrameLayout(context) {
             override fun onTextChanged(text: String) {
                 this@SearchPanelView.text = text
                 showQuery()
+                showWatchAgain()
                 mainHandler.removeCallbacks(suggest)
                 mainHandler.postDelayed(suggest, SUGGEST_DELAY_MS.toLong())
             }
 
             override fun onSearch(text: String) {
                 search(text)
+            }
+
+            override fun onLanguageChanged() {
+                showQuery() // the hint
+                mainHandler.removeCallbacks(suggest)
+                mainHandler.post(suggest)
             }
         })
         keyboard = newKeyboard
@@ -258,7 +309,8 @@ class SearchPanelView(context: Context) : FrameLayout(context) {
             }
         }
         val mic = MicButton(context)
-        mic.setOnClickListener { SearchPresenter.instance(getContext()).startVoice() }
+        micButton = mic
+        mic.setOnClickListener { host.onVoice() }
 
         if (isNarrow) {
             // The typed text and the mic share a line; the keyboard has the whole width below them, then the
@@ -282,31 +334,173 @@ class SearchPanelView(context: Context) : FrameLayout(context) {
             newRoot.addView(chipsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
             fitKeyboard()
         } else {
-            val queryLp = LinearLayout.LayoutParams(dp(420), dp(44))
-            queryLp.topMargin = dp(8)
-            queryLp.bottomMargin = dp(10)
-            newRoot.addView(newQuery, queryLp)
+            // Like YouTube TV: the mic and the field on one line, below them the suggestions and the keyboard side by
+            // side, and at the bottom the videos to watch again
+            val queryRow = LinearLayout(context)
+            queryRow.orientation = LinearLayout.HORIZONTAL
+            queryRow.gravity = Gravity.CENTER_VERTICAL
+            val micLp = LinearLayout.LayoutParams(dp(36), dp(36))
+            micLp.marginEnd = dp(10)
+            queryRow.addView(mic, micLp)
+            queryRow.addView(newQuery, LinearLayout.LayoutParams(minOf(dp(514), visibleOrScreenWidth() - 2 * newSide - dp(46)), dp(36)))
+            val rowLp = LinearLayout.LayoutParams(-2, -2)
+            rowLp.bottomMargin = dp(12)
+            newRoot.addView(queryRow, rowLp)
 
-            val body = LinearLayout(context)
-            body.orientation = LinearLayout.HORIZONTAL
-            newRoot.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
-            body.addView(chipsScroll, LinearLayout.LayoutParams(0, -1, 1f))
-            val right = LinearLayout(context)
-            right.orientation = LinearLayout.HORIZONTAL
-            right.gravity = Gravity.TOP
-            val micLp = LinearLayout.LayoutParams(dp(52), dp(52))
-            micLp.topMargin = dp(40)
-            micLp.rightMargin = dp(12)
-            right.addView(mic, micLp)
-            right.addView(newKeyboard, LinearLayout.LayoutParams(-2, -2))
-            body.addView(right, LinearLayout.LayoutParams(-2, -1))
+            val newBody = LinearLayout(context)
+            body = newBody
+            newBody.orientation = LinearLayout.HORIZONTAL
+            newRoot.addView(newBody, LinearLayout.LayoutParams(-1, 0, 1f))
+            val chipsLp = LinearLayout.LayoutParams(minOf(dp(265), (visibleOrScreenWidth() * 0.4f).toInt()), -2)
+            chipsLp.marginEnd = dp(SUGGESTION_GAP)
+            newBody.addView(chipsScroll, chipsLp)
+            newBody.addView(newKeyboard, LinearLayout.LayoutParams(-2, -2))
+            newRoot.addView(buildWatchAgain(), LinearLayout.LayoutParams(-1, -2))
+            showWatchAgain()
         }
+    }
+
+    /** The visible width, or before the first layout the screen's without the collapsed sidebar. */
+    private fun visibleOrScreenWidth(): Int {
+        val metrics = resources.displayMetrics
+        return if (width > 0) visibleWidth() else maxOf(metrics.widthPixels, metrics.heightPixels) - dp(64)
+    }
+
+    // ---------------------------------------------------------------- "Watch again"
+
+    /** A title and one row of the videos that were watched on this device. */
+    private fun buildWatchAgain(): View {
+        val box = LinearLayout(context)
+        watchBox = box
+        box.orientation = LinearLayout.VERTICAL
+        box.clipChildren = false
+        box.visibility = View.GONE
+
+        val label = TextView(context)
+        label.setText(R.string.younew_watch_again)
+        label.setTextColor(0xFFAAAAAA.toInt())
+        label.textSize = 14f
+        label.typeface = Typeface.DEFAULT_BOLD
+        val labelLp = LinearLayout.LayoutParams(-2, -2)
+        labelLp.topMargin = dp(20)
+        labelLp.bottomMargin = dp(10)
+        box.addView(label, labelLp)
+
+        val presenter = VideoCardPresenter()
+        presenter.setOnItemViewLongPressedListener { _, item ->
+            if (item is Video) {
+                VideoMenuPresenter.instance(context).showMenu(item)
+            }
+        }
+        val adapter = VideoGroupObjectAdapter(presenter)
+        watchAdapter = adapter
+        val bridge = ItemBridgeAdapter(adapter)
+        bridge.setAdapterListener(object : ItemBridgeAdapter.AdapterListener() {
+            override fun onBind(viewHolder: ItemBridgeAdapter.ViewHolder) {
+                viewHolder.itemView.isActivated = true // the cards show their title and channel only then
+                viewHolder.itemView.setOnClickListener {
+                    (viewHolder.item as? Video)?.let { video -> VideoActionPresenter.instance(context).apply(video) }
+                }
+            }
+        })
+
+        val row = HorizontalGridView(context)
+        watchRow = row
+        row.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT)
+        row.setItemSpacing(dp(16))
+        row.clipToPadding = false
+        row.clipChildren = false
+        // The first card stays at the left edge, like the rows of the Home screen
+        row.windowAlignment = BaseGridView.WINDOW_ALIGN_LOW_EDGE
+        row.windowAlignmentOffsetPercent = 0f
+        row.windowAlignmentOffset = 0
+        row.itemAlignmentOffsetPercent = 0f
+        row.adapter = bridge
+        box.addView(row, LinearLayout.LayoutParams(-1, -2))
+        return box
+    }
+
+    /** Fills or hides "Watch again". It shows only while nothing is typed and when the screen is high enough. */
+    private fun showWatchAgain() {
+        val box = watchBox ?: return
+        val adapter = watchAdapter ?: return
+        if (released) {
+            return
+        }
+
+        val metrics = resources.displayMetrics
+        val highEnough = minOf(metrics.widthPixels, metrics.heightPixels) / metrics.density >= 480
+        val videos = if (highEnough && TextUtils.isEmpty(text)) {
+            VideoStateService.instance(context)?.getStates().orEmpty().mapNotNull { it.video }
+                .filter { it.videoId != null && it.getTitle() != null }.reversed().distinctBy { it.videoId }.take(MAX_WATCHED)
+        } else {
+            emptyList()
+        }
+
+        val show = videos.isNotEmpty()
+        if (show && videos.map { it.videoId } != adapter.getAll().map { it.videoId }) {
+            // A new adapter for the bridge would lose the focus; clearing and adding in one step can crash the list
+            val hadFocus = box.hasFocus()
+            adapter.clear()
+            post {
+                if (!released && adapter.size() == 0) {
+                    adapter.add(videos)
+                    if (hadFocus) { // back from a video of this row: it is the first one now
+                        watchRow?.scrollToPosition(0)
+                        watchRow?.post { watchRow?.requestFocus() }
+                    }
+                }
+            }
+        }
+
+        box.visibility = if (show) View.VISIBLE else View.GONE
+        body?.let { body ->
+            val lp = body.layoutParams as LinearLayout.LayoutParams
+            lp.height = if (show) ViewGroup.LayoutParams.WRAP_CONTENT else 0
+            lp.weight = if (show) 0f else 1f
+            body.layoutParams = lp
+        }
+    }
+
+    /** Back from a video: it belongs in "Watch again" now. */
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (hasWindowFocus) {
+            showWatchAgain()
+        }
+    }
+
+    /** Puts a text in the field (a spoken search, or the search whose results were just closed). */
+    fun setQuery(newText: String) {
+        if (text == newText) {
+            return
+        }
+        text = newText
+        showQuery()
+        showWatchAgain()
+        mainHandler.removeCallbacks(suggest)
+        mainHandler.post(suggest)
+    }
+
+    /** While the mic listens: it is red, and the field shows what was heard so far (null = it stopped listening). */
+    fun showListening(heard: String?) {
+        micButton?.listening = heard != null
+        if (heard == null) {
+            showQuery()
+            return
+        }
+        query?.text = heard.ifEmpty { context.getString(R.string.younew_listening) }
+        query?.setTextColor(Color.WHITE)
     }
 
     private fun showQuery() {
         val query = query ?: return
         if (TextUtils.isEmpty(text)) {
-            query.setText(R.string.younew_search_hint)
+            // In the language of the keyboard; the full hint when that is the language of the app
+            val language = KeyboardLanguage.current(context)
+            val isAppLanguage = language.code.substringBefore('-') == resources.configuration.locale.language
+            query.text = if (isAppLanguage) context.getString(R.string.younew_search_hint)
+                else language.search.lowercase().replaceFirstChar { it.uppercase() }
             query.setTextColor(0xFF9A9A9A.toInt())
         } else {
             query.text = text
@@ -317,7 +511,7 @@ class SearchPanelView(context: Context) : FrameLayout(context) {
     private fun search(text: String?) {
         val query = text?.trim() ?: ""
         if (query.isNotEmpty()) {
-            SearchPresenter.instance(context).startSearch(query)
+            host.onSearch(query)
         }
     }
 
@@ -348,50 +542,54 @@ class SearchPanelView(context: Context) : FrameLayout(context) {
                 continue
             }
             chips.addView(newChip(text), chipLp())
-            if (++count >= MAX_CHIPS) {
+            if (++count >= (if (watchBox?.visibility == View.VISIBLE) MAX_CHIPS_WITH_VIDEOS else MAX_CHIPS)) {
                 break
             }
         }
     }
 
     private fun chipLp(): LinearLayout.LayoutParams {
-        val lp = LinearLayout.LayoutParams(-2, dp(42))
-        lp.bottomMargin = dp(10) // a little more air between the suggestion pills
-        return lp
+        // As high as a row of keys, so both columns line up (like YouTube TV)
+        return LinearLayout.LayoutParams(-1, dp(OnScreenKeyboard.keyDp(context)))
     }
 
-    /** A suggestion: a rounded grey pill, white when focused or hovered. */
+    /** A suggestion: an icon and the text, no box; a white bar when focused or hovered. */
     private fun newChip(text: String): TextView {
         val chip = TextView(context)
         chip.text = text
-        chip.textSize = 17f
+        chip.textSize = 14f
+        chip.textAlignment = View.TEXT_ALIGNMENT_VIEW_START // Arabic suggestions stay next to their icon too
         chip.typeface = Typeface.DEFAULT_BOLD
         chip.setSingleLine(true)
         chip.ellipsize = TextUtils.TruncateAt.END
         chip.gravity = Gravity.CENTER_VERTICAL
-        chip.setPadding(dp(18), 0, dp(18), 0)
-        chip.maxWidth = dp(420)
+        chip.setPadding(dp(10), 0, dp(10), 0)
         chip.isFocusable = true
         chip.isClickable = true
 
         val lit = GradientDrawable()
         lit.setColor(0xFFF1F1F1.toInt())
-        lit.cornerRadius = dp(19).toFloat()
-        val normal = GradientDrawable()
-        normal.setColor(0xFF3A3A3A.toInt())
-        normal.cornerRadius = dp(19).toFloat()
+        lit.cornerRadius = dp(8).toFloat()
         val states = StateListDrawable()
         states.addState(intArrayOf(android.R.attr.state_focused), lit)
         states.addState(intArrayOf(android.R.attr.state_hovered), lit)
         states.addState(intArrayOf(android.R.attr.state_pressed), lit)
-        states.addState(intArrayOf(), normal)
+        states.addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
         chip.background = states
         // Dark text on the white pill when focused, hovered or pressed (a finger presses without focusing)
-        chip.setTextColor(ColorStateList(
+        val colors = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf(android.R.attr.state_hovered),
                 intArrayOf(android.R.attr.state_pressed), intArrayOf()),
             intArrayOf(0xFF0F0F0F.toInt(), 0xFF0F0F0F.toInt(), 0xFF0F0F0F.toInt(), 0xFFF1F1F1.toInt())
-        ))
+        )
+        chip.setTextColor(colors)
+        ContextCompat.getDrawable(context, R.drawable.younew_ic_search)?.mutate()?.let { drawable ->
+            val icon = DrawableCompat.wrap(drawable)
+            DrawableCompat.setTintList(icon, colors)
+            icon.setBounds(0, 0, dp(16), dp(16))
+            chip.setCompoundDrawablesRelative(icon, null, null, null)
+            chip.compoundDrawablePadding = dp(12)
+        }
         chip.setOnClickListener { search(text) }
         return chip
     }
@@ -403,8 +601,14 @@ class SearchPanelView(context: Context) : FrameLayout(context) {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
-    /** The round white microphone button (voice search). */
-    private class MicButton(context: Context) : View(context) {
+    /** The round microphone button (voice search): dark, white when focused (like YouTube TV). */
+    internal class MicButton(context: Context) : View(context) {
+        /** Red while the app listens. */
+        var listening = false
+            set(value) {
+                field = value
+                invalidate()
+            }
         private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val glyph = Paint(Paint.ANTI_ALIAS_FLAG)
         private val rect = RectF()
@@ -412,6 +616,7 @@ class SearchPanelView(context: Context) : FrameLayout(context) {
         init {
             isClickable = true
             isFocusable = true
+            contentDescription = context.getString(R.string.younew_search_hint)
             glyph.style = Paint.Style.FILL
         }
 
@@ -426,10 +631,10 @@ class SearchPanelView(context: Context) : FrameLayout(context) {
             val cy = height / 2f
             val r = minOf(width, height) / 2f
 
-            fillPaint.color = if (active) Color.WHITE else 0xFFEDEDED.toInt()
+            fillPaint.color = if (listening) 0xFFFF0033.toInt() else if (active) 0xFFF1F1F1.toInt() else 0xFF272727.toInt()
             canvas.drawCircle(cx, cy, r, fillPaint)
 
-            glyph.color = 0xFF0F0F0F.toInt()
+            glyph.color = if (active && !listening) 0xFF0F0F0F.toInt() else 0xFFF1F1F1.toInt()
             glyph.style = Paint.Style.FILL
             // the capsule
             rect.set(cx - r * 0.2f, cy - r * 0.5f, cx + r * 0.2f, cy + r * 0.12f)
@@ -447,5 +652,8 @@ class SearchPanelView(context: Context) : FrameLayout(context) {
     private companion object {
         const val SUGGEST_DELAY_MS = 250
         const val MAX_CHIPS = 10
+        const val MAX_CHIPS_WITH_VIDEOS = 5
+        const val MAX_WATCHED = 15
+        const val SUGGESTION_GAP = 14
     }
 }

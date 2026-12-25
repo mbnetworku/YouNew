@@ -38,9 +38,10 @@
         android:drawableStart="@drawable/younew_badge"
         android:drawablePadding="10dp"
         android:gravity="center_vertical"
-        android:text="YouTv Plus"
+        android:text="YouNew TV"
+        android:visibility="gone"
         android:textColor="#FFFFFF"
-        android:textSize="22sp"
+        android:textSize="16sp"
         android:textStyle="bold" />
     <View
         android:id="@+id/fade_out_edge"

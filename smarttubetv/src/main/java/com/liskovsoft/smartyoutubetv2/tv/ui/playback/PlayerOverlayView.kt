@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.playback
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -17,8 +18,10 @@ import android.widget.TextView
 /**
  * YouNew: the YouTube-like layer over the video.
  *
- * - top: a back arrow and the video title on a soft dark fade
- * - middle: big round Previous / Play-Pause / Next buttons
+ * - top: the video title and a line with channel, views and age, on a soft dark fade (as on YouTube TV);
+ *   a back arrow before them only on a touch screen
+ * - middle: big round Previous / Play-Pause / Next buttons: hidden (YouNew: hidden), Play is in the row under the
+ *   progress bar now
  * - a small pill for gesture feedback (volume, brightness, 2x speed)
  *
  * It is shown and hidden together with the normal player controls (the progress bar and the other buttons at the
@@ -47,11 +50,12 @@ open class PlayerOverlayView(context: Context) : FrameLayout(context) {
     private val mSubtitle: TextView
     private val mPill: TextView
     private var mShown = false
+    private var mCovered = false // the videos under the controls are in front
 
     private val mTick: Runnable = object : Runnable {
         override fun run() {
             updatePlayIcon()
-            if (mShown) {
+            if (mShown && MIDDLE_SHOWN) { // nothing to keep up to date while the buttons are hidden
                 postDelayed(this, TICK_MS.toLong())
             }
         }
@@ -66,36 +70,41 @@ open class PlayerOverlayView(context: Context) : FrameLayout(context) {
         val topFade = View(context)
         val fade = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xB3000000.toInt(), 0x00000000))
         topFade.background = fade
-        mControls.addView(topFade, LayoutParams(-1, dp(120), Gravity.TOP))
+        mControls.addView(topFade, LayoutParams(-1, dp(150), Gravity.TOP))
 
         val topBar = LinearLayout(context)
         topBar.orientation = LinearLayout.HORIZONTAL
         topBar.gravity = Gravity.CENTER_VERTICAL
-        topBar.setPadding(dp(16), dp(12), dp(16), dp(12))
+        topBar.gravity = Gravity.TOP
+        topBar.setPadding(dp(48), dp(48), dp(48), dp(12))
         mControls.addView(topBar, LayoutParams(-1, -2, Gravity.TOP))
 
         mBack = RoundButton(context, RoundButton.BACK)
         mBack.setOnClickListener { mHost?.onOverlayBack() }
-        topBar.addView(mBack, LinearLayout.LayoutParams(dp(46), dp(46)))
+        val backLp = LinearLayout.LayoutParams(dp(40), dp(40))
+        backLp.rightMargin = dp(12)
+        topBar.addView(mBack, backLp)
+        // A remote has its own Back key
+        mBack.visibility = if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)) VISIBLE else GONE
 
         val titles = LinearLayout(context)
         titles.orientation = LinearLayout.VERTICAL
-        val titlesLp = LinearLayout.LayoutParams(0, -2, 1f)
-        titlesLp.leftMargin = dp(14)
-        topBar.addView(titles, titlesLp)
+        topBar.addView(titles, LinearLayout.LayoutParams(0, -2, 1f))
+        topBar.addView(View(context), LinearLayout.LayoutParams(0, 1, 0.8f)) // long titles use about half of the width
 
         mTitle = TextView(context)
         mTitle.setTextColor(Color.WHITE)
-        mTitle.textSize = 17f
+        mTitle.textSize = 20f
         mTitle.typeface = Typeface.DEFAULT_BOLD
-        mTitle.setSingleLine(true)
+        mTitle.maxLines = 2
         mTitle.ellipsize = TextUtils.TruncateAt.END
         mTitle.setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xCC000000.toInt())
         titles.addView(mTitle, LinearLayout.LayoutParams(-1, -2))
 
         mSubtitle = TextView(context)
-        mSubtitle.setTextColor(0xFFD8D8E4.toInt())
-        mSubtitle.textSize = 12f
+        mSubtitle.setTextColor(0xFFDDDDDD.toInt())
+        mSubtitle.textSize = 13f
+        mSubtitle.setPadding(0, dp(4), 0, 0)
         mSubtitle.setSingleLine(true)
         mSubtitle.ellipsize = TextUtils.TruncateAt.END
         mSubtitle.setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xCC000000.toInt())
@@ -105,6 +114,7 @@ open class PlayerOverlayView(context: Context) : FrameLayout(context) {
         mMiddle = middle
         middle.orientation = LinearLayout.HORIZONTAL
         middle.gravity = Gravity.CENTER
+        middle.visibility = GONE // YouNew: hidden
         // Previous / Play / Next keep their order in Arabic too (media buttons are not mirrored, as on YouTube)
         middle.layoutDirection = View.LAYOUT_DIRECTION_LTR
         mControls.addView(middle, LayoutParams(-2, -2, Gravity.CENTER))
@@ -176,9 +186,12 @@ open class PlayerOverlayView(context: Context) : FrameLayout(context) {
             updatePlayIcon()
             mControls.visibility = VISIBLE
             mControls.alpha = 0f
-            mControls.animate().alpha(1f).setStartDelay(0).setDuration(FADE_MS.toLong())
-                .withEndAction { mControls.alpha = 1f }.start()
-            postDelayed(mTick, TICK_MS.toLong())
+            val alpha = if (mCovered) 0f else 1f
+            mControls.animate().alpha(alpha).setStartDelay(0).setDuration(FADE_MS.toLong())
+                .withEndAction { mControls.alpha = alpha }.start()
+            if (MIDDLE_SHOWN) {
+                postDelayed(mTick, TICK_MS.toLong())
+            }
         } else {
             mControls.animate().alpha(0f).setStartDelay(0).setDuration(FADE_MS.toLong()).withEndAction {
                 if (!mShown) {
@@ -204,9 +217,24 @@ open class PlayerOverlayView(context: Context) : FrameLayout(context) {
         postDelayed(mHidePill, delayMs)
     }
 
+    /** The title fades out while the videos under the controls are in front (it would lie on top of them). */
+    fun setCovered(covered: Boolean) {
+        if (covered == mCovered) {
+            return
+        }
+        mCovered = covered
+        if (mShown) {
+            mControls.animate().cancel()
+            mControls.animate().alpha(if (covered) 0f else 1f).setStartDelay(0).setDuration(FADE_MS.toLong())
+                .withEndAction(null).start()
+        }
+    }
+
     /** The big middle buttons are hidden while the Suggestions row is in front (they would cover its cards). */
     fun setMiddleVisible(visible: Boolean) {
-        mMiddle.visibility = if (visible) VISIBLE else INVISIBLE
+        if (MIDDLE_SHOWN) {
+            mMiddle.visibility = if (visible) VISIBLE else INVISIBLE
+        }
     }
 
     /** True if the screen point (raw coordinates) is on one of the round buttons. */
@@ -350,6 +378,7 @@ open class PlayerOverlayView(context: Context) : FrameLayout(context) {
     }
 
     companion object {
+        private const val MIDDLE_SHOWN = false // YouNew: hidden, see the class description
         private const val FADE_MS = 160
         private const val TICK_MS = 150
     }

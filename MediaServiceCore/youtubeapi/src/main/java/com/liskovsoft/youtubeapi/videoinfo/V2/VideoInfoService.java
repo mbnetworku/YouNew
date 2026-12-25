@@ -9,6 +9,7 @@ import com.liskovsoft.youtubeapi.app.AppService;
 import com.liskovsoft.youtubeapi.app.PoTokenGate;
 import com.liskovsoft.youtubeapi.common.helpers.AppClient;
 import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper;
+import com.liskovsoft.googlecommon.common.locale.LocaleManager;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 import com.liskovsoft.youtubeapi.innertube.initialresponse.InitialResponseService;
 import com.liskovsoft.youtubeapi.videoinfo.VideoInfoServiceBase;
@@ -207,6 +208,62 @@ public class VideoInfoService extends VideoInfoServiceBase {
         return null;
     }
 
+    private static final String YOUNEW_KEY_LANGUAGES = "languages";
+    private static final String YOUNEW_KEY_LANGUAGES_TIME = "languages_time";
+    private static final long YOUNEW_LANGUAGES_MS = 7L * 24 * 60 * 60 * 1000;
+
+    /** YouNew: the languages subtitles can be translated to, from the last week. Their names are in the app's language. */
+    @Nullable
+    private static List<TranslationLanguage> loadLanguages() {
+        try {
+            if (!GlobalPreferences.isInitialized()) {
+                return null;
+            }
+
+            android.content.SharedPreferences prefs = GlobalPreferences.sInstance.getContext().getSharedPreferences(YOUNEW_PREFS, 0);
+            String text = prefs.getString(YOUNEW_KEY_LANGUAGES, null);
+            long age = System.currentTimeMillis() - prefs.getLong(YOUNEW_KEY_LANGUAGES_TIME, 0);
+            String[] lines = text != null ? text.split("\n") : new String[0];
+
+            if (age < 0 || age > YOUNEW_LANGUAGES_MS || lines.length < 2 || !lines[0].equals(LocaleManager.instance().getLanguage())) {
+                return null;
+            }
+
+            List<TranslationLanguage> result = new java.util.ArrayList<>();
+            for (int i = 1; i < lines.length; i++) {
+                String[] parts = lines[i].split("\t");
+                if (parts.length == 2) {
+                    result.add(TranslationLanguage.from(parts[0], parts[1]));
+                }
+            }
+            return result;
+        } catch (Exception e) {
+            Log.e(TAG, "Load languages error: %s", e.getMessage());
+        }
+
+        return null;
+    }
+
+    /** YouNew: keeps the languages for the next start of the app. */
+    private static void saveLanguages(List<TranslationLanguage> languages) {
+        try {
+            if (languages == null || languages.size() < 100 || !GlobalPreferences.isInitialized()) {
+                return;
+            }
+
+            StringBuilder text = new StringBuilder(LocaleManager.instance().getLanguage());
+            for (TranslationLanguage language : languages) {
+                text.append("\n").append(language.getLanguageCode()).append("\t").append(language.getLanguageName());
+            }
+            GlobalPreferences.sInstance.getContext().getSharedPreferences(YOUNEW_PREFS, 0).edit()
+                    .putString(YOUNEW_KEY_LANGUAGES, text.toString())
+                    .putLong(YOUNEW_KEY_LANGUAGES_TIME, System.currentTimeMillis())
+                    .apply();
+        } catch (Exception e) {
+            Log.e(TAG, "Save languages error: %s", e.getMessage());
+        }
+    }
+
     private static void rememberWorkingClient(AppClient client) {
         try {
             if (client == null || !GlobalPreferences.isInitialized()) {
@@ -304,12 +361,48 @@ public class VideoInfoService extends VideoInfoServiceBase {
         return RetrofitHelper.get(wrapper, client.isAuthSupported() && mUseAuth);
     }
 
+    /** YouNew: clients asked, in this order, for the HLS address of a live stream. */
+    private static final AppClient[] LIVE_HLS_CLIENTS = {
+            AppClient.VISIONOS, AppClient.IOS, AppClient.WEB_SAFARI, AppClient.ANDROID_VR
+    };
+
+    /**
+     * YouNew: a live stream often arrives with SABR data only (no HLS and no DASH address). The player can't play live
+     * SABR, so it stayed empty and tried again every 30 seconds. Other clients still give an HLS address: ask them.
+     */
+    private void addLiveStreamUrlIfNeeded(VideoInfo result, String videoId, String clickTrackingParams) {
+        if (!result.isLive() || result.getHlsManifestUrl() != null || result.getDashManifestUrl() != null) {
+            return;
+        }
+
+        for (AppClient client : LIVE_HLS_CLIENTS) {
+            if (Thread.currentThread().isInterrupted()) {
+                return; // the user moved on to another video
+            }
+
+            try {
+                VideoInfoHls info = getVideoInfoHls(client, VideoInfoApiHelper.getVideoInfoQuery(client, videoId, clickTrackingParams));
+
+                if (info != null && info.getHlsManifestUrl() != null) {
+                    result.setHlsManifestUrl(info.getHlsManifestUrl());
+                    return;
+                }
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Live address error (%s): %s", client.name(), e.getMessage());
+            }
+        }
+
+        Log.e(TAG, "No live address found. videoId: %s", videoId);
+    }
+
     private void applyFixesIfNeeded(VideoInfo result, String videoId, String clickTrackingParams) {
         if (result == null || result.isUnplayable()) {
             return;
         }
 
         boolean oldUseAuth = mUseAuth;
+
+        addLiveStreamUrlIfNeeded(result, videoId, clickTrackingParams);
 
         if (shouldObtainExtendedFormats(result) || result.isStoryboardBroken()) {
             Log.d(TAG, "Enable high bitrate formats...");
@@ -327,6 +420,10 @@ public class VideoInfoService extends VideoInfoServiceBase {
         if (needMoreSubtitles(result)) {
             Log.d(TAG, "Enable full list of auto generated subtitles...");
 
+            if (mCachedTranslationLanguages == null) {
+                mCachedTranslationLanguages = loadLanguages(); // saves a request of about 0.8 s for the first video
+            }
+
             if (mCachedTranslationLanguages == null || mCachedTranslationLanguages.size() < 100) {
                 mUseAuth = false;
                 VideoInfo webInfo = null;
@@ -337,6 +434,7 @@ public class VideoInfoService extends VideoInfoServiceBase {
                 }
                 if (webInfo != null) {
                     mCachedTranslationLanguages = webInfo.getTranslationLanguages();
+                    saveLanguages(mCachedTranslationLanguages);
                 }
             }
 

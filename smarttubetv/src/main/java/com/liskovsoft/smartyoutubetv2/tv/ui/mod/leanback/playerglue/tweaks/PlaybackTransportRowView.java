@@ -79,6 +79,11 @@ public class PlaybackTransportRowView extends LinearLayout {
         if (focused != null && focused.requestFocus(direction, previouslyFocusedRect)) {
             return true;
         }
+        // YouNew: Play first, as on YouTube (not possible while seeking: the buttons are hidden then)
+        View buttons = findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.player_buttons);
+        if (buttons != null && buttons.requestFocus(direction, previouslyFocusedRect)) {
+            return true;
+        }
         View progress = findViewById(R.id.playback_progress);
         if (progress != null && progress.isFocusable()) {
             if (progress.requestFocus(direction, previouslyFocusedRect)) {

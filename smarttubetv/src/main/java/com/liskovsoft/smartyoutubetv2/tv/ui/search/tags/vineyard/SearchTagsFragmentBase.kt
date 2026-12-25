@@ -194,8 +194,8 @@ abstract class SearchTagsFragmentBase : SearchSupportFragment(), SearchSupportFr
         if (narrow) {
             lp.gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
         } else {
-            lp.gravity = Gravity.END or Gravity.TOP
-            lp.rightMargin = (32 * density).toInt()
+            lp.gravity = Gravity.START or Gravity.TOP // under the search field, as in the Search section
+            lp.marginStart = (315 * density).toInt()
         }
         searchFrame.addView(keyboard, lp)
 
@@ -257,7 +257,8 @@ abstract class SearchTagsFragmentBase : SearchSupportFragment(), SearchSupportFr
 
         // Results (suggestions and videos) start under the search bar on the left; when narrow, below the keyboard
         val resultsLp = results.layoutParams as ViewGroup.MarginLayoutParams
-        resultsLp.topMargin = if (narrow) lp.topMargin + keyboardHeight else (96 * density).toInt()
+        resultsLp.topMargin = if (narrow) lp.topMargin + keyboardHeight else (120 * density).toInt()
+        resultsLp.marginStart = ((if (narrow) 8 else 36) * density).toInt() // not against the edge of the screen
         results.layoutParams = resultsLp
 
         // When you move down into the video rows they slide up over the keyboard's place, so hide the keyboard then.
@@ -270,6 +271,13 @@ abstract class SearchTagsFragmentBase : SearchSupportFragment(), SearchSupportFr
 
             val inLowerRows = isInside(newFocus, results) && getResultsRow(newFocus) > 0
             keyboard.visibility = if (inLowerRows) View.INVISIBLE else View.VISIBLE
+
+            // The search bar and keyboard are gone while you look at the videos: the rows use that place too
+            val top = ((if (inLowerRows) 0 else 120) * density).toInt()
+            if (!narrow && resultsLp.topMargin != top) {
+                resultsLp.topMargin = top
+                results.post { results.layoutParams = resultsLp }
+            }
         }
     }
 

@@ -49,6 +49,11 @@ public final class AppUpdater {
     private static final String RELEASES_URL = "https://api.github.com/repos/mbnetworku/YouNew/releases/latest";
     // YouNew: beta channel: the newest release of any kind (production or beta), for people who opted in
     private static final String RELEASES_LIST_URL = "https://api.github.com/repos/mbnetworku/YouNew/releases?per_page=10";
+    private static final String RELEASES_PAGE = "https://github.com/mbnetworku/YouNew/releases";
+    private static final String[] ASSET_NAMES = {
+            "YouTvPlus-arm64-v8a.apk", "YouTvPlus-armeabi-v7a.apk", "YouTvPlus-x86.apk", "YouTvPlus.apk",
+            "YouTvPlus-modern-arm64-v8a.apk", "YouTvPlus-modern-armeabi-v7a.apk", "YouTvPlus-modern-x86.apk", "YouTvPlus-modern.apk"
+    };
     private static final String KEY_BETA = "include_beta";
     private static final String PREFS = "younew_update";
     private static final String KEY_AUTO = "auto";
@@ -154,18 +159,58 @@ public final class AppUpdater {
     /** Production only: the latest release. With the beta channel: the newest release (beta or not). */
     private static JSONObject fetchRelease(Context context) throws Exception {
         if (!isBetaEnabled(context)) {
-            return new JSONObject(readText(RELEASES_URL));
+            try {
+                return new JSONObject(readText(RELEASES_URL));
+            } catch (java.io.IOException e) {
+                return fetchReleaseFromPage(); // the API allows 60 requests an hour per internet connection
+            }
         }
 
-        JSONArray list = new JSONArray(readText(RELEASES_LIST_URL));
+        JSONArray list;
+        try {
+            list = new JSONArray(readText(RELEASES_LIST_URL));
+        } catch (java.io.IOException e) {
+            return fetchReleaseFromPage(); // the page knows the newest normal release only
+        }
+
         for (int i = 0; i < list.length(); i++) {
             JSONObject release = list.optJSONObject(i);
-            if (release != null && !release.optBoolean("draft", false)) {
+            if (release != null && !release.optBoolean("draft", false)
+                    && pickAsset(context, release.optJSONArray("assets")) != null) {
                 return release;
             }
         }
 
         return new JSONObject();
+    }
+
+    /**
+     * The newest normal release without the API: the "latest" page answers with a redirect to .../releases/tag/v33.19.
+     * The files of a release always have the same names, so their addresses follow from the tag.
+     */
+    private static JSONObject fetchReleaseFromPage() throws Exception {
+        HttpURLConnection connection = open(RELEASES_PAGE + "/latest");
+        String target;
+        try {
+            connection.setInstanceFollowRedirects(false);
+            target = connection.getHeaderField("Location");
+        } finally {
+            connection.disconnect();
+        }
+
+        int cut = target != null ? target.indexOf("/releases/tag/") : -1;
+        if (cut < 0) {
+            throw new java.io.IOException("No release found on the page");
+        }
+
+        String tag = target.substring(cut + "/releases/tag/".length());
+        JSONArray assets = new JSONArray();
+        for (String name : ASSET_NAMES) {
+            assets.put(new JSONObject().put("name", name)
+                    .put("browser_download_url", RELEASES_PAGE + "/download/" + tag + "/" + name));
+        }
+
+        return new JSONObject().put("tag_name", tag).put("assets", assets);
     }
 
     public static void setAutoCheckEnabled(Context context, boolean enabled) {

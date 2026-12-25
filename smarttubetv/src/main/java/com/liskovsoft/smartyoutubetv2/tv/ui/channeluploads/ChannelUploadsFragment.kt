@@ -8,6 +8,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGrou
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelUploadsView
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.VideoGridFragment
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager
+import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.SkeletonView
 
 open class ChannelUploadsFragment : VideoGridFragment(), ChannelUploadsView {
     private var mProgressBarManager: ProgressBarManager? = null
@@ -75,7 +76,10 @@ open class ChannelUploadsFragment : VideoGridFragment(), ChannelUploadsView {
 
     override fun showProgressBar(show: Boolean) {
         if (show) {
-            mProgressBarManager?.show()
+            if (isEmpty()) { // YouNew: grey shapes for the first videos; more videos come silently
+                mProgressBarManager?.setSkeleton(SkeletonView.GRID, activity?.findViewById(android.R.id.content))
+                mProgressBarManager?.show()
+            }
         } else {
             mProgressBarManager?.hide()
         }

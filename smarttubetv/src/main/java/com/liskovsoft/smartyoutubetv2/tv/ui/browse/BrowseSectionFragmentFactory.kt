@@ -30,6 +30,9 @@ open class BrowseSectionFragmentFactory @JvmOverloads constructor(
     private var mSelectedItem: Video? = null
     private var mOnSectionSelected: Runnable? = null
 
+    /** YouNew: the kind of the open section (BrowseSection.TYPE_...). */
+    fun getCurrentType(): Int = mFragmentType
+
     fun interface OnSectionSelectedListener {
         fun onSectionSelected(row: Row)
     }

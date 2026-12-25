@@ -793,8 +793,8 @@ class YouTubeContentService implements ContentService {
 
     @Override
     public void clearSearchHistory() {
+        getSearchService2().clearSearchHistory(); // YouNew: this device first, the request below can fail without an account
         getActionsService().clearSearchHistory();
-        getSearchService2().clearSearchHistory();
     }
 
     @Override

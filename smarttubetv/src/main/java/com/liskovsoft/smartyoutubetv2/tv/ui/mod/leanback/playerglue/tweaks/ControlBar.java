@@ -14,11 +14,15 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Rect;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlayerButtonView;
 
 import java.util.ArrayList;
 
@@ -38,15 +42,61 @@ class ControlBar extends LinearLayout {
     private boolean mIsSharedFocusEnabled = true;
     private boolean mDefaultFocusToMiddle = true;
     private boolean mFocusRecovery = true;
+    // YouNew: the see-through pills behind the buttons that belong together
+    private final Paint mPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public ControlBar(Context context, AttributeSet attrs) {
         super(context, attrs);
+        setupLook();
         resetFocus(); // MOD: reset global focus index
     }
 
     public ControlBar(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
+        setupLook();
         resetFocus(); // MOD: reset global focus index
+    }
+
+    /** YouNew: prepares the bar for drawing its pills. */
+    private void setupLook() {
+        setWillNotDraw(false);
+        setGravity(android.view.Gravity.CENTER_VERTICAL);
+        mPillPaint.setColor(PlayerButtonView.PILL_COLOR);
+    }
+
+    /** YouNew: which pill a button belongs to (0 = none). */
+    private int getGroup(int index) {
+        View child = getChildAt(index);
+        return child instanceof PlayerButtonView ? ((PlayerButtonView) child).getGroup() : 0;
+    }
+
+    /** YouNew: buttons of one pill touch each other, all others have a small space between them. */
+    private void applyMargins() {
+        int gap = (int) (8 * getResources().getDisplayMetrics().density);
+        for (int i = 0; i < getChildCount(); i++) {
+            boolean joined = i > 0 && getGroup(i) != 0 && getGroup(i) == getGroup(i - 1);
+            ((LayoutParams) getChildAt(i).getLayoutParams()).leftMargin = i == 0 || joined ? 0 : gap;
+        }
+    }
+
+    /** YouNew: draws one pill behind each run of buttons that belong together. */
+    @Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        int start = 0;
+        while (start < getChildCount()) {
+            int end = start;
+            while (end + 1 < getChildCount() && getGroup(end + 1) == getGroup(start)) {
+                end++;
+            }
+            if (getGroup(start) != 0) {
+                View first = getChildAt(start);
+                float radius = first.getHeight() / 2f;
+                canvas.drawRoundRect(new android.graphics.RectF(first.getLeft(), first.getTop(),
+                        getChildAt(end).getRight(), first.getBottom()), radius, radius, mPillPaint);
+            }
+            start = end + 1;
+        }
     }
 
     void setDefaultFocusToMiddle(boolean defaultFocusToMiddle) {
@@ -127,6 +177,7 @@ class ControlBar extends LinearLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        applyMargins();
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         if (mChildMarginFromCenter <= 0) {
             return;
