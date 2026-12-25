@@ -40,18 +40,19 @@ a QR code with your phone.
 | --- | --- |
 | ![Empty subscriptions page with a button to find videos](docs/readme/subscriptions.jpg) | ![Appearance page of the settings](docs/readme/settings-appearance.jpg) |
 
-## New in 33.28
+## New in 33.29
 
 - Videos start more evenly: the rare start that took 25 seconds is gone.
 - Quick presses forward and back no longer stop the video for a long time.
 - The Shorts page fills faster.
 - A changed setting is kept, even if the box is switched off a moment later.
 - 4K is chosen only when the screen can show it, so 1080p screens load less.
+- Connections on Android 5.0 to 7.0 were renewed.
 
 Measured on one Android 12 TV box with fast internet: a video starts in about 2 seconds when the app is already open, and
 most jumps take 0.3 to 2 seconds. The very first video after an install takes longer, once.
 
-Version 33.28 is the newest source code. The published download can be older; its number is on the
+Version 33.29 is the newest source code. The published download can be older; its number is on the
 [Releases page](https://github.com/mbnetworku/YouNew/releases).
 
 ## Download
@@ -111,6 +112,9 @@ The app is not in the Play Store, so Play Protect may ask before it installs. In
 **Android says the app was not installed. What now?**  
 An older copy on your device may be signed differently. Uninstall that copy once and install again. Uninstalling removes the
 history and settings kept in the app.
+
+**Nothing loads on my older TV box. What can I do?**  
+Check the date and time of the box first. With a wrong date it can't connect.
 
 **Can I use it on a phone?**  
 Yes. The screens are made for a TV, so hold the phone sideways.
