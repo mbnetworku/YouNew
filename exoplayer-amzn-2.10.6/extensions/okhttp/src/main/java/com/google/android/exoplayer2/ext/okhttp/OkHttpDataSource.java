@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import okhttp3.CacheControl;
 import okhttp3.Call;
+import okhttp3.Callback;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.Request;
@@ -172,7 +173,7 @@ public class OkHttpDataSource extends BaseDataSource implements HttpDataSource {
     Response response;
     ResponseBody responseBody;
     try {
-      this.response = callFactory.newCall(request).execute();
+      this.response = executeInterruptibly(callFactory.newCall(request));
       response = this.response;
       responseBody = Assertions.checkNotNull(response.body());
       responseByteStream = responseBody.byteStream();
@@ -220,6 +221,62 @@ public class OkHttpDataSource extends BaseDataSource implements HttpDataSource {
     transferStarted(dataSpec);
 
     return bytesToRead;
+  }
+
+  /**
+   * YouNew: sends the request and waits for the answer. A jump in the video interrupts the wait, and the request is cut off at
+   * once. Done on the loading thread itself, a wait for the network didn't notice it: the next request couldn't start before the
+   * old one was answered, or given up after its whole timeout.
+   */
+  private static Response executeInterruptibly(Call call) throws IOException {
+    final Object lock = new Object();
+    final Response[] answer = new Response[1];
+    final IOException[] failure = new IOException[1];
+    final boolean[] abandoned = new boolean[1];
+
+    call.enqueue(
+        new Callback() {
+          @Override
+          public void onFailure(Call failedCall, IOException e) {
+            synchronized (lock) {
+              failure[0] = e;
+              lock.notifyAll();
+            }
+          }
+
+          @Override
+          public void onResponse(Call answeredCall, Response response) {
+            synchronized (lock) {
+              if (abandoned[0]) {
+                response.close(); // nobody waits for it any more
+              } else {
+                answer[0] = response;
+                lock.notifyAll();
+              }
+            }
+          }
+        });
+
+    synchronized (lock) {
+      try {
+        while (answer[0] == null && failure[0] == null) {
+          lock.wait();
+        }
+      } catch (InterruptedException e) {
+        abandoned[0] = true;
+        call.cancel();
+        if (answer[0] != null) {
+          answer[0].close();
+        }
+        throw new InterruptedIOException("Canceled while waiting for the answer");
+      }
+    }
+
+    if (failure[0] != null) {
+      throw failure[0];
+    }
+
+    return answer[0];
   }
 
   @Override

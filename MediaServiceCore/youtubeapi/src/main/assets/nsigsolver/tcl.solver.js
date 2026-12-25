@@ -21,17 +21,17 @@ var tclSolver = (function (meriyah, astring) {
     }
   }
 
-  function walkAncestor(node, visitors) {
-    function visit(n, ancestors) {
+  // YouNew: visits each node with its parent. A list of all ancestors, copied for each node, was a big part of the time.
+  function walkWithParent(node, visitors) {
+    function visit(n, parent) {
       const fn = visitors[n.type];
-      if (fn) fn(n, ancestors);
+      if (fn) fn(n, parent);
       // don't walk into throw arguments — an unreachable error path shouldn't drag in its own
       // dependency chain
       if (n.type === "ThrowStatement") return;
-      const nextAncestors = ancestors.concat([n]);
-      forEachChild(n, (child) => visit(child, nextAncestors));
+      forEachChild(n, (child) => visit(child, n));
     }
-    visit(node, []);
+    visit(node, null);
   }
 
   function findGlobalArray(parsedBaseJs) {
@@ -283,8 +283,15 @@ var tclSolver = (function (meriyah, astring) {
 
   // Groups every prototype-method assignment by constructor name in one pass, instead of
   // rescanning the whole body per dependency (the dominant cost otherwise).
+  // YouNew: made once per player, it's needed twice.
+  const protoMethodsIndexByPlayer = new WeakMap();
+
   function buildProtoMethodsIndex(parsed, globalArrayData, globalArrayName) {
+    const ready = protoMethodsIndexByPlayer.get(parsed);
+    if (ready) return ready;
+
     const index = new Map();
+    protoMethodsIndexByPlayer.set(parsed, index);
     const addTo = (ctorName, node) => {
       const list = index.get(ctorName);
       if (list) list.push(node);
@@ -376,7 +383,7 @@ var tclSolver = (function (meriyah, astring) {
     return index;
   }
 
-  const excludeArrayMethodsName = [
+  const excludedNames = new Set([
     "await","break","case","catch","class","const","continue","debugger","default",
     "delete","do","else","enum","export","extends","false","finally","for","function",
     "if","implements","import","in","instanceof","interface","let","new","null","package",
@@ -390,11 +397,15 @@ var tclSolver = (function (meriyah, astring) {
     "SharedArrayBuffer","DataView","JSON","Promise","Generator","GeneratorFunction",
     "AsyncFunction","Reflect","Proxy","Intl","globalThis",
     "Buffer","process","global","__dirname","__filename","module","exports","require"
-  ];
+  ]);
 
-  function getUndeclaredMethods(funcCode, nFunctionName) {
+  // YouNew: one walk for all own names (it was one for each). Members of the first own name only count with more own names,
+  // and come last: the order of the names is the order of the resulting code.
+  function getUndeclaredMethods(funcCode, ownNameSet) {
     let declared = new Set();
     let unDeclared = new Set();
+    const firstOwnName = [...ownNameSet][0];
+    const firstOwnMembers = new Set();
 
     function addDeclaredFromParams(params) {
       for (const p of params) {
@@ -402,7 +413,7 @@ var tclSolver = (function (meriyah, astring) {
       }
     }
 
-    walkAncestor(funcCode, {
+    walkWithParent(funcCode, {
       VariableDeclarator(node) {
         declared.add(node.id.name);
       },
@@ -419,13 +430,12 @@ var tclSolver = (function (meriyah, astring) {
       MemberExpression(node) {
         if (!node.computed && node.object.type === "Identifier") {
           const fullName = node.object.name + "." + node.property.name;
-          if (node.object.name !== nFunctionName) unDeclared.add(fullName);
+          (node.object.name === firstOwnName ? firstOwnMembers : unDeclared).add(fullName);
         }
       },
-      Identifier(node, ancestors) {
-        if (!ancestors || ancestors.length === 0) return;
-        const parent = ancestors[ancestors.length - 1];
-        if (node.name === nFunctionName) return;
+      Identifier(node, parent) {
+        if (!parent) return;
+        if (ownNameSet.has(node.name)) return;
         if (parent.type === "MemberExpression" && parent.property === node && !parent.computed) return;
         if (parent.type === "VariableDeclarator" && parent.id === node) return;
         if ((parent.type === "FunctionDeclaration" || parent.type === "FunctionExpression") && parent.id === node) return;
@@ -435,10 +445,10 @@ var tclSolver = (function (meriyah, astring) {
         unDeclared.add(node.name);
       },
     });
-    unDeclared = new Set([...unDeclared].filter(name => !excludeArrayMethodsName.includes(name)));
-    declared = new Set([...declared].filter(name => !excludeArrayMethodsName.includes(name)));
 
-    return new Set([...unDeclared].filter(name => !declared.has(name)));
+    if (ownNameSet.size > 1) firstOwnMembers.forEach(name => unDeclared.add(name));
+
+    return new Set([...unDeclared].filter(name => !excludedNames.has(name) && !declared.has(name)));
   }
 
   // ownNames may be a single name or an array, so multiple entry points can share one visited set.
@@ -451,11 +461,7 @@ var tclSolver = (function (meriyah, astring) {
     const protoMethodsByCtorName = buildProtoMethodsIndex(parsedBaseJs, globalArrayData, globalArrayName);
 
     function undeclaredExcludingOwnNames(node) {
-      const merged = new Set();
-      for (const ownName of ownNameSet) {
-        for (const dep of getUndeclaredMethods(node, ownName)) merged.add(dep);
-      }
-      return new Set([...merged].filter(dep => !ownNameSet.has(dep)));
+      return getUndeclaredMethods(node, ownNameSet);
     }
 
     function resolveAndCollect(name) {
@@ -564,7 +570,7 @@ var tclSolver = (function (meriyah, astring) {
     if (!globalArrayName) return null;
 
     // Only a throw that is a *direct* descendant of `funcNode` counts — one nested inside an
-    // inner function doesn't implicate the outer one. Deliberately does not reuse walkAncestor,
+    // inner function doesn't implicate the outer one. Deliberately does not reuse walkWithParent,
     // which skips into ThrowStatement's own children for dependency-collection purposes.
     function throwsFromGlobalArrayDirect(funcNode) {
       let found = false;

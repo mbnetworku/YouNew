@@ -109,6 +109,8 @@ import okhttp3.Request;
 import okhttp3.Response;
 
 public class Utils {
+    /** YouNew: a changed setting is saved after this time. It was 10 s: a box switched off meanwhile forgot the choice. */
+    public static final long SETTINGS_SAVE_DELAY_MS = 1_000;
     public static final String[] KNOWN_PACKAGES = {
             "com.liskovsoft.smarttubetv.beta",
             "com.teamsmart.videomanager.tv",
@@ -1367,7 +1369,8 @@ public class Utils {
         });
     }
 
-    private static void persistData(Context context) {
+    /** Saves all settings and the positions of the videos at once, without waiting for their delays. */
+    public static void persistData(Context context) {
         VideoStateService.instance(context).persistNow();
         PlayerData.instance(context).persistNow();
         PlayerTweaksData.instance(context).persistNow();

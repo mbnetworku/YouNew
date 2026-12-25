@@ -6,6 +6,7 @@ import com.liskovsoft.youtubeapi.browse.v2.gen.*
 import com.liskovsoft.youtubeapi.common.helpers.AppClient
 import com.liskovsoft.youtubeapi.common.models.impl.mediagroup.*
 import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper
+import com.liskovsoft.googlecommon.common.helpers.RetrofitOkHttpHelper
 import com.liskovsoft.youtubeapi.common.helpers.PostDataHelper
 import com.liskovsoft.youtubeapi.common.models.gen.ItemWrapper
 import com.liskovsoft.youtubeapi.common.models.gen.getPlaylistId
@@ -13,6 +14,9 @@ import com.liskovsoft.youtubeapi.common.models.impl.mediaitem.ShortsMediaItem
 import com.liskovsoft.youtubeapi.next.v2.gen.getItems
 import com.liskovsoft.youtubeapi.next.v2.gen.getContinuationToken
 import com.liskovsoft.youtubeapi.next.v2.gen.getShelves
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
 
 internal open class BrowseService2 {
     private val mBrowseApi = RetrofitHelper.create(BrowseApi::class.java)
@@ -158,6 +162,10 @@ internal open class BrowseService2 {
     }
 
     private fun getShortsTV(): MediaGroup? {
+        if (RetrofitOkHttpHelper.authHeaders.isEmpty()) { // YouNew: the Shorts of the subscriptions: nothing without an account
+            return null
+        }
+
         val options = MediaGroupOptions.create(MediaGroup.TYPE_SHORTS)
         val browseResult = mBrowseApi.getBrowseResultTV(BrowseApiHelper.getSubscriptionsQuery(options.clientTV))
 
@@ -244,20 +252,52 @@ internal open class BrowseService2 {
         val continuation = mBrowseApi?.getReelContinuationResult(BrowseApiHelper.getReelContinuationQuery(AppClient.WEB, continuationKey))
 
         return RetrofitHelper.get(continuation, auth)?.let {
-            val result = mutableListOf<MediaItem?>()
-
-            it.getItems()?.forEach {
-                if (it?.videoId != null && it.params != null) {
-                    val details = mBrowseApi?.getReelResult(BrowseApiHelper.getReelDetailsQuery(AppClient.WEB, it.videoId, it.params))
-
-                    RetrofitHelper.get(details, auth)?.let {
-                            info -> result.add(ShortsMediaItem(it, info))
-                    }
-                }
-            }
+            val result = loadShorts(it.getItems()?.filterNotNull() ?: emptyList(), auth)
 
             ShortsMediaGroup(result, it.getContinuationToken(), MediaGroupOptions.create(MediaGroup.TYPE_SHORTS))
         }
+    }
+
+    /**
+     * YouNew: loads the details of the Shorts of a list, several at a time and in the same order. One after another, the list took
+     * 5 to 10 seconds to show up. One that fails is left out; the failure only counts if nothing came at all.
+     */
+    private fun loadShorts(endpoints: List<ReelWatchEndpoint>, auth: Boolean): MutableList<MediaItem?> {
+        val tasks = endpoints.mapNotNull { endpoint ->
+            val videoId = endpoint.videoId ?: return@mapNotNull null
+            val params = endpoint.params ?: return@mapNotNull null
+
+            Callable<MediaItem?> {
+                val details = mBrowseApi?.getReelResult(BrowseApiHelper.getReelDetailsQuery(AppClient.WEB, videoId, params))
+                RetrofitHelper.get(details, auth)?.let { ShortsMediaItem(endpoint, it) }
+            }
+        }
+
+        if (tasks.isEmpty()) {
+            return mutableListOf()
+        }
+
+        val executor = Executors.newFixedThreadPool(minOf(tasks.size, MAX_SHORTS_REQUESTS))
+        val result = mutableListOf<MediaItem?>()
+        var failure: Throwable? = null
+
+        try {
+            executor.invokeAll(tasks).forEach { task -> // an interruption (the section was left) ends all of them
+                try {
+                    task.get()?.let { result.add(it) }
+                } catch (e: ExecutionException) {
+                    failure = e.cause ?: e
+                }
+            }
+        } finally {
+            executor.shutdownNow()
+        }
+
+        if (result.isEmpty()) {
+            failure?.let { throw it }
+        }
+
+        return result
     }
 
     open fun getChannelAsGrid(channelId: String?): MediaGroup? {
@@ -611,5 +651,10 @@ internal open class BrowseService2 {
         }
 
         return Pair(combinedItems, combinedKey)
+    }
+
+    private companion object {
+        /** YouNew: how many Shorts are asked for at the same time. */
+        const val MAX_SHORTS_REQUESTS = 6
     }
 }

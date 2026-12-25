@@ -509,7 +509,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
 
     private void persistState() {
         onDataChange();
-        Utils.postDelayed(mPersistStateInt, 10_000);
+        Utils.postDelayed(mPersistStateInt, Utils.SETTINGS_SAVE_DELAY_MS);
     }
 
     private void persistStateInt() {

@@ -89,7 +89,7 @@ abstract class DataSaverBase @JvmOverloads constructor(context: Context, private
         if (mPersistImmediately) {
             Utils.post(mPersistStateInt)
         } else {
-            Utils.postDelayed(mPersistStateInt, 10_000)
+            Utils.postDelayed(mPersistStateInt, Utils.SETTINGS_SAVE_DELAY_MS)
         }
     }
 

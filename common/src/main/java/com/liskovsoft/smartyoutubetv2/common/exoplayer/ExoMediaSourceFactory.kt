@@ -42,6 +42,7 @@ import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.sharedutils.okhttp.OkHttpManager
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.errors.DashDefaultLoadErrorHandlingPolicy
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.errors.SabrDefaultLoadErrorHandlingPolicy
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.other.SabrSessionRefresher
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.errors.TrackErrorFixer
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils
@@ -157,13 +158,16 @@ open class ExoMediaSourceFactory(private val mContext: Context) {
     }
 
     private fun buildSabrMediaSource(formatInfo: MediaItemFormatInfo?): MediaSource {
+        val manifest = getSabrManifest(formatInfo)
+        // The video goes on with a new session when the server wants one, instead of being stopped and opened again
+        formatInfo?.videoId?.let { manifest.setSessionRefresher(SabrSessionRefresher(it)) }
         // Are you using FrameworkSampleSource or ExtractorSampleSource when you build your player?
         val sabrSource = SabrMediaSource.Factory(
             getSabrChunkSourceFactory(),
             null
         )
             .setLoadErrorHandlingPolicy(SabrDefaultLoadErrorHandlingPolicy())
-            .createMediaSource(getSabrManifest(formatInfo))
+            .createMediaSource(manifest)
         mTrackErrorFixer?.let { sabrSource.addEventListener(Utils.sHandler, it) }
         return sabrSource
     }
@@ -238,12 +242,22 @@ open class ExoMediaSourceFactory(private val mContext: Context) {
     }
 
     /**
+     * How long to wait for a connection. After some quick jumps a new connection may never be answered, while the next one is, at once.
+     * With the app's usual 20 seconds, the video stood still for all of them.
+     */
+    private fun getConnectTimeoutMs(readTimeoutMs: Int, sabrTimeoutMs: Int): Int =
+        if (readTimeoutMs == SABR_READ_TIMEOUT_MS) sabrTimeoutMs else OkHttpManager.getConnectTimeoutMs().toInt()
+
+    /**
      * Use OkHttp for networking
      */
     private fun buildOkHttpDataSourceFactory(bandwidthMeter: DefaultBandwidthMeter?, readTimeoutMs: Int): HttpDataSource.Factory {
         var client = OkHttpManager.instance().client
         if (readTimeoutMs != client.readTimeoutMillis()) {
-            client = client.newBuilder().readTimeout(readTimeoutMs.toLong(), TimeUnit.MILLISECONDS).build() // shares the connection pool
+            client = client.newBuilder() // shares the connection pool
+                .readTimeout(readTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
+                .connectTimeout(getConnectTimeoutMs(readTimeoutMs, SABR_CONNECT_TIMEOUT_MS).toLong(), TimeUnit.MILLISECONDS)
+                .build()
         }
         val dataSourceFactory = OkHttpDataSourceFactory(client, USER_AGENT, bandwidthMeter)
         addCommonHeaders(dataSourceFactory)
@@ -256,7 +270,7 @@ open class ExoMediaSourceFactory(private val mContext: Context) {
             Executors.newSingleThreadExecutor(),
             null,
             bandwidthMeter,
-            OkHttpManager.getConnectTimeoutMs().toInt(),
+            getConnectTimeoutMs(readTimeoutMs, SABR_CRONET_CONNECT_TIMEOUT_MS), // here it includes the wait for the answer
             readTimeoutMs,
             true,
             USER_AGENT)
@@ -269,7 +283,7 @@ open class ExoMediaSourceFactory(private val mContext: Context) {
      */
     private fun buildDefaultHttpDataSourceFactory(bandwidthMeter: DefaultBandwidthMeter?, readTimeoutMs: Int): HttpDataSource.Factory {
         val dataSourceFactory = DefaultHttpDataSourceFactory(
-            USER_AGENT, bandwidthMeter, OkHttpManager.getConnectTimeoutMs().toInt(),
+            USER_AGENT, bandwidthMeter, getConnectTimeoutMs(readTimeoutMs, SABR_CONNECT_TIMEOUT_MS),
             readTimeoutMs, true) // allowCrossProtocolRedirects = true
 
         addCommonHeaders(dataSourceFactory) // cause troubles for some users
@@ -344,6 +358,8 @@ open class ExoMediaSourceFactory(private val mContext: Context) {
         //private static ExoMediaSourceFactory sInstance;
         private const val MAX_SEGMENTS_PER_LOAD = 1 // default - 1 (1-5)
         private const val SABR_READ_TIMEOUT_MS = 4_000
+        private const val SABR_CONNECT_TIMEOUT_MS = 2_000
+        private const val SABR_CRONET_CONNECT_TIMEOUT_MS = 5_000
         private val USER_AGENT: String = DefaultHeaders.APP_USER_AGENT
         @SuppressLint("StaticFieldLeak")
         private val BANDWIDTH_METER = DefaultBandwidthMeter()

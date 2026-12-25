@@ -111,6 +111,12 @@ public class YouTubeServiceManager implements ServiceManager {
         FormatInfoWrapper.switchNextClient(true);
     }
 
+    /** YouNew: the current video has really been playing for a while: its source may be remembered. */
+    @Override
+    public void confirmWorkingClient() {
+        getVideoInfoService().confirmWorkingClient();
+    }
+
     @Override
     public void switchNextSubsFormat() {
         FormatInfoWrapper.invalidateCache();

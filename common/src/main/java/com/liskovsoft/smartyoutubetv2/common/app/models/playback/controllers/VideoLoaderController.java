@@ -42,6 +42,8 @@ public class VideoLoaderController extends BasePlayerController {
     private final Runnable mLoadNext = this::loadNext;
     // YouNew: gets the next video ready soon after this one has started, so Next and "play the next video" start at once
     private static final long PRELOAD_NEXT_DELAY_MS = 5_000;
+    private static final long PRELOAD_AFTER_SEEK_DELAY_MS = 4_000;
+    private long mLastSeekTimeMs;
     private final Runnable mPreloadNext = this::preloadNextVideo;
     private final Runnable mMetadataSync = () -> {
         if (getPlayer() != null) {
@@ -542,6 +544,12 @@ public class VideoLoaderController extends BasePlayerController {
         Utils.postDelayed(mPreloadNext, PRELOAD_NEXT_DELAY_MS);
     }
 
+    /** Remembers when the user last jumped in the video (see preloadNextVideo). */
+    @Override
+    public void onSeekEnd() {
+        mLastSeekTimeMs = System.currentTimeMillis();
+    }
+
     private void initRandomNext() {
         MediaServiceManager.instance().disposeActions();
 
@@ -627,6 +635,13 @@ public class VideoLoaderController extends BasePlayerController {
     /** YouNew: fetches the data of the next video (kept in FormatInfoWrapper), without touching other requests. */
     private void preloadNextVideo() {
         if (isEmbedPlayer() || getPlayer() == null || getVideo() == null || getVideo().isLive) {
+            return;
+        }
+
+        // Not while the user is jumping around: together with this, a jump took two seconds longer
+        long sinceSeekMs = System.currentTimeMillis() - mLastSeekTimeMs;
+        if (sinceSeekMs >= 0 && sinceSeekMs < PRELOAD_AFTER_SEEK_DELAY_MS) {
+            Utils.postDelayed(mPreloadNext, PRELOAD_AFTER_SEEK_DELAY_MS);
             return;
         }
 
