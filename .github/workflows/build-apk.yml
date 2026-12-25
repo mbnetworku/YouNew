@@ -190,11 +190,11 @@ jobs:
           ls -la out
           if ! gh release view "$TAG" --repo "${{ github.repository }}" > /dev/null 2>&1; then
             if [ "$FAST_TAG" = 1 ]; then
-              NOTES="YouTv Plus ${TAG#v} FAST TEST. A separate app to compare with the normal one: it has its own name (YouTv Plus Fast) and installs NEXT TO it, so your normal app is not touched. Shrunk code, faster video start, no self-update; sign in again inside it. Take **YouTvPlus-fast.apk**."
+              NOTES="YouTV Plus ${TAG#v} FAST TEST. A separate app to compare with the normal one: it has its own name (YouTV Plus Fast) and installs NEXT TO it, so your normal app is not touched. Shrunk code, faster video start, no self-update; sign in again inside it. Take **YouTvPlus-fast.apk**."
             else
-              NOTES="YouTv Plus ${TAG#v}. Two versions: **Android 8 and newer** (new TV, phone, tablet): take **YouTvPlus-modern.apk**. **Android 5, 6 or 7** (old TV box): take **YouTvPlus.apk** (it also works on newer Android). Smaller files: YouTvPlus-modern-arm64-v8a.apk / YouTvPlus-modern-armeabi-v7a.apk (Android 8+) and YouTvPlus-armeabi-v7a.apk (Android 5+)."
+              NOTES="YouTV Plus ${TAG#v}. Two versions: **Android 8 and newer** (new TV, phone, tablet): take **YouTvPlus-modern.apk**. **Android 5, 6 or 7** (old TV box): take **YouTvPlus.apk** (it also works on newer Android). Smaller files: YouTvPlus-modern-arm64-v8a.apk / YouTvPlus-modern-armeabi-v7a.apk (Android 8+) and YouTvPlus-armeabi-v7a.apk (Android 5+)."
             fi
-            gh release create "$TAG" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "YouTv Plus ${TAG#v}" \
+            gh release create "$TAG" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "YouTV Plus ${TAG#v}" \
               --notes "$NOTES"
           fi
           gh release upload "$TAG" out/*.apk --clobber --repo "${{ github.repository }}"

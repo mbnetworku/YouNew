@@ -44,6 +44,9 @@ open class AppDialogActivity : MotherActivity() {
         translator.apply()
     }
 
+    /** YouNew: white above a white screen, dark above the player. */
+    override fun isMenu(): Boolean = true
+
     override fun initTheme() {
         val settingsThemeResId = MainUIData.instance(this).colorScheme.settingsThemeResId
         if (settingsThemeResId > 0) {

@@ -183,7 +183,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
 
         appendReturnToBackgroundVideoButton();
 
-        for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsOrdered()) {
+        for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsForShow()) {
             MenuAction menuAction = mMenuMapping.get(menuItem);
             if (menuAction != null) {
                 menuAction.run();
@@ -204,7 +204,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
 
         appendReturnToBackgroundVideoButton();
 
-        for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsOrdered()) {
+        for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsForShow()) {
             MenuAction menuAction = mMenuMapping.get(menuItem);
             if (menuAction != null && !menuAction.isAuth()) {
                 menuAction.run();

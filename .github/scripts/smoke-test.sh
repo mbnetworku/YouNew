@@ -32,7 +32,7 @@ get_root() {
   return 1
 }
 
-# True when the log holds a crash of the YouTv Plus process. A "FATAL EXCEPTION" of the system or of the emulator's
+# True when the log holds a crash of the YouTV Plus process. A "FATAL EXCEPTION" of the system or of the emulator's
 # own screen-reading tool (UiAutomatorHandlerThread, seen on API 21) is not a crash of the app.
 app_crashed() {
   grep -A8 "FATAL EXCEPTION" "$1" 2>/dev/null | grep -q "Process: $PKG"
@@ -309,14 +309,14 @@ check_not_clipped() {
   result=$(python3 - "$1" <<'PY'
 import sys, re
 s = open(sys.argv[1], errors='ignore').read()
-names = ('Accounts', 'General', 'Player', 'Language and country', 'Language/Country', 'Subtitles', 'Appearance', 'About')
+names = ('Accounts', 'General', 'Player', 'Language and country', 'Language/Country', 'Subtitles', 'Appearance', 'Link with phone', 'About')
 boxes = []
 for n in re.findall(r'<node[^>]*>', s):
     b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
     t = re.search(r' text="([^"]*)"', n)
     if b and t and t.group(1):
         boxes.append((t.group(1), tuple(map(int, b.groups()))))
-found = [(t, b) for t, b in boxes if t in ('Accounts', 'General', 'Player', 'Language &amp; Location', 'Subtitles', 'Appearance', 'About')]
+found = [(t, b) for t, b in boxes if t in ('Accounts', 'General', 'Player', 'Language &amp; Location', 'Subtitles', 'Appearance', 'Link with phone', 'About')]
 if len(found) < 3:  # landscape is short: only the first pages are on the screen without scrolling
     print("NOT SHOWN (page list not found)")
 else:
@@ -605,7 +605,7 @@ audit_settings_pages() {
   local page
   fingerprint > /dev/null
   local esc
-  for page in "Accounts" "General" "Player" "Language & Location" "Subtitles" "Appearance" "About"; do
+  for page in "Accounts" "General" "Player" "Language & Location" "Subtitles" "Appearance" "Link with phone" "About"; do
     esc=$(printf '%s' "$page" | sed 's/&/\&amp;/g')
     if ! grep -qF "text=\"$esc\"" ui-fp.xml; then
       # the row of tabs is wider than the screen: scroll it sideways once (on the line of the tabs)
@@ -616,7 +616,7 @@ s = open('ui-fp.xml', errors='ignore').read()
 for n in re.findall(r'<node[^>]*>', s):
     t = re.search(r' text="([^"]*)"', n)
     b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
-    if t and b and t.group(1) in ('Accounts', 'General', 'Player', 'Language &amp; Location', 'Subtitles', 'Appearance', 'About'):
+    if t and b and t.group(1) in ('Accounts', 'General', 'Player', 'Language &amp; Location', 'Subtitles', 'Appearance', 'Link with phone', 'About'):
         x1, y1, x2, y2 = map(int, b.groups())
         print((y1 + y2) // 2)
         break
@@ -630,7 +630,7 @@ s = open('ui-fp.xml', errors='ignore').read()
 for n in re.findall(r'<node[^>]*>', s):
     t = re.search(r' text="([^"]*)"', n)
     b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
-    if t and b and t.group(1) in ('Accounts', 'General', 'Player', 'Language &amp; Location', 'Subtitles', 'Appearance', 'About'):
+    if t and b and t.group(1) in ('Accounts', 'General', 'Player', 'Language &amp; Location', 'Subtitles', 'Appearance', 'Link with phone', 'About'):
         x1, y1, x2, y2 = map(int, b.groups())
         print((x1 + x2) // 2)
         break
@@ -729,8 +729,8 @@ if get_root; then
   sleep 2
   adb shell dumpsys window windows | grep -E "mCurrentFocus" || true
   check_crash "sign-in back"
-  # The new Settings screen: open every page (0 Accounts ... 6 About), press Right and OK on the first option
-  for page in 0 1 2 3 4 5 6; do
+  # The new Settings screen: open every page (0 Often used ... 8 About), press Right and OK on the first option
+  for page in 0 1 2 3 4 5 6 7 8; do
     adb shell am start -n "$PKG/com.liskovsoft.smartyoutubetv2.tv.ui.settings.SettingsScreenActivity" --ei page $page || true
     sleep 7
     adb shell input keyevent KEYCODE_DPAD_RIGHT || true
@@ -747,7 +747,7 @@ if get_root; then
   done
   # Inline choice: open General, press OK on the first row (Boot to section) to unfold its list in the page,
   # then move down, pick a choice and check that nothing crashes
-  adb shell am start -n "$PKG/com.liskovsoft.smartyoutubetv2.tv.ui.settings.SettingsScreenActivity" --ei page 1 || true
+  adb shell am start -n "$PKG/com.liskovsoft.smartyoutubetv2.tv.ui.settings.SettingsScreenActivity" --ei page 2 || true
   sleep 7
   shot_if_wanted "settings-choice-before"
   # the left list has the focus: Right moves into the options (first row), then OK unfolds it

@@ -1,4 +1,4 @@
-# YouTv Plus
+# YouTV Plus
 
 The notes for AI assistants live in the docs folder: read [docs/CLAUDE.md](docs/CLAUDE.md) first, then
 [docs/TECHNICAL.md](docs/TECHNICAL.md) and [docs/AI_MEMORY.md](docs/AI_MEMORY.md).

@@ -331,7 +331,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         float density = getResources().getDisplayMetrics().density;
         float heightDp = grid.getHeight() / density;
 
-        float topDp = clampF(heightDp * 0.15f, 48f, 80f);                // room for the YouNew TV mark
+        float topDp = clampF(heightDp * 0.15f, 48f, 80f);                // room for the YouTV Plus mark
         float brandTopDp = clampF((topDp - 40f) * 0.5f, 6f, 20f);
         float bottomDp = 8f;
         float gapDp = heightDp >= 480f ? 22f : 0f;                       // Settings (the last entry) stands apart

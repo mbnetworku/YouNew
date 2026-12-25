@@ -60,6 +60,15 @@ open class ComplexImageCardView : ImageCardView {
         }
     }
 
+    /** YouNew: all cards of a row have the same height, but under a title of one line the details move up to it. */
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+
+        val title: TextView = findViewById(R.id.title_text) ?: return
+        val emptyLines = if (title.lineCount > 0) (title.maxLines - title.lineCount).coerceIn(0, 1) else 0
+        findViewById<TextView>(R.id.content_text)?.translationY = -emptyLines * title.lineHeight.toFloat()
+    }
+
     /**
      * Sets the badge text.
      */

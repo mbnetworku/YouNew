@@ -1,7 +1,5 @@
 package com.liskovsoft.smartyoutubetv2.common.misc;
 
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -13,6 +11,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.RequestOptions;
@@ -42,7 +41,7 @@ public class AccountChooserActivity extends MotherActivity {
     private View buildContent() {
         FrameLayout root = new FrameLayout(this);
         GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {Color.parseColor("#120E10"), Color.parseColor("#1C0F13"), Color.parseColor("#4A0E1E")});
+                new int[] {color(R.color.yn_who_start), color(R.color.yn_who_middle), color(R.color.yn_who_end)});
         root.setBackground(background);
 
         // YouNew: logo, accounts and "Watch as guest" stacked in one centred column that scrolls if the screen is
@@ -62,8 +61,8 @@ public class AccountChooserActivity extends MotherActivity {
         TextView logo = new TextView(this);
         logo.setText(R.string.app_name);
         logo.setTextSize(24);
-        logo.setTypeface(Typeface.DEFAULT_BOLD);
-        logo.setTextColor(Color.WHITE);
+        logo.setTypeface(AppLook.typeface(this, true));
+        logo.setTextColor(color(R.color.yn_text_strong));
         logo.setGravity(Gravity.CENTER_VERTICAL);
         logo.setCompoundDrawablePadding(dp(10));
         logo.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.younew_mark, 0, 0, 0);
@@ -108,16 +107,16 @@ public class AccountChooserActivity extends MotherActivity {
         TextView guest = new TextView(this);
         guest.setText(R.string.younew_watch_as_guest);
         guest.setTextSize(18);
-        guest.setTypeface(Typeface.DEFAULT_BOLD);
+        guest.setTypeface(AppLook.typeface(this, true));
         guest.setGravity(Gravity.CENTER);
         guest.setPadding(dp(28), dp(10), dp(28), dp(10));
         guest.setFocusable(true);
         guest.setClickable(true);
-        guest.setTextColor(Color.parseColor("#F1F1F1"));
-        guest.setBackground(pill("#33FFFFFF"));
+        guest.setTextColor(color(R.color.yn_text));
+        guest.setBackground(pill(color(R.color.yn_veil)));
         guest.setOnFocusChangeListener((v, focused) -> {
-            guest.setBackground(pill(focused ? "#F1F1F1" : "#33FFFFFF"));
-            guest.setTextColor(Color.parseColor(focused ? "#0F0F0F" : "#F1F1F1"));
+            guest.setBackground(pill(focused ? color(R.color.yn_pill) : color(R.color.yn_veil)));
+            guest.setTextColor(focused ? color(R.color.yn_on_pill) : color(R.color.yn_text));
         });
         guest.setOnClickListener(v -> choose(null));
         LinearLayout.LayoutParams guestLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -133,7 +132,7 @@ public class AccountChooserActivity extends MotherActivity {
     private View accountItem(Account account) {
         ImageView avatar = new ImageView(this);
         avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        avatar.setBackground(oval("#3A2A2E"));
+        avatar.setBackground(oval(color(R.color.yn_who_picture)));
         Glide.with(this)
                 .load(account.getAvatarImageUrl())
                 .apply(RequestOptions.circleCropTransform())
@@ -148,8 +147,8 @@ public class AccountChooserActivity extends MotherActivity {
         plus.setText("+");
         plus.setTextSize(64);
         plus.setGravity(Gravity.CENTER);
-        plus.setTextColor(Color.parseColor("#F1F1F1"));
-        plus.setBackground(oval("#40FFFFFF"));
+        plus.setTextColor(color(R.color.yn_text));
+        plus.setBackground(oval(color(R.color.yn_who_plus)));
         return item(plus, getString(R.string.younew_add_account), null, v -> {
             YTSignInPresenter.instance(this).start();
             finish();
@@ -176,8 +175,8 @@ public class AccountChooserActivity extends MotherActivity {
         TextView title = new TextView(this);
         title.setText(name);
         title.setTextSize(20);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(Color.parseColor("#F1F1F1"));
+        title.setTypeface(AppLook.typeface(this, true));
+        title.setTextColor(color(R.color.yn_text));
         title.setGravity(Gravity.CENTER);
         title.setSingleLine(true);
         item.addView(title);
@@ -186,7 +185,7 @@ public class AccountChooserActivity extends MotherActivity {
             TextView sub = new TextView(this);
             sub.setText(subtitle);
             sub.setTextSize(14);
-            sub.setTextColor(Color.parseColor("#AAAAAA"));
+            sub.setTextColor(color(R.color.yn_muted));
             sub.setGravity(Gravity.CENTER);
             sub.setSingleLine(true);
             item.addView(sub);
@@ -194,7 +193,7 @@ public class AccountChooserActivity extends MotherActivity {
 
         GradientDrawable ring = new GradientDrawable();
         ring.setShape(GradientDrawable.OVAL);
-        ring.setStroke(dp(4), Color.WHITE);
+        ring.setStroke(dp(4), color(R.color.yn_ring));
         item.setOnFocusChangeListener((v, focused) -> highlight(frame, ring, v, focused));
         // A mouse (TV box) lights the account under the pointer, the same as the remote's focus
         item.setOnHoverListener((v, event) -> {
@@ -220,18 +219,23 @@ public class AccountChooserActivity extends MotherActivity {
         finish();
     }
 
-    private GradientDrawable oval(String color) {
+    private GradientDrawable oval(int color) {
         GradientDrawable shape = new GradientDrawable();
         shape.setShape(GradientDrawable.OVAL);
-        shape.setColor(Color.parseColor(color));
+        shape.setColor(color);
         return shape;
     }
 
-    private GradientDrawable pill(String color) {
+    private GradientDrawable pill(int color) {
         GradientDrawable shape = new GradientDrawable();
-        shape.setColor(Color.parseColor(color));
+        shape.setColor(color);
         shape.setCornerRadius(dp(28));
         return shape;
+    }
+
+    /** One of the named colours, dark or white. */
+    private int color(int resId) {
+        return ContextCompat.getColor(this, resId);
     }
 
     private int dp(int value) {

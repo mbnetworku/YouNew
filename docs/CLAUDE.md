@@ -1,4 +1,4 @@
-# YouTv Plus: notes for Claude and other AI assistants
+# YouTV Plus: notes for Claude and other AI assistants
 
 Read this first, then [TECHNICAL.md](TECHNICAL.md) (how the project is built) and [AI_MEMORY.md](AI_MEMORY.md)
 (what has happened, what was decided, what is still open). Update `AI_MEMORY.md` at the end of every piece of work.
@@ -6,7 +6,7 @@ Read this first, then [TECHNICAL.md](TECHNICAL.md) (how the project is built) an
 (Claude Code loads a `CLAUDE.md` from the repository root automatically; the root file only points here.)
 
 ## The project in four lines
-- Android TV style YouTube client, fork of SmartTube, app id `com.younew.tv`, name **YouTv Plus**, minSdk 21, target 34.
+- Android TV style YouTube client, fork of SmartTube, app id `com.younew.tv`, name **YouTV Plus**, minSdk 21, target 34.
 - Used on an Android 5.1.1 TV box (KII PRO, 32-bit ARM, driven by a USB mouse, often no remote) and on the owner's phone.
 - Code: `smarttubetv/` (UI), `common/` (presenters, data), `leanback-1.0.0/` (modified sidebar), `MediaServiceCore/` (YouTube API).
 - Releases are built and published only by GitHub Actions (`.github/workflows/build-apk.yml`).
@@ -51,8 +51,10 @@ Read this first, then [TECHNICAL.md](TECHNICAL.md) (how the project is built) an
 | Sidebar | `leanback-1.0.0/.../HeadersSupportFragment.java`, `res/layout/icon_header_item.xml`, `drawable/header_item_*.xml` |
 | Auto update | `common/.../misc/AppUpdater.java`, `UpdateFileProvider.java`, manifest `<provider>`, `BootDialogPresenter` |
 | Sign-in | `tv/ui/signin/SignInFragment.java`, `YTSignInPresenter`, `WebBrowserActivity` |
+| Colours, fonts, hidden white look | `common/.../misc/AppLook.kt`, `values/younew_colors.xml`, `values-mcc999/`, `MainUISettingsPresenter.appendFonts` |
+| Cards, row titles, channel page | `VideoCardPresenter`, `ComplexImageView`, `CustomListRowPresenter`, `ChannelTitlePresenter`, `ChannelPresenter` |
 | History | `VideoStateService`, `BrowsePresenter`, `SidebarService`, `NoHistoryError` |
-| Icons | `smarttubetv/src/main/res/drawable-nodpi/younew_ic_*.png`, `mipmap-nodpi/app_*.png` |
+| Icons | `smarttubetv/src/main/res/drawable-nodpi/younew_ic_*.png`, `mipmap-nodpi/app_*.png`, `mipmap-anydpi-v26/app_icon.xml`, `drawable/younew_icon_*.xml` |
 | CI and tests | `.github/workflows/build-apk.yml`, `.github/scripts/smoke-test.sh` |
 
 ## Things that went wrong before (do not repeat)

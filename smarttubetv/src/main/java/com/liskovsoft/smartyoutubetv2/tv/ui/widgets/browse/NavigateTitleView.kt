@@ -209,9 +209,11 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
         }
 
         // YouNew: the open sidebar covers this place (its name was hidden behind the search box)
-        findViewById<View>(R.id.search_pill)?.let { pill ->
-            if (pill.visibility != View.GONE) {
-                pill.visibility = searchVisibility
+        for (id in SEARCH_BUTTONS) {
+            findViewById<View>(id)?.let { button ->
+                if (button.visibility != View.GONE) {
+                    button.visibility = searchVisibility
+                }
             }
         }
 
@@ -260,6 +262,7 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
         if (searchPill != null) {
             searchPill.setOnClickListener { SearchPresenter.instance(context).startSearch(null) }
         }
+        findViewById<View>(R.id.voice_button)?.setOnClickListener { SearchPresenter.instance(context).startVoiceInPanel() }
 
         // YouNew: topic buttons (Music, Gaming, News, Sports) open a search for that topic
         for (chipId in TOPIC_BUTTONS) {
@@ -313,7 +316,9 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
         isGlobalClockEnabled = GeneralData.instance(context).isGlobalClockEnabled
 
         searchOrbView!!.visibility = if (isSearchOrbEnabled) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.search_pill)?.visibility = if (isSearchOrbEnabled) View.VISIBLE else View.GONE
+        for (id in SEARCH_BUTTONS) {
+            findViewById<View>(id)?.visibility = if (isSearchOrbEnabled) View.VISIBLE else View.GONE
+        }
         accountView!!.visibility = if (isAccountViewEnabled) View.VISIBLE else View.GONE
         languageView!!.visibility = if (isLanguageViewEnabled) View.VISIBLE else View.GONE
         globalClock!!.visibility = if (isGlobalClockEnabled) View.VISIBLE else View.GONE
@@ -430,6 +435,7 @@ class NavigateTitleView : TitleView, OnDataChange, AccountChangeListener {
     }
 
     companion object {
+        private val SEARCH_BUTTONS = intArrayOf(R.id.voice_button, R.id.search_pill)
         private val TOPIC_BUTTONS = intArrayOf(R.id.chip_music, R.id.chip_gaming, R.id.chip_news, R.id.chip_sports)
 
         private fun loadIcon(context: Context, view: SearchOrbView, url: String?, iconWidth: Int, iconHeight: Int, useCache: Boolean) {

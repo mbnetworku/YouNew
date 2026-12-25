@@ -1,5 +1,5 @@
 <resources translatable="false">
-    <string name="search_label">YouTv Plus</string>
-    <string name="settings_description">YouTv Plus Videos</string>
+    <string name="search_label">YouTV Plus</string>
+    <string name="settings_description">YouTV Plus Videos</string>
     <string name="search_authority">com.younew.tv.search_provider</string>
 </resources>

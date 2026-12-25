@@ -11,12 +11,22 @@
     <dimen name="browse_row_card_height">202.5dp</dimen>
     <dimen name="browse_row_horizontal_spacing">18dp</dimen>
     <dimen name="browse_row_start_padding">6dp</dimen>
+    <!-- A channel page has no side menu: it needs a margin of its own -->
+    <!-- The text of an empty page: as wide as the place next to the open side menu -->
+    <dimen name="lb_error_message_max_width">400dp</dimen>
+    <dimen name="channel_page_start">48dp</dimen>
+    <dimen name="channel_title_height">116dp</dimen>
     <!-- Match YouTube TV's broad, compact search pill and raised top control line. -->
     <dimen name="browse_title_start_margin">10dp</dimen>
     <dimen name="browse_search_pill_width">250dp</dimen>
     <dimen name="browse_search_pill_height">30dp</dimen>
     <!-- text_badge_image_view.xml, default: 12sp -->
-    <dimen name="card_badge_text_size">14sp</dimen>
+    <dimen name="card_badge_text_size">13sp</dimen>
+    <!-- YouNew: the texts start where the picture starts, and nobody needs a shadow on a dark screen (it was a dark box) -->
+    <dimen name="lb_basic_card_info_padding_horizontal">1dp</dimen>
+    <dimen name="lb_basic_card_info_padding_top">9dp</dimen>
+    <dimen name="lb_material_shadow_focused_z">0dp</dimen>
+    <dimen name="lb_browse_headers_z">10dp</dimen>
 
     <dimen name="shorts_card_width">120dp</dimen>
     <dimen name="shorts_card_height">200dp</dimen>

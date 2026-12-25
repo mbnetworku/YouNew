@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme/header.svg" alt="YouNew TV: YouTube videos on your TV, made for the remote" width="100%">
+  <img src="docs/readme/header.svg" alt="YouTV Plus: YouTube videos on your TV, made for the remote" width="100%">
 </p>
 
 <p align="center">
@@ -12,14 +12,14 @@
   <a href="#questions">Questions</a>
 </p>
 
-YouNew TV plays YouTube videos on Android TV boxes, smart TVs, tablets and phones. It opens without an account, every
+YouTV Plus plays YouTube videos on Android TV boxes, smart TVs, tablets and phones. It opens without an account, every
 screen can be used with the arrow keys of a remote, and it keeps itself up to date.
 
-![Player settings with the playback choices open](docs/readme/settings-player.jpg)
+![Settings with the most used options on the first page](docs/readme/settings.jpg)
 
 ## What you get
 
-**A player for the sofa.** One row of buttons, and the next videos right below the picture. Let the next video start by
+**A player for the sofa.** One row of buttons, and two rows of next videos below them while the video stays in sight. Let the next video start by
 itself, repeat the same one, or stop at the end. Sponsor parts can be skipped; this is off until you turn it on.
 
 **Every kind of video in the sidebar.** Home, Shorts, News, Live, Subscriptions, Music, Gaming, History and Playlists. The rows
@@ -41,19 +41,40 @@ right, and choices open in place.
 | --- | --- |
 | ![Empty subscriptions page with a button to find videos](docs/readme/subscriptions.jpg) | ![Appearance page of the settings](docs/readme/settings-appearance.jpg) |
 
-## New in 33.29
+## What's new
+
+**33.31**
+
+- New name and new logo: YouTV Plus.
+- Channel pages have a new top: picture, name, subscribers, and buttons to subscribe, search and sort.
+- Clearer cards: bold titles, the length of a video in a small rounded box, and the row you are in stands out.
+- A microphone next to the search box on Home.
+- Previews: a video can play in its picture while you stay on it, without or with sound. Off until you turn it on.
+- Choose the font of the app in **Settings > Appearance**.
+- **Settings** can link your phone with a TV code and pause the search history.
+- The menu of a video begins with the useful things; *Block* and *Not interested* are at the end.
+
+**33.30**
+
+- The search box on Home opens the new Search page.
+- **Down** in the player shows two small rows, with the video in sight above them.
+- Quick presses to the left and right are no longer lost.
+- Settings open with the options you need most.
+- Signing in is easier: scan a QR code, or use Google's page with the remote.
+- Arabic pages are lined up properly.
+
+**33.29**
 
 - Videos start more evenly: the rare start that took 25 seconds is gone.
 - Quick presses forward and back no longer stop the video for a long time.
-- The Shorts page fills faster.
-- A changed setting is kept, even if the box is switched off a moment later.
+- The Shorts page fills faster, and a changed setting is always kept.
 - 4K is chosen only when the screen can show it, so 1080p screens load less.
 - Connections on Android 5.0 to 7.0 were renewed.
 
 Measured on one Android 12 TV box with fast internet: a video starts in about 2 seconds when the app is already open, and
 most jumps take 0.3 to 2 seconds. The very first video after an install takes longer, once.
 
-Version 33.29 is the newest source code. The published download can be older; its number is on the
+This list describes the source code. The published download can be a little older; its number is on the
 [Releases page](https://github.com/mbnetworku/YouNew/releases).
 
 ## Download
@@ -65,7 +86,7 @@ Version 33.29 is the newest source code. The published download can be older; it
 | [`YouTvPlus-arm64-v8a.apk`](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus-arm64-v8a.apk) | Newer 64-bit boxes, tablets and phones. Smaller file. |
 | [`YouTvPlus-x86.apk`](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus-x86.apk) | Emulators and x86 devices. |
 
-The files and the launcher picture still carry the app's earlier name, YouTv Plus. It is the same app.
+The app was called YouNew TV for a while. It is the same app, and your settings stay when you update.
 
 ## Install
 
@@ -142,6 +163,6 @@ described in [docs/TECHNICAL.md](docs/TECHNICAL.md).
 ## Licence and credits
 
 MIT, see [LICENSE](LICENSE). Included libraries and some single files have their own licences, named in their folders or at the
-top of the file. YouNew TV is based on [SmartTube](https://github.com/yuliskov/SmartTube) by Yurii Liskov and contributors.
+top of the file. YouTV Plus is based on [SmartTube](https://github.com/yuliskov/SmartTube) by Yurii Liskov and contributors.
 
-YouNew TV is an independent project. It is not made, checked or supported by Google or YouTube.
+YouTV Plus is an independent project. It is not made, checked or supported by Google or YouTube.

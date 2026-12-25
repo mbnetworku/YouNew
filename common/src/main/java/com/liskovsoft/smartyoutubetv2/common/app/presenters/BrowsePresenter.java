@@ -626,6 +626,14 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         continueGroup(group);
     }
 
+    /**
+     * YouNew: another page takes the place of this one. Its own loading starts a moment later (onSectionFocused), and a
+     * list that arrived in between was shown on the wrong page: the games stood under "History".
+     */
+    public void onSectionLeft() {
+        disposeActions();
+    }
+
     @Override
     public void onSectionFocused(int sectionId) {
         if (sectionId != MediaGroup.TYPE_SEARCH) {
@@ -1128,6 +1136,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             if (isHistorySection() && !VideoStateService.instance(getContext()).isEmpty()) {
                 getView().showProgressBar(false);
                 VideoGroup videoGroup = VideoGroup.from(getCurrentSection());
+                videoGroup.setAction(VideoGroup.ACTION_REPLACE);
                 appendLocalHistory(videoGroup);
                 getView().updateSection(videoGroup);
                 completeLocalHistory(videoGroup);

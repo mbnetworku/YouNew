@@ -10,7 +10,6 @@ import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.RectF
 import android.graphics.Shader
-import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
@@ -26,6 +25,7 @@ import com.bumptech.glide.request.target.SimpleTarget
 import com.bumptech.glide.request.transition.Transition
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerUI
+import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
 import com.liskovsoft.smartyoutubetv2.tv.R
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil
 
@@ -152,7 +152,7 @@ open class ShortsOverlayView(context: Context) : FrameLayout(context) {
             }
 
             label.setTextColor(if (selected) Color.WHITE else Color.parseColor("#CCCCCC"))
-            label.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            label.typeface = AppLook.typeface(context, selected)
         }
     }
 
@@ -174,7 +174,7 @@ open class ShortsOverlayView(context: Context) : FrameLayout(context) {
         mTitle = TextView(context)
         mTitle.setTextColor(Color.WHITE)
         mTitle.textSize = 22f
-        mTitle.typeface = Typeface.DEFAULT_BOLD
+        mTitle.typeface = AppLook.typeface(context, true)
         mTitle.maxLines = 2 // YouNew: 2 lines max, long titles must not push the buttons off screen
         mTitle.ellipsize = TextUtils.TruncateAt.END
         mTitle.setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xCC000000.toInt()) // stays readable over the video (upright phone)

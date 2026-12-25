@@ -7,13 +7,13 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
+import android.util.AttributeSet
 import android.view.FocusFinder
 import android.view.Gravity
 import android.view.View
@@ -34,6 +34,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.search.MediaServiceSearc
 import com.liskovsoft.smartyoutubetv2.common.app.models.search.vineyard.Tag
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.VideoActionPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter
+import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData
 import com.liskovsoft.smartyoutubetv2.tv.R
 import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter
@@ -257,14 +258,14 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
         // The typed text
         val newQuery = TextView(context)
         query = newQuery
-        newQuery.setTextColor(Color.WHITE)
+        newQuery.setTextColor(ContextCompat.getColor(context, R.color.yn_text_strong))
         newQuery.textSize = 16f
         newQuery.setSingleLine(true)
         newQuery.ellipsize = TextUtils.TruncateAt.START
         newQuery.gravity = Gravity.CENTER_VERTICAL
         newQuery.setPadding(dp(18), 0, dp(18), 0)
         val queryBg = GradientDrawable()
-        queryBg.setColor(0xFF272727.toInt())
+        queryBg.setColor(ContextCompat.getColor(context, R.color.yn_button))
         queryBg.cornerRadius = dp(22).toFloat()
         newQuery.background = queryBg
         showQuery()
@@ -378,9 +379,9 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
 
         val label = TextView(context)
         label.setText(R.string.younew_watch_again)
-        label.setTextColor(0xFFAAAAAA.toInt())
+        label.setTextColor(ContextCompat.getColor(context, R.color.yn_muted))
         label.textSize = 14f
-        label.typeface = Typeface.DEFAULT_BOLD
+        label.typeface = AppLook.typeface(context, true)
         val labelLp = LinearLayout.LayoutParams(-2, -2)
         labelLp.topMargin = dp(20)
         labelLp.bottomMargin = dp(10)
@@ -490,7 +491,7 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
             return
         }
         query?.text = heard.ifEmpty { context.getString(R.string.younew_listening) }
-        query?.setTextColor(Color.WHITE)
+        query?.setTextColor(ContextCompat.getColor(context, R.color.yn_text_strong))
     }
 
     private fun showQuery() {
@@ -501,10 +502,10 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
             val isAppLanguage = language.code.substringBefore('-') == resources.configuration.locale.language
             query.text = if (isAppLanguage) context.getString(R.string.younew_search_hint)
                 else language.search.lowercase().replaceFirstChar { it.uppercase() }
-            query.setTextColor(0xFF9A9A9A.toInt())
+            query.setTextColor(ContextCompat.getColor(context, R.color.yn_hint))
         } else {
             query.text = text
-            query.setTextColor(Color.WHITE)
+            query.setTextColor(ContextCompat.getColor(context, R.color.yn_text_strong))
         }
     }
 
@@ -559,7 +560,7 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
         chip.text = text
         chip.textSize = 14f
         chip.textAlignment = View.TEXT_ALIGNMENT_VIEW_START // Arabic suggestions stay next to their icon too
-        chip.typeface = Typeface.DEFAULT_BOLD
+        chip.typeface = AppLook.typeface(context, true)
         chip.setSingleLine(true)
         chip.ellipsize = TextUtils.TruncateAt.END
         chip.gravity = Gravity.CENTER_VERTICAL
@@ -568,7 +569,7 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
         chip.isClickable = true
 
         val lit = GradientDrawable()
-        lit.setColor(0xFFF1F1F1.toInt())
+        lit.setColor(ContextCompat.getColor(context, R.color.yn_pill))
         lit.cornerRadius = dp(8).toFloat()
         val states = StateListDrawable()
         states.addState(intArrayOf(android.R.attr.state_focused), lit)
@@ -576,11 +577,12 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
         states.addState(intArrayOf(android.R.attr.state_pressed), lit)
         states.addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
         chip.background = states
+        val onPill = ContextCompat.getColor(context, R.color.yn_on_pill)
         // Dark text on the white pill when focused, hovered or pressed (a finger presses without focusing)
         val colors = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf(android.R.attr.state_hovered),
                 intArrayOf(android.R.attr.state_pressed), intArrayOf()),
-            intArrayOf(0xFF0F0F0F.toInt(), 0xFF0F0F0F.toInt(), 0xFF0F0F0F.toInt(), 0xFFF1F1F1.toInt())
+            intArrayOf(onPill, onPill, onPill, ContextCompat.getColor(context, R.color.yn_text))
         )
         chip.setTextColor(colors)
         ContextCompat.getDrawable(context, R.drawable.younew_ic_search)?.mutate()?.let { drawable ->
@@ -602,13 +604,17 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     /** The round microphone button (voice search): dark, white when focused (like YouTube TV). */
-    internal class MicButton(context: Context) : View(context) {
+    internal class MicButton @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
         /** Red while the app listens. */
         var listening = false
             set(value) {
                 field = value
                 invalidate()
             }
+        private val pill = ContextCompat.getColor(context, R.color.yn_pill)
+        private val onPill = ContextCompat.getColor(context, R.color.yn_on_pill)
+        private val button = ContextCompat.getColor(context, R.color.yn_button)
+        private val lines = ContextCompat.getColor(context, R.color.yn_text)
         private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val glyph = Paint(Paint.ANTI_ALIAS_FLAG)
         private val rect = RectF()
@@ -631,10 +637,10 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
             val cy = height / 2f
             val r = minOf(width, height) / 2f
 
-            fillPaint.color = if (listening) 0xFFFF0033.toInt() else if (active) 0xFFF1F1F1.toInt() else 0xFF272727.toInt()
+            fillPaint.color = if (listening) 0xFFFF0033.toInt() else if (active) pill else button
             canvas.drawCircle(cx, cy, r, fillPaint)
 
-            glyph.color = if (active && !listening) 0xFF0F0F0F.toInt() else 0xFFF1F1F1.toInt()
+            glyph.color = if (listening) 0xFFF1F1F1.toInt() else if (active) onPill else lines
             glyph.style = Paint.Style.FILL
             // the capsule
             rect.set(cx - r * 0.2f, cy - r * 0.5f, cx + r * 0.2f, cy + r * 0.12f)

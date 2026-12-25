@@ -15,6 +15,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.BitmapTransitionOptions
+import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
 
 /**
  * YouNew: the music player ("Display: Artwork" in YouTube's TV player). Covers the video with the square cover of the
@@ -51,8 +52,8 @@ class MusicArtworkView(context: Context) : FrameLayout(context) {
         }
         addView(mCover)
 
-        addText(mTitle, 22f, Color.WHITE, Typeface.DEFAULT_BOLD)
-        addText(mArtist, 15f, 0xFFCCCCCC.toInt(), Typeface.DEFAULT)
+        addText(mTitle, 22f, Color.WHITE, AppLook.typeface(context, true))
+        addText(mArtist, 15f, 0xFFCCCCCC.toInt(), AppLook.typeface(context, false))
     }
 
     /** Adds one centred line of text. */

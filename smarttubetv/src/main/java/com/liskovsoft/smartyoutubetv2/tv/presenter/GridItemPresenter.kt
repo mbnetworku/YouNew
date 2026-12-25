@@ -1,6 +1,5 @@
 package com.liskovsoft.smartyoutubetv2.tv.presenter
 
-import android.graphics.Color
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.TextView
@@ -23,7 +22,7 @@ open class GridItemPresenter(private val mainFragment: Fragment?) : Presenter() 
         view.isFocusableInTouchMode = true
         ViewUtil.enableSingleClick(view) // one mouse click
         view.setBackgroundColor(ContextCompat.getColor(parent.context, R.color.card_default_background))
-        view.setTextColor(Color.WHITE)
+        view.setTextColor(ContextCompat.getColor(parent.context, R.color.yn_text_strong))
         view.gravity = Gravity.CENTER
         return ViewHolder(view)
     }

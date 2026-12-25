@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
@@ -14,6 +13,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
 
 /**
  * YouNew: the YouTube-like layer over the video.
@@ -95,7 +95,7 @@ open class PlayerOverlayView(context: Context) : FrameLayout(context) {
         mTitle = TextView(context)
         mTitle.setTextColor(Color.WHITE)
         mTitle.textSize = 20f
-        mTitle.typeface = Typeface.DEFAULT_BOLD
+        mTitle.typeface = AppLook.typeface(context, true)
         mTitle.maxLines = 2
         mTitle.ellipsize = TextUtils.TruncateAt.END
         mTitle.setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xCC000000.toInt())
@@ -144,7 +144,7 @@ open class PlayerOverlayView(context: Context) : FrameLayout(context) {
         mPill = TextView(context)
         mPill.setTextColor(Color.WHITE)
         mPill.textSize = 16f
-        mPill.typeface = Typeface.DEFAULT_BOLD
+        mPill.typeface = AppLook.typeface(context, true)
         mPill.gravity = Gravity.CENTER
         mPill.setPadding(dp(18), dp(9), dp(18), dp(9))
         val pillBg = GradientDrawable()

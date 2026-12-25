@@ -1,7 +1,16 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
@@ -11,7 +20,9 @@ import android.widget.ImageView.ScaleType
 import android.widget.ProgressBar
 import android.widget.RelativeLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import com.bumptech.glide.Glide
+import com.liskovsoft.sharedutils.helpers.Helpers
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils
 import com.liskovsoft.smartyoutubetv2.tv.R
@@ -35,6 +46,7 @@ class ComplexImageView : RelativeLayout {
     private var videoRef: WeakReference<Video>? = null
     private var isPreviewUrlEnabled = false
     private var mute = false
+    private var cornerCover: Drawable? = null
 
     constructor(context: Context) : super(context)
     constructor(context: Context, attrs: AttributeSet?) : super(context, attrs)
@@ -43,7 +55,9 @@ class ComplexImageView : RelativeLayout {
     init {
         inflate(context, R.layout.text_badge_image_view, this)
         mainImage = findViewById(R.id.main_image)
-        badgeText = findViewById(R.id.extra_text_badge)
+        badgeText = findViewById<TextView>(R.id.extra_text_badge).also {
+            it.background = GradientDrawable().apply { cornerRadius = BADGE_CORNER_DP * resources.displayMetrics.density }
+        }
         progressBar = findViewById(R.id.clip_progress)
         progressContainer = findViewById(R.id.clip_info)
         previewContainer = findViewById(R.id.preview_container)
@@ -85,8 +99,9 @@ class ComplexImageView : RelativeLayout {
         }
     }
 
+    /** The colour behind the badge (a small box with round corners). */
     fun setBadgeColor(color: Int) {
-        badgeText?.setBackgroundColor(color)
+        (badgeText?.background as? GradientDrawable)?.setColor(color)
     }
 
     /**
@@ -156,9 +171,25 @@ class ComplexImageView : RelativeLayout {
             previewPlayer = player
             previewContainer?.addView(player, FrameLayout.LayoutParams(previewWidth, previewHeight))
             previewContainer?.visibility = View.VISIBLE
+            roundPreviewCorners()
         }
 
         player.openVideo(video)
+    }
+
+    /**
+     * YouNew: a playing video can't be cut to round corners, so its corners are painted over in the colour of the page.
+     */
+    private fun roundPreviewCorners() {
+        val container = previewContainer ?: return
+
+        if (cornerCover == null) {
+            val radius = PICTURE_CORNER_DP * resources.displayMetrics.density
+            cornerCover = CornerCover(ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.shelfBackground)), radius).also {
+                it.setBounds(0, 0, previewWidth, previewHeight)
+                container.overlay.add(it)
+            }
+        }
     }
 
     @JvmOverloads
@@ -225,6 +256,35 @@ class ComplexImageView : RelativeLayout {
     private fun getVideo(): Video? = videoRef?.get()
 
     private companion object {
-        const val PLAYER_START_DELAY_MS = 2_000L
+        const val PLAYER_START_DELAY_MS = 1_500L
+        const val BADGE_CORNER_DP = 4f
+        const val PICTURE_CORNER_DP = 12f
+    }
+
+    /** Paints the four corners outside of a rounded box. */
+    private class CornerCover(color: Int, private val radius: Float) : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        private val corners = Path()
+
+        override fun onBoundsChange(bounds: Rect) {
+            val box = RectF(bounds)
+            corners.reset()
+            corners.fillType = Path.FillType.EVEN_ODD
+            corners.addRect(box, Path.Direction.CW)
+            corners.addRoundRect(box, radius, radius, Path.Direction.CW)
+        }
+
+        override fun draw(canvas: Canvas) = canvas.drawPath(corners, paint)
+
+        override fun setAlpha(alpha: Int) {
+            paint.alpha = alpha
+        }
+
+        override fun setColorFilter(filter: ColorFilter?) {
+            paint.colorFilter = filter
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 }

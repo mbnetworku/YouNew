@@ -22,6 +22,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.search.SearchPanelFragment
 import com.liskovsoft.smartyoutubetv2.tv.ui.settings.SettingsPanelFragment
 
 open class BrowseSectionFragmentFactory @JvmOverloads constructor(
+    private val mOnSectionLeft: Runnable? = null,
     private val mSectionSelectedListener: OnSectionSelectedListener? = null
 ) : BrowseSupportFragment.FragmentFactory<Fragment>() {
     private var mCurrentFragment: Fragment? = null
@@ -64,6 +65,7 @@ open class BrowseSectionFragmentFactory @JvmOverloads constructor(
         }
 
         if (fragment != null) {
+            mOnSectionLeft?.run() // YouNew: before the next page is there, or it could get the videos of this one
             mCurrentFragment = fragment
 
             runListeners(row)

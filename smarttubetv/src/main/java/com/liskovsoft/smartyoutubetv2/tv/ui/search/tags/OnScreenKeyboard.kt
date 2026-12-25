@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
@@ -16,6 +15,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
+import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
+import com.liskovsoft.smartyoutubetv2.tv.R
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData
 import kotlin.math.roundToInt
 
@@ -197,15 +199,16 @@ class OnScreenKeyboard(context: Context, private val listener: Listener) : Linea
         key.setSingleLine(true)
         val small = keyDp < 26 // shrunk keys: smaller letters, so the side labels still fit
         key.textSize = (if (label.length > 1) (if (small || label.length > 9) 9 else 11) else (if (small) 15 else 17)).toFloat()
-        key.typeface = if (label.length > 1) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        key.typeface = AppLook.typeface(context, label.length > 1)
         key.isFocusable = true
         key.isClickable = true
         key.setOnClickListener(onClick)
         key.background = keyBackground(context, pill)
         // Dark text on the white box of a focused or pressed key (a finger presses without focusing)
+        val onPill = ContextCompat.getColor(context, R.color.yn_on_pill)
         key.setTextColor(ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf(android.R.attr.state_pressed), intArrayOf()),
-            intArrayOf(Color.parseColor("#0F0F0F"), Color.parseColor("#0F0F0F"), Color.parseColor("#D0D0D0"))
+            intArrayOf(onPill, onPill, ContextCompat.getColor(context, R.color.yn_key))
         ))
         // Mouse: hovering a key focuses it, so the highlight follows the pointer
         key.setOnHoverListener { v, _ ->
@@ -328,14 +331,14 @@ class OnScreenKeyboard(context: Context, private val listener: Listener) : Linea
 
         private fun keyBackground(context: Context, pill: Boolean): StateListDrawable {
             val focused = GradientDrawable()
-            focused.setColor(Color.parseColor("#F1F1F1"))
+            focused.setColor(ContextCompat.getColor(context, R.color.yn_pill))
             focused.cornerRadius = dp(context, 8).toFloat()
             val states = StateListDrawable()
             states.addState(intArrayOf(android.R.attr.state_focused), focused)
             states.addState(intArrayOf(android.R.attr.state_pressed), focused)
             if (pill) {
                 val grey = GradientDrawable()
-                grey.setColor(Color.parseColor("#272727"))
+                grey.setColor(ContextCompat.getColor(context, R.color.yn_button))
                 grey.cornerRadius = dp(context, 6).toFloat()
                 states.addState(intArrayOf(), grey)
             } else {

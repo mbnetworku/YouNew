@@ -5,8 +5,10 @@ import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
 import android.widget.EditText;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import com.liskovsoft.sharedutils.helpers.KeyHelpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.R;
@@ -36,6 +38,20 @@ public class SimpleEditDialog {
         show(context, dialogTitle, dialogTitle, defaultValue, onChange, onDismiss, true);
     }
 
+    /** YouNew: round corners, and buttons that are white when they have the focus, like everywhere in the app. */
+    private static void styleDialog(AlertDialog dialog) {
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(R.drawable.younew_dialog_bg);
+        }
+
+        for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
+            Button button = dialog.getButton(which);
+            button.setBackgroundResource(R.drawable.younew_dialog_button_bg);
+            button.setTextColor(ContextCompat.getColorStateList(dialog.getContext(), R.color.younew_dialog_button_text));
+            button.setAllCaps(false);
+        }
+    }
+
     private static void show(Context context, String dialogTitle, String dialogHint, String defaultValue, OnChange onChange, Runnable onDismiss, boolean isPassword) {
         AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.AppDialog);
         LayoutInflater inflater = LayoutInflater.from(context);
@@ -48,7 +64,7 @@ public class SimpleEditDialog {
         KeyHelpers.fixShowKeyboard(editField);
 
         editField.setText(defaultValue);
-        editField.setHint(dialogHint);
+        editField.setHint(dialogTitle != null && dialogTitle.equals(dialogHint) ? null : dialogHint); // not the same words twice
         editField.setNextFocusDownId(android.R.id.button1); // OK button
 
         if (defaultValue != null) { // move cursor to the end
@@ -89,6 +105,8 @@ public class SimpleEditDialog {
             MessageHelpers.showMessage(context, e.getMessage());
             return;
         }
+
+        styleDialog(configDialog);
 
         configDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener((view) -> {
             String newValue = editField.getText().toString();

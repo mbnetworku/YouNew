@@ -1,4 +1,4 @@
-# YouTv Plus: technical guide
+# YouTV Plus: technical guide
 
 For people (and AI assistants) who build, change or release the app. The user-facing text is in the
 [README](../README.md); instructions for AI assistants are in [CLAUDE.md](CLAUDE.md); the project's running
@@ -12,7 +12,7 @@ An Android TV style YouTube client for TV boxes, TVs, phones and tablets. It is 
 | Item | Value |
 | --- | --- |
 | App id | `com.younew.tv` (flavor `stfdroid`; two builds: normal = Android 5+, `-PyounewModern` = Android 8+) |
-| App name | YouTv Plus |
+| App name | YouTV Plus |
 | Android | minSdk 21 (Android 5.0), compile and target 34 |
 | Languages | Java (UI, presenters), Kotlin (YouTube API module), XML |
 | Version | `versionCode` / `versionName` in `smarttubetv/build.gradle` (raise both on every release) |
@@ -34,7 +34,7 @@ An Android TV style YouTube client for TV boxes, TVs, phones and tablets. It is 
 | `.github/` | `workflows/build-apk.yml` (build, test, release) and `scripts/smoke-test.sh` (emulator test) |
 | `docs/` | This guide, `CLAUDE.md`, `AI_MEMORY.md`, the README banner |
 
-## Main parts of the YouTv Plus changes
+## Main parts of the YouTV Plus changes
 
 ### Settings panel (`smarttubetv/.../tv/ui/settings/`)
 - `SettingsPanelView`: one plain Android view. The pages (Accounts, General, Player, Language, Subtitles,

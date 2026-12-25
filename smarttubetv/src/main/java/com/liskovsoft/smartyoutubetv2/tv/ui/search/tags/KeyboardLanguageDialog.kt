@@ -5,7 +5,6 @@ import android.app.Dialog
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
@@ -19,6 +18,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
+import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData
 import com.liskovsoft.smartyoutubetv2.tv.R
 
@@ -38,9 +39,9 @@ class KeyboardLanguageDialog(private val owner: Context, private val onPicked: (
         val card = LinearLayout(owner)
         card.orientation = LinearLayout.VERTICAL
         card.setPadding(dp(18), dp(18), dp(18), dp(8))
-        card.background = rounded(0xFF181818.toInt(), 16)
-        card.addView(text(R.string.younew_language_title, 17f, Color.WHITE, true))
-        val about = text(R.string.younew_language_about, 13f, 0xFFAAAAAA.toInt(), false)
+        card.background = rounded(ContextCompat.getColor(owner, R.color.yn_dialog), 16)
+        card.addView(text(R.string.younew_language_title, 17f, ContextCompat.getColor(owner, R.color.yn_text_strong), true))
+        val about = text(R.string.younew_language_about, 13f, ContextCompat.getColor(owner, R.color.yn_muted), false)
         about.setPadding(0, dp(6), 0, dp(8))
         card.addView(about)
 
@@ -89,7 +90,7 @@ class KeyboardLanguageDialog(private val owner: Context, private val onPicked: (
 
     /** A small grey title above a group. */
     private fun addHeader(textId: Int) {
-        val header = text(textId, 12f, 0xFFAAAAAA.toInt(), true)
+        val header = text(textId, 12f, ContextCompat.getColor(owner, R.color.yn_muted), true)
         header.setPadding(0, dp(10), 0, dp(8))
         list.addView(header)
     }
@@ -101,14 +102,14 @@ class KeyboardLanguageDialog(private val owner: Context, private val onPicked: (
         row.setPadding(dp(12), 0, dp(12), 0)
         row.isFocusable = true
         row.isClickable = true
-        val lit = rounded(0xFFF1F1F1.toInt(), 8)
+        val lit = rounded(ContextCompat.getColor(owner, R.color.yn_pill), 8)
         val background = StateListDrawable()
         ACTIVE.forEach { background.addState(it, lit) }
-        background.addState(intArrayOf(), rounded(0xFF272727.toInt(), 8))
+        background.addState(intArrayOf(), rounded(ContextCompat.getColor(owner, R.color.yn_button), 8))
         row.background = background
 
-        val dark = 0xFF0F0F0F.toInt()
-        val colors = ColorStateList(ACTIVE + arrayOf(intArrayOf()), intArrayOf(dark, dark, dark, 0xFFF1F1F1.toInt()))
+        val onPill = ContextCompat.getColor(owner, R.color.yn_on_pill)
+        val colors = ColorStateList(ACTIVE + arrayOf(intArrayOf()), intArrayOf(onPill, onPill, onPill, ContextCompat.getColor(owner, R.color.yn_text)))
         val name = text(0, 15f, 0, true)
         name.text = language.name
         name.setTextColor(colors)
@@ -149,7 +150,7 @@ class KeyboardLanguageDialog(private val owner: Context, private val onPicked: (
         view.textSize = size
         view.setTextColor(color)
         if (bold) {
-            view.typeface = Typeface.DEFAULT_BOLD
+            view.typeface = AppLook.typeface(owner, true)
         }
         return view
     }

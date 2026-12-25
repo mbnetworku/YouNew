@@ -25,6 +25,7 @@ import android.widget.RadioButton
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionCategory
@@ -73,6 +74,15 @@ class SettingsPanelView(
         fun onClose()
     }
 
+    // The colours, dark or white
+    private val textColor = ContextCompat.getColor(context, R.color.yn_text_strong)
+    private val mutedColor = ContextCompat.getColor(context, R.color.yn_muted)
+    private val pillColor = ContextCompat.getColor(context, R.color.yn_pill)
+    private val onPillColor = ContextCompat.getColor(context, R.color.yn_on_pill_strong)
+    private val cardColor = ContextCompat.getColor(context, R.color.yn_card)
+    private val focusColor = ContextCompat.getColor(context, R.color.yn_focus)
+    private val hoverColor = ContextCompat.getColor(context, R.color.yn_hover)
+    private val pressedColor = ContextCompat.getColor(context, R.color.yn_pressed)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val pageViews: MutableList<View> = ArrayList()
     private val rows: MutableList<View> = ArrayList()
@@ -376,7 +386,7 @@ class SettingsPanelView(
         bar.addView(tabScroll, tabScrollParams)
         root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
-        val onPill = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()), intArrayOf(Color.BLACK, TEXT))
+        val onPill = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()), intArrayOf(onPillColor, textColor))
 
         for (index in pages.indices) {
             val tab = LinearLayout(context)
@@ -389,7 +399,7 @@ class SettingsPanelView(
             ViewUtil.enableSingleClick(tab)
             tab.background = pageBackground()
 
-            val label = text(pages[index].title, 18, TEXT, false)
+            val label = text(pages[index].title, 18, textColor, false)
             label.setSingleLine(true)
             label.setTextColor(onPill)
             tab.addView(label)
@@ -419,7 +429,7 @@ class SettingsPanelView(
         newContent.orientation = LinearLayout.VERTICAL
         newContent.setPaddingRelative(dp(if (narrow) 12 else 28), dp(if (narrow) 12 else 20), dp(if (narrow) 12 else 28), dp(32))
         newScroll.addView(newContent, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        newScroll.background = round(CARD, 28)
+        newScroll.background = round(cardColor, 28)
         val cardParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         cardParams.setMargins(dp(if (narrow) 8 else 24), dp(4), dp(if (narrow) 8 else 24), dp(12))
         root.addView(newScroll, cardParams)
@@ -458,12 +468,12 @@ class SettingsPanelView(
         if (takeFocus) { // the full screen only: on the Home screen the sidebar is always there to go back to
             titleRow.addView(backArrow())
         }
-        val title = text(getString(R.string.header_settings), 20, TEXT, true)
+        val title = text(getString(R.string.header_settings), 20, textColor, true)
         title.setPaddingRelative(dp(if (takeFocus) 6 else 10), 0, 0, 0)
         titleRow.addView(title)
         left.addView(titleRow)
 
-        val onPill = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()), intArrayOf(Color.BLACK, TEXT))
+        val onPill = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()), intArrayOf(onPillColor, textColor))
 
         for (index in pages.indices) {
             val item = LinearLayout(context)
@@ -486,7 +496,7 @@ class SettingsPanelView(
             itemIcon.isDuplicateParentStateEnabled = true
             item.addView(itemIcon, iconLp)
 
-            val label = text(pages[index].title, 14, TEXT, true)
+            val label = text(pages[index].title, 14, textColor, true)
             label.maxLines = 2
             label.ellipsize = TextUtils.TruncateAt.END
             label.setTextColor(onPill)
@@ -509,7 +519,7 @@ class SettingsPanelView(
 
         // A thin line between the pages and the options
         val line = View(context)
-        line.setBackgroundColor(0xFF2A2A2A.toInt())
+        line.setBackgroundColor(hoverColor)
         val lineLp = LinearLayout.LayoutParams(dp(1), ViewGroup.LayoutParams.MATCH_PARENT)
         lineLp.setMargins(0, dp(16), 0, dp(16))
         root.addView(line, lineLp)
@@ -644,7 +654,7 @@ class SettingsPanelView(
         collapseOpenChoices = null
 
         pageIconRes = pageIcon(index)
-        val heading = text(pages[index].title, 20, TEXT, true)
+        val heading = text(pages[index].title, 20, textColor, true)
         heading.setPaddingRelative(dp(20), 0, 0, dp(10))
         content.addView(heading)
 
@@ -700,7 +710,7 @@ class SettingsPanelView(
             return
         }
 
-        val view = text(label.toString(), 13, MUTED, true)
+        val view = text(label.toString(), 13, mutedColor, true)
         view.setPaddingRelative(dp(20), dp(16), 0, dp(6))
         content?.addView(view)
     }
@@ -739,13 +749,13 @@ class SettingsPanelView(
         val row = newRow(category.title)
         row.addView(titleBlock(category.title, null), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
-        val value = text(if (selected >= 0) options[selected].title.toString() else "", 14, MUTED, false)
+        val value = text(if (selected >= 0) options[selected].title.toString() else "", 14, mutedColor, false)
         value.setSingleLine(true)
         value.maxWidth = dp(280)
         value.gravity = Gravity.END or Gravity.CENTER_VERTICAL
         row.addView(value)
 
-        val arrow = text("›", 20, MUTED, true) // a chevron that turns down when unfolded
+        val arrow = text("›", 20, mutedColor, true) // a chevron that turns down when unfolded
         arrow.setPaddingRelative(dp(12), 0, 0, dp(2))
         row.addView(arrow)
         wrapper.addView(row)
@@ -817,7 +827,7 @@ class SettingsPanelView(
             dots.add(dot)
             choice.addView(dot)
 
-            val name = text(option.title.toString(), 14, TEXT, false)
+            val name = text(option.title, 14, textColor, false) // a font is written in its own letters
             name.setPaddingRelative(dp(12), 0, 0, 0)
             choice.addView(name)
 
@@ -826,6 +836,7 @@ class SettingsPanelView(
                     dots[d].isChecked = d == index
                 }
                 value.text = option.title.toString()
+                rememberPlace(currentPage, rowIndex) // new colours or another font rebuild the screen, this panel included
                 option.onSelect(true) // only the chosen one is told (the old screen did the same)
                 collapseOpenChoices?.run()
                 mainHandler.postDelayed({
@@ -864,7 +875,7 @@ class SettingsPanelView(
     }
 
     private fun addInfoRow(item: OptionItem) {
-        val view = text(item.title.toString(), 15, TEXT, false)
+        val view = text(item.title.toString(), 15, textColor, false)
         view.setPaddingRelative(dp(20), dp(10), dp(20), dp(10))
         content?.addView(view)
     }
@@ -899,10 +910,10 @@ class SettingsPanelView(
         val block = LinearLayout(context)
         block.orientation = LinearLayout.VERTICAL
 
-        block.addView(text(title?.toString() ?: "", 15, TEXT, false))
+        block.addView(text(title?.toString() ?: "", 15, textColor, false))
 
         if (description != null && description.isNotEmpty()) {
-            val descView = text(description.toString(), 12, MUTED, false)
+            val descView = text(description.toString(), 12, mutedColor, false)
             descView.setPaddingRelative(0, dp(2), 0, 0)
             block.addView(descView)
         }
@@ -921,11 +932,11 @@ class SettingsPanelView(
         box.orientation = LinearLayout.VERTICAL
         box.setPaddingRelative(dp(20), dp(6), dp(20), dp(14))
 
-        val status = text("", 14, TEXT, false)
+        val status = text("", 14, textColor, false)
         box.addView(status)
 
         val track = FrameLayout(context)
-        track.background = round(0xFF3A3A3A.toInt(), 6)
+        track.background = round(ContextCompat.getColor(context, R.color.yn_button_strong), 6)
         val fill = View(context)
         fill.background = round(0xFF3EA6FF.toInt(), 6)
         track.addView(fill, FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -1015,7 +1026,7 @@ class SettingsPanelView(
 
     /** A rounded text button for the update question. */
     private fun pillButton(label: String): TextView {
-        val button = text(label, 14, TEXT, true)
+        val button = text(label, 14, textColor, true)
         button.gravity = Gravity.CENTER
         button.setPaddingRelative(dp(18), dp(8), dp(18), dp(8))
         button.isFocusable = true
@@ -1029,10 +1040,10 @@ class SettingsPanelView(
 
     private fun buttonBackground(): StateListDrawable {
         val states = StateListDrawable()
-        states.addState(intArrayOf(android.R.attr.state_pressed), round(PRESSED))
-        states.addState(intArrayOf(android.R.attr.state_focused), round(0xFF4A4A4A.toInt()))
-        states.addState(intArrayOf(android.R.attr.state_hovered), round(0xFF3A3A3A.toInt()))
-        states.addState(intArrayOf(), round(0xFF2A2A2A.toInt()))
+        states.addState(intArrayOf(android.R.attr.state_pressed), round(pressedColor))
+        states.addState(intArrayOf(android.R.attr.state_focused), round(ContextCompat.getColor(context, R.color.yn_button_hover)))
+        states.addState(intArrayOf(android.R.attr.state_hovered), round(ContextCompat.getColor(context, R.color.yn_button_strong)))
+        states.addState(intArrayOf(), round(ContextCompat.getColor(context, R.color.yn_card_button)))
         return states
     }
 
@@ -1150,7 +1161,7 @@ class SettingsPanelView(
      * it goes back one step, and leaves Settings from the list of pages.
      */
     private fun backArrow(): TextView {
-        val back = text("‹", 36, TEXT, true)
+        val back = text("‹", 36, textColor, true)
         back.gravity = Gravity.CENTER
         back.setPaddingRelative(dp(14), 0, dp(14), dp(4))
         back.isFocusable = true
@@ -1161,7 +1172,7 @@ class SettingsPanelView(
         return back
     }
 
-    private fun text(value: String?, sp: Int, color: Int, bold: Boolean): TextView {
+    private fun text(value: CharSequence?, sp: Int, color: Int, bold: Boolean): TextView {
         val view = TextView(context)
         view.text = value
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp.toFloat())
@@ -1174,9 +1185,9 @@ class SettingsPanelView(
 
     private fun pageBackground(): StateListDrawable {
         val states = StateListDrawable()
-        states.addState(intArrayOf(android.R.attr.state_selected), round(PILL))
-        states.addState(intArrayOf(android.R.attr.state_focused), round(FOCUS))
-        states.addState(intArrayOf(android.R.attr.state_hovered), round(0xFF2A2A2A.toInt()))
+        states.addState(intArrayOf(android.R.attr.state_selected), round(pillColor))
+        states.addState(intArrayOf(android.R.attr.state_focused), round(focusColor))
+        states.addState(intArrayOf(android.R.attr.state_hovered), round(hoverColor))
         states.addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
         return states
     }
@@ -1184,18 +1195,18 @@ class SettingsPanelView(
     /** The list of pages: white bar while the remote is on it, grey for the open page while the remote is elsewhere. */
     private fun pageBarBackground(): StateListDrawable {
         val states = StateListDrawable()
-        states.addState(intArrayOf(android.R.attr.state_focused), round(PILL, 9))
-        states.addState(intArrayOf(android.R.attr.state_selected), round(FOCUS, 9))
-        states.addState(intArrayOf(android.R.attr.state_hovered), round(0xFF2A2A2A.toInt(), 9))
+        states.addState(intArrayOf(android.R.attr.state_focused), round(pillColor, 9))
+        states.addState(intArrayOf(android.R.attr.state_selected), round(focusColor, 9))
+        states.addState(intArrayOf(android.R.attr.state_hovered), round(hoverColor, 9))
         states.addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
         return states
     }
 
     private fun rowBackground(): StateListDrawable {
         val states = StateListDrawable()
-        states.addState(intArrayOf(android.R.attr.state_pressed), round(PRESSED))
-        states.addState(intArrayOf(android.R.attr.state_focused), round(FOCUS))
-        states.addState(intArrayOf(android.R.attr.state_hovered), round(0xFF2A2A2A.toInt()))
+        states.addState(intArrayOf(android.R.attr.state_pressed), round(pressedColor))
+        states.addState(intArrayOf(android.R.attr.state_focused), round(focusColor))
+        states.addState(intArrayOf(android.R.attr.state_hovered), round(hoverColor))
         states.addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
         return states
     }
@@ -1230,15 +1241,9 @@ class SettingsPanelView(
         }
 
         private val TAG: String = SettingsPanelView::class.java.simpleName
-        const val TEXT = 0xFFFFFFFF.toInt()
-        const val MUTED = 0xFFAAAAAA.toInt()
-        const val PILL = 0xFFF1F1F1.toInt()
-        const val CARD = 0xFF1A1A1A.toInt()
-        const val FOCUS = 0xFF3A3A3A.toInt()
-        const val PRESSED = 0xFF4A4A4A.toInt()
         const val FOCUS_DELAY_MS = 150L
 
-        val PAGE_ICONS = arrayOf("sparkle", "accounts", "general", "player", "language", "subtitles", "appearance", "about")
+        val PAGE_ICONS = arrayOf("sparkle", "accounts", "general", "player", "language", "subtitles", "appearance", "cast", "about")
 
         val ICON_WORDS = arrayOf(
             "update" to "sparkle", "shorts" to "shorts", "watched" to "history", "history" to "history",

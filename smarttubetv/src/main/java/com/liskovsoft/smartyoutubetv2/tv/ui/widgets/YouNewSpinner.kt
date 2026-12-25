@@ -8,6 +8,8 @@ import android.graphics.RectF
 import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.View
+import androidx.core.content.ContextCompat
+import com.liskovsoft.smartyoutubetv2.tv.R
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -26,7 +28,7 @@ class YouNewSpinner @JvmOverloads constructor(context: Context, attrs: Attribute
 
     init {
         track.style = Paint.Style.STROKE
-        track.color = Color.parseColor("#33FFFFFF")
+        track.color = ContextCompat.getColor(context, R.color.yn_veil)
         arc.style = Paint.Style.STROKE
         arc.strokeCap = Paint.Cap.ROUND
         arc.color = RED

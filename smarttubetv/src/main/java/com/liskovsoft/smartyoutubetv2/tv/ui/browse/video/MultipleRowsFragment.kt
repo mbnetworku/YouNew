@@ -25,6 +25,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData
 import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter.ChannelHeaderCallback
+import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelTitlePresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.BrowseRowVideoCardPresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.CustomListRowPresenter
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ShortsCardPresenter
@@ -46,7 +47,7 @@ abstract class MultipleRowsFragment : RowsSupportFragment(), VideoSection {
     private lateinit var mCardPresenter: VideoCardPresenter
     private lateinit var mShortsPresenter: ShortsCardPresenter
     private var mSelectedRowIndex = -1
-    private var mChannelHeaderCallback: ChannelHeaderCallback? = null
+    private var mChannelHeaderCallback: Row? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,7 +63,7 @@ abstract class MultipleRowsFragment : RowsSupportFragment(), VideoSection {
         applyPendingUpdates()
     }
 
-    protected fun addHeader(callback: ChannelHeaderCallback?) {
+    protected fun addHeader(callback: Row?) {
         mChannelHeaderCallback = callback
     }
 
@@ -143,6 +144,7 @@ abstract class MultipleRowsFragment : RowsSupportFragment(), VideoSection {
             val presenterSelector = ClassPresenterSelector()
             presenterSelector.addClassPresenter(ListRow::class.java, rowPresenter)
             presenterSelector.addClassPresenter(ChannelHeaderCallback::class.java, ChannelHeaderPresenter())
+            presenterSelector.addClassPresenter(ChannelTitlePresenter.Title::class.java, ChannelTitlePresenter())
 
             val rowsAdapter = ArrayObjectAdapter(presenterSelector)
             mRowsAdapter = rowsAdapter

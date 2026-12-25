@@ -196,6 +196,42 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
 - Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.
 
+### 33.31: new name YouTV Plus, new logo, compared with YouTube's TV app (2026-12-25; the Releases page shows if it is published)
+Owner: "the old logo is very bad", wants a completely fresh one; name everywhere "YouTV Plus"; README up to date.
+- **Logo, chosen by the owner** from pictures: a TV frame with a star at its open corner and a play sign. Black tile, white frame, red play
+  sign and star (#FF3B47), "Plus" in #FF4B55. Turned down: the letter y/Y, orange, and everything like the old logo. Don't change it unasked.
+- **Files:** `mipmap-nodpi/app_icon.png` (Android 5 to 7), `mipmap-anydpi-v26/app_icon.xml` with `younew_icon_front/back.xml` (Android 8+, the
+  launcher gives the shape), `app_banner.png` (640x360, for TV home screens), `app_logo*.png`, `younew_mark.xml` (Home, account chooser),
+  `younew_badge.xml` (sidebar), `docs/readme/header.svg` and `logo.svg`. The name in the pictures is drawn with lines, no font is used.
+- **Name:** `app_name`, `browse_title`, the texts in all languages, documents, title of releases. NOT changed, or updates would break: the app
+  id `com.younew.tv`, the file names `YouTvPlus*.apk`, the repository's address.
+- **Publishing:** releases on GitHub are signed with the key in the repository's secrets, local builds with another one. A local file must
+  not be published: Android refuses it as an update of the published app. Use the workflow (by hand, only when the owner says so).
+- **The app stays dark.** Owner: "I don't want white color". The white look is finished but hidden (`MainUIData.IS_WHITE_OFFERED = false`,
+  colours in `values-mcc999`, `AppLook.wrap`). RULE: a new colour gets its white value too, or lint stops the release build.
+- **Fonts:** Settings > Appearance > Font. `AppLook.FONTS`, styles `YnFont.*`; texts made in code use `AppLook.typeface(context, isBold)`.
+  Only fonts that Android has, no files. Arabic letters come from the device's Arabic font.
+- **Compared with YouTube's TV app, screen by screen** (as a guest; its player, menu and account pages could not be seen):
+  - Cards: bold titles, grey until chosen; the channel's name is cut and not the age; the length stands in a small rounded box
+    (`VideoCardPresenter`, `ComplexImageView`). No shadow any more: it was a dark box around the chosen card.
+  - Row titles: white for the row with the focus, grey for the others (`CustomListRowPresenter`).
+  - Microphone left of the search box on Home (`voice_button`, `SearchPresenter.startVoiceInPanel`): opens Search and listens there.
+  - Channel page: new top (`ChannelTitlePresenter`: picture, name, subscribers, Subscribe, Search, Sort) in place of the old search bar.
+    The facts come from the details of the channel's first video (`ChannelPresenter.loadInfo`).
+  - Menu of a video (OK held): "Not interested" and "Block" stand at the end (`MainUIData.getMenuItemsForShow`).
+  - Settings: Previews (`GeneralSettingsPresenter.appendPreviews`, also in "Often used"), Pause search history, Link with phone. The icons
+    of the pages go by their order: a new page needs its place in `SettingsPanelView.PAGE_ICONS`.
+  - Left out on purpose: the larger first row of YouTube's Home, Restricted mode, parent code.
+- **Wrong videos on a page (old fault, found by quick presses in the side menu):** the games stood under "History". The next page exists 0.1 s
+  before its own loading starts, and a list of the page before that arrived in between was shown there. `BrowsePresenter.onSectionLeft` now
+  stops the old loading first, and the local history replaces what is on the page instead of adding to it.
+- **Tested on the Android 12 box** (guest, no account): Home, all pages of the side menu, 9 pages of Settings, channel page with its three
+  buttons, menu of a video, fonts (Handwriting on Settings, Search and History; the list shows all six), Arabic on Home, Settings and a channel,
+  previews without sound (play, stop on moving, video opens from a preview, not in History), rows under the player (lowest text at 1058 of
+  1080), jumping, search, start of the app (0.96 to 1.0 s). No crash.
+- **Not tested:** previews with sound, linking a real phone, speaking into the microphone (the permission question is the owner's to answer),
+  an account, Android 5, a phone or tablet. While a video plays, this box gives no pictures of the screen.
+
 ### 33.30: search box, quick presses on Home, easier sign-in, "Often used", rows under the player (2026-12-25, local build, NOT published)
 Owner: the search box at the top of Home can't be reached, left and right sometimes do nothing, make Settings perfect with the
 often used options at hand, make signing in easy and fast (browser, pop-up), and show the account's own history.

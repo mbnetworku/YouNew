@@ -25,6 +25,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
@@ -35,6 +36,7 @@ import com.liskovsoft.sharedutils.helpers.MessageHelpers
 import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SignInPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView
+import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils
 import com.liskovsoft.smartyoutubetv2.tv.R
 import java.util.EnumMap
@@ -71,7 +73,7 @@ open class SignInFragment : Fragment(), SignInView {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val context = requireContext()
         val root = FrameLayout(context)
-        root.setBackgroundColor(BG)
+        root.setBackgroundColor(ContextCompat.getColor(context, R.color.yn_signin_back))
 
         val scroll = ScrollView(context)
         scroll.isFillViewport = true
@@ -84,15 +86,15 @@ open class SignInFragment : Fragment(), SignInView {
 
         val card = LinearLayout(context)
         card.orientation = LinearLayout.VERTICAL
-        card.background = round(CARD, 28)
+        card.background = round(ContextCompat.getColor(context, R.color.yn_signin_card), 28)
         card.setPadding(dp(28), dp(24), dp(28), dp(24))
         val cardLp = FrameLayout.LayoutParams(if (wide) dp(820) else -1, -2, Gravity.CENTER)
         cardLp.setMargins(dp(16), dp(16), dp(16), dp(16))
         center.addView(card, cardLp)
 
-        val title = text(getString(R.string.younew_signin_title), 26, Color.WHITE, true)
+        val title = text(getString(R.string.younew_signin_title), 26, ContextCompat.getColor(context, R.color.yn_text_strong), true)
         card.addView(title)
-        val subtitle = text(getString(R.string.younew_signin_subtitle), 16, 0xFFB8B8C8.toInt(), false)
+        val subtitle = text(getString(R.string.younew_signin_subtitle), 16, ContextCompat.getColor(context, R.color.yn_signin_soft), false)
         subtitle.setPadding(0, dp(4), 0, dp(18))
         card.addView(subtitle)
 
@@ -115,14 +117,14 @@ open class SignInFragment : Fragment(), SignInView {
         qrFrame.addView(qrView, FrameLayout.LayoutParams(dp(QR_SIZE_DP), dp(QR_SIZE_DP)))
         left.addView(qrFrame, LinearLayout.LayoutParams(-2, -2))
 
-        val codeView = text(getString(R.string.signin_view_title), 24, Color.WHITE, true)
+        val codeView = text(getString(R.string.signin_view_title), 24, ContextCompat.getColor(context, R.color.yn_text_strong), true)
         codeView.gravity = Gravity.CENTER
         codeView.letterSpacing = 0.08f
         codeView.setPadding(0, dp(14), 0, dp(2))
         mCodeView = codeView
         left.addView(codeView, LinearLayout.LayoutParams(-1, -2))
 
-        val hintView = text("", 14, 0xFFB8B8C8.toInt(), false)
+        val hintView = text("", 14, ContextCompat.getColor(context, R.color.yn_signin_soft), false)
         hintView.gravity = Gravity.CENTER
         mHintView = hintView
         left.addView(hintView, LinearLayout.LayoutParams(-1, -2))
@@ -138,9 +140,9 @@ open class SignInFragment : Fragment(), SignInView {
         }
         body.addView(right, rightLp)
 
-        val fastest = text(getString(R.string.younew_signin_fastest), 18, Color.WHITE, true)
+        val fastest = text(getString(R.string.younew_signin_fastest), 18, ContextCompat.getColor(context, R.color.yn_text_strong), true)
         right.addView(fastest)
-        val steps = text(getString(R.string.younew_signin_steps), 16, 0xFFD8D8E4.toInt(), false)
+        val steps = text(getString(R.string.younew_signin_steps), 16, ContextCompat.getColor(context, R.color.yn_signin_steps), false)
         steps.setLineSpacing(0f, 1.15f)
         steps.setPadding(0, 0, 0, dp(16))
         right.addView(steps)
@@ -159,7 +161,7 @@ open class SignInFragment : Fragment(), SignInView {
 
         // Google's page, inside this screen
         val webLayer = WebPointerLayout(context)
-        webLayer.setBackgroundColor(BG)
+        webLayer.setBackgroundColor(ContextCompat.getColor(context, R.color.yn_signin_back))
         webLayer.visibility = View.GONE
         webLayer.isClickable = true // swallow touches so the card below does not react
         mWebLayer = webLayer
@@ -171,7 +173,7 @@ open class SignInFragment : Fragment(), SignInView {
         bar.setPadding(dp(12), dp(10), dp(12), dp(10))
         val back = button(getString(R.string.younew_sign_in_back), null, false) { hideWebLayer() }
         bar.addView(back, LinearLayout.LayoutParams(dp(150), dp(48)))
-        val barTitle = text(getString(R.string.younew_sign_in_google_page), 16, 0xFFD8D8E4.toInt(), false)
+        val barTitle = text(getString(R.string.younew_sign_in_google_page), 16, ContextCompat.getColor(context, R.color.yn_signin_steps), false)
         barTitle.setPaddingRelative(dp(16), 0, 0, 0)
         bar.addView(barTitle, LinearLayout.LayoutParams(0, -2, 1f))
         val progress = ProgressBar(context)
@@ -179,7 +181,7 @@ open class SignInFragment : Fragment(), SignInView {
         bar.addView(progress, LinearLayout.LayoutParams(dp(28), dp(28)))
         webColumn.addView(bar, LinearLayout.LayoutParams(-1, -2))
         val webHolder = FrameLayout(context)
-        webHolder.background = round(CARD, 18)
+        webHolder.background = round(ContextCompat.getColor(context, R.color.yn_signin_card), 18)
         webHolder.clipToOutline = true // the page gets the round corners too
         mWebHolder = webHolder
         val holderLp = LinearLayout.LayoutParams(-1, 0, 1f)
@@ -314,7 +316,7 @@ open class SignInFragment : Fragment(), SignInView {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
         webView.webViewClient = PageWatcher() // keep every page inside this screen
-        webView.setBackgroundColor(CARD)
+        webView.setBackgroundColor(ContextCompat.getColor(webView.context, R.color.yn_signin_card))
         webView.loadUrl(fullUrl)
 
         mWebHolder?.addView(webView, FrameLayout.LayoutParams(-1, -1))
@@ -405,7 +407,7 @@ open class SignInFragment : Fragment(), SignInView {
         tv.textSize = sp.toFloat()
         tv.setTextColor(color)
         if (bold) {
-            tv.typeface = Typeface.DEFAULT_BOLD
+            tv.typeface = AppLook.typeface(tv.context, true)
         }
         return tv
     }
@@ -424,24 +426,24 @@ open class SignInFragment : Fragment(), SignInView {
             val s = SpannableString(b.text)
             s.setSpan(StyleSpan(Typeface.BOLD), 0, label.length, 0)
             s.setSpan(RelativeSizeSpan(1.15f), 0, label.length, 0)
-            s.setSpan(ForegroundColorSpan(if (primary) Color.WHITE else 0xFFE8E8F0.toInt()), 0, label.length, 0)
-            s.setSpan(ForegroundColorSpan(if (primary) 0xFFFFDDE2.toInt() else 0xFF9A9AB0.toInt()), label.length, s.length, 0)
+            s.setSpan(ForegroundColorSpan(if (primary) Color.WHITE else ContextCompat.getColor(b.context, R.color.yn_signin_text)), 0, label.length, 0)
+            s.setSpan(ForegroundColorSpan(if (primary) 0xFFFFDDE2.toInt() else ContextCompat.getColor(b.context, R.color.yn_signin_muted)), label.length, s.length, 0)
             b.text = s
         } else {
-            b.typeface = Typeface.DEFAULT_BOLD
+            b.typeface = AppLook.typeface(b.context, true)
         }
         b.textSize = 15f
-        b.setTextColor(Color.WHITE)
+        b.setTextColor(if (primary) Color.WHITE else ContextCompat.getColor(b.context, R.color.yn_text_strong))
         b.gravity = Gravity.CENTER_VERTICAL
         b.minHeight = dp(56)
         b.setPadding(dp(22), dp(10), dp(22), dp(10))
         b.isFocusable = true
         b.isClickable = true
 
-        val base = if (primary) ACCENT else BUTTON
+        val base = if (primary) ACCENT else ContextCompat.getColor(b.context, R.color.yn_signin_button)
         val normal = round(base, 28)
-        val lit = round(if (primary) 0xFFFF4D66.toInt() else 0xFF3E3E54.toInt(), 28)
-        lit.setStroke(dp(3), Color.WHITE) // white focus ring like the rest of the app
+        val lit = round(if (primary) 0xFFFF4D66.toInt() else ContextCompat.getColor(b.context, R.color.yn_signin_button_lit), 28)
+        lit.setStroke(dp(3), ContextCompat.getColor(b.context, R.color.yn_ring)) // focus ring like the rest of the app
         val states = StateListDrawable()
         states.addState(intArrayOf(android.R.attr.state_focused), lit)
         states.addState(intArrayOf(android.R.attr.state_hovered), lit)
@@ -456,10 +458,7 @@ open class SignInFragment : Fragment(), SignInView {
     companion object {
         private val TAG = SignInFragment::class.java.simpleName
         private const val QR_SIZE_DP = 220
-        private const val BG = 0xFF101018.toInt()
-        private const val CARD = 0xFF1C1C28.toInt()
         private const val ACCENT = 0xFFE5334B.toInt()
-        private const val BUTTON = 0xFF2C2C3C.toInt()
 
         private fun createQrCode(text: String, size: Int): Bitmap? {
             return try {

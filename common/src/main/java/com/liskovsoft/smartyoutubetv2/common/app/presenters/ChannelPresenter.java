@@ -8,6 +8,7 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.R;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.ChannelInfo;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
@@ -18,8 +19,10 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMe
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelView;
 import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
+import com.liskovsoft.smartyoutubetv2.common.misc.SignInPrompt;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadingManager;
+import com.liskovsoft.smartyoutubetv2.common.utils.SimpleEditDialog;
 import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
 
@@ -37,6 +40,8 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     private Disposable mScrollAction;
     private int mSortIdx;
     private Video mChannel;
+    private ChannelInfo mInfo;
+    private Disposable mSubscribeAction;
 
     private interface OnChannelId {
         void onChannelId(String channelId);
@@ -154,6 +159,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         disposeActions();
 
         mChannelId = channelId;
+        mInfo = null;
 
         if (getView() != null) {
             getView().clear();
@@ -232,6 +238,105 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         }
 
         getView().showProgressBar(false);
+        loadInfo(mediaGroups);
+    }
+
+    /** YouNew: what is known about the channel right now. The picture and the subscribers may come later. */
+    public ChannelInfo getInfo() {
+        if (mInfo == null) {
+            mInfo = new ChannelInfo();
+            boolean isOpened = mChannel != null && (mChannelId == null || mChannelId.equals(mChannel.channelId));
+
+            if (isOpened) {
+                mInfo.name = Helpers.firstNonNull(mChannel.getAuthor(), mChannel.getTitle());
+                mInfo.subscribers = mChannel.subscriberCount;
+                mInfo.isSubscribed = mChannel.isSubscribed;
+                if (mChannel.isChannel()) {
+                    mInfo.imageUrl = mChannel.getCardImageUrl();
+                }
+            } else if (Helpers.startsWith(mChannelId, "@")) {
+                mInfo.name = mChannelId;
+            }
+
+            if (Helpers.startsWith(getChannelId(), "UC")) {
+                mInfo.channelId = getChannelId();
+            }
+        }
+
+        return mInfo;
+    }
+
+    /** YouNew: the picture, the subscribers and the subscription stand in the details of any video of the channel. */
+    private void loadInfo(List<MediaGroup> mediaGroups) {
+        ChannelInfo info = getInfo();
+
+        for (MediaGroup group : mediaGroups) {
+            List<MediaItem> items = group.getMediaItems();
+            MediaItem first = items != null ? Helpers.findFirst(items, item -> item.getVideoId() != null) : null;
+
+            if (first != null) {
+                getServiceManager().loadMetadata(first, metadata -> {
+                    boolean isOther = info.channelId != null && metadata.getChannelId() != null && !info.channelId.equals(metadata.getChannelId());
+
+                    if (info != mInfo) { // another channel was opened meanwhile
+                        return;
+                    }
+
+                    info.isComplete = true;
+
+                    if (isOther) { // a video of somebody else: a page of topics
+                        if (getView() != null) {
+                            getView().updateChannelInfo();
+                        }
+                        return;
+                    }
+
+                    info.name = Helpers.firstNonNull(metadata.getAuthor(), info.name);
+                    info.imageUrl = Helpers.firstNonNull(metadata.getAuthorImageUrl(), info.imageUrl);
+                    info.subscribers = Helpers.firstNonNull(metadata.getSubscriberCount(), info.subscribers);
+                    info.channelId = Helpers.firstNonNull(metadata.getChannelId(), info.channelId);
+                    info.isSubscribed = metadata.isSubscribed();
+
+                    if (getView() != null) {
+                        getView().updateChannelInfo();
+                    }
+                });
+                return;
+            }
+        }
+    }
+
+    /** YouNew: the Subscribe button. Without an account it asks: sign in, or keep it on this device. */
+    public void onSubscribeClicked() {
+        ChannelInfo info = getInfo();
+
+        if (info.channelId == null) {
+            MessageHelpers.showMessage(getContext(), R.string.wait_data_loading);
+        } else if (!info.isSubscribed && !SignInPrompt.isSigned()) {
+            SignInPrompt.show(getContext(), () -> toggleSubscribe(info));
+        } else {
+            toggleSubscribe(info);
+        }
+    }
+
+    private void toggleSubscribe(ChannelInfo info) {
+        RxHelper.disposeActions(mSubscribeAction);
+        mSubscribeAction = RxHelper.execute(info.isSubscribed ?
+                getMediaItemService().unsubscribeObserve(info.channelId) : getMediaItemService().subscribeObserve(info.channelId));
+        info.isSubscribed = !info.isSubscribed;
+        MessageHelpers.showMessage(getContext(), info.isSubscribed ? R.string.subscribed_to_channel : R.string.unsubscribed_from_channel);
+
+        if (getView() != null) {
+            getView().updateChannelInfo();
+        }
+    }
+
+    /** YouNew: the Search button: asks for the words and shows the videos of this channel that fit. */
+    public void onSearchClicked() {
+        SimpleEditDialog.show(getContext(), getContext().getString(R.string.younew_channel_search), null, words -> {
+            onSearchSubmit(words);
+            return true;
+        });
     }
 
     private void continueGroup(VideoGroup group) {
@@ -304,6 +409,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         }
         mChannel = null;
         mChannelId = null;
+        mInfo = null;
     }
 
     private void extractChannelId(Video item, OnChannelId callback) {

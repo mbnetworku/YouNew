@@ -42,6 +42,9 @@ open class PlaybackActivity : LeanbackActivity() {
         }
     }
 
+    /** YouNew: the player is dark in the white look too, like on YouTube. */
+    override fun isAlwaysDark(): Boolean = true
+
     override fun initTheme() {
         val playerThemeResId = MainUIData.instance(this).colorScheme.playerThemeResId
         if (playerThemeResId > 0) {

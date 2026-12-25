@@ -7,4 +7,7 @@ interface ChannelView {
     fun setPosition(index: Int)
     fun showProgressBar(show: Boolean)
     fun clear()
+
+    /** YouNew: the name, picture or subscription of the channel is known now, or has changed. */
+    fun updateChannelInfo()
 }

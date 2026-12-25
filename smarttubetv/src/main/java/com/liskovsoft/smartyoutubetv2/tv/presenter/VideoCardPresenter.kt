@@ -8,7 +8,9 @@ import android.graphics.Outline
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.os.Build.VERSION
+import android.text.TextUtils
 import android.util.Pair
+import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
@@ -24,6 +26,7 @@ import com.bumptech.glide.request.target.Target
 import com.liskovsoft.sharedutils.helpers.Helpers
 import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
+import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData
 import com.liskovsoft.smartyoutubetv2.common.utils.ClickbaitRemover
 import com.liskovsoft.smartyoutubetv2.tv.R
@@ -42,10 +45,14 @@ open class VideoCardPresenter : LongClickPresenter() {
     private var defaultTextColor = -1
     private var selectedBackgroundColor = -1
     private var selectedTextColor = -1
+    private var titleColor = 0
+    private var titleSelectedColor = 0
+    private var channelColor = 0
     private var cardPreviewType = 0
     private var thumbQuality = 0
     private var width = 0
     private var height = 0
+    private var isWide = false
 
     override fun onCreateViewHolder(parent: ViewGroup): ViewHolder {
         val context = parent.context
@@ -54,6 +61,10 @@ open class VideoCardPresenter : LongClickPresenter() {
         defaultTextColor = ContextCompat.getColor(context, R.color.card_default_text)
         selectedBackgroundColor = ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardSelectedBackground))
         selectedTextColor = ContextCompat.getColor(context, R.color.card_selected_text_grey)
+
+        titleColor = ContextCompat.getColor(context, R.color.yn_card_title)
+        titleSelectedColor = ContextCompat.getColor(context, R.color.yn_text_strong)
+        channelColor = ContextCompat.getColor(context, R.color.yn_muted)
 
         cardPreviewType = getCardPreviewType(context)
         thumbQuality = getThumbQuality(context)
@@ -78,7 +89,9 @@ open class VideoCardPresenter : LongClickPresenter() {
         }
 
         cardView.setTitleLinesNum(2) // YouTube TV: titles up to 2 lines
-        cardView.setContentLinesNum(if (isCardMultilineSubtitleEnabled) 2 else 1)
+        isWide = width >= WIDE_CARD_DP * context.resources.displayMetrics.density
+        cardView.setContentLinesNum(if (isCardMultilineSubtitleEnabled && !isWide) 2 else 1)
+        styleTexts(cardView)
         cardView.enableTextAutoScroll(isCardTextAutoScrollEnabled)
         cardView.setTextScrollSpeed(cardTextScrollSpeed)
         cardView.isFocusable = true
@@ -93,13 +106,49 @@ open class VideoCardPresenter : LongClickPresenter() {
         return ViewHolder(cardView)
     }
 
+    /** YouNew: bold titles like on YouTube, larger on the large cards. */
+    private fun styleTexts(card: ComplexImageCardView) {
+        card.findViewById<TextView>(R.id.title_text)?.let {
+            it.typeface = AppLook.typeface(card.context, true)
+            it.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isWide) 17f else 15f)
+        }
+        card.findViewById<TextView>(R.id.content_text)?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+    }
+
+    /** YouNew: some lists have only spaces between the views and the age. */
+    private fun tidyDetails(text: CharSequence?): CharSequence? =
+        if (text != null && WIDE_GAP.containsMatchIn(text)) WIDE_GAP.replace(text, DETAILS_DIVIDER) else text
+
+    /**
+     * YouNew: "channel • views • age" in one line. If it is too long, the name of the channel is cut, not the age.
+     */
+    private fun fitDetails(text: CharSequence?, view: TextView?): CharSequence? {
+        if (text == null || view == null || width <= 0) {
+            return text
+        }
+
+        val paint = view.paint
+        val room = width - 4 * view.resources.displayMetrics.density
+        val cut = text.indexOf(DETAILS_DIVIDER)
+
+        if (cut <= 0 || paint.measureText(text, 0, text.length) <= room) {
+            return text
+        }
+
+        val rest = text.subSequence(cut, text.length)
+        val nameRoom = room - paint.measureText(rest, 0, rest.length)
+
+        return if (nameRoom < room / 5) text
+            else TextUtils.concat(TextUtils.ellipsize(text.subSequence(0, cut), paint, nameRoom, TextUtils.TruncateAt.END), rest)
+    }
+
     private fun updateCardBackgroundColor(view: ComplexImageCardView, selected: Boolean) {
         // YouTube TV look: no grey box behind the text, white title, grey channel line,
         // and a white rounded ring around the thumbnail when the card is focused.
         view.findViewById<View>(R.id.info_field)?.setBackgroundColor(Color.TRANSPARENT)
 
-        view.findViewById<TextView>(R.id.title_text)?.setTextColor(if (selected) Color.WHITE else 0xFFF1F1F1.toInt())
-        view.findViewById<TextView>(R.id.content_text)?.setTextColor(0xFFAAAAAA.toInt())
+        view.findViewById<TextView>(R.id.title_text)?.setTextColor(if (selected) titleSelectedColor else titleColor)
+        view.findViewById<TextView>(R.id.content_text)?.setTextColor(channelColor)
 
         showFocusRing(view, selected)
     }
@@ -142,7 +191,7 @@ open class VideoCardPresenter : LongClickPresenter() {
     // Clips each video thumbnail to the same rounded corners on Android 5 and newer.
     private fun styleThumbnail(view: ComplexImageCardView) {
         val density = view.resources.displayMetrics.density
-        view.mainImageView.setBackgroundColor(0xFF272727.toInt()) // grey, like the skeleton, until the picture comes (was a black hole)
+        view.mainImageView.setBackgroundColor(ContextCompat.getColor(view.context, R.color.yn_picture)) // grey, like the skeleton, until the picture comes (was a black hole)
         if (VERSION.SDK_INT >= 21) {
             val radius = 12 * density
             val image: View = view.mainImageView
@@ -164,7 +213,8 @@ open class VideoCardPresenter : LongClickPresenter() {
         val context = cardView.context
 
         cardView.titleText = video.getTitle()
-        cardView.contentText = video.getSecondTitle()
+        val details = tidyDetails(video.getSecondTitle())
+        cardView.contentText = if (isWide) fitDetails(details, cardView.findViewById(R.id.content_text)) else details
         // Count progress that very close to zero. E.g. when user closed video immediately.
         cardView.setProgress(if (video.percentWatched > 0 && video.percentWatched < 1) 1 else video.percentWatched.roundToInt())
         cardView.setBadgeText(
@@ -176,8 +226,7 @@ open class VideoCardPresenter : LongClickPresenter() {
             }
         )
         cardView.setBadgeColor(
-            if (video.hasNewContent || video.isLive || video.isUpcoming) ContextCompat.getColor(context, R.color.dark_red)
-            else ContextCompat.getColor(context, R.color.black)
+            ContextCompat.getColor(context, if (video.hasNewContent || video.isLive || video.isUpcoming) R.color.yn_live_badge else R.color.yn_time_badge)
         )
 
         if (cardPreviewType != MainUIData.CARD_PREVIEW_DISABLED) {
@@ -270,5 +319,8 @@ open class VideoCardPresenter : LongClickPresenter() {
 
     private companion object {
         val TAG: String = VideoCardPresenter::class.java.simpleName
+        const val WIDE_CARD_DP = 300
+        const val DETAILS_DIVIDER = " • "
+        val WIDE_GAP = Regex("[ \\u00A0]*(\\u00A0 | \\u00A0)[ \\u00A0]*")
     }
 }

@@ -3,7 +3,6 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.search
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Rect
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.text.TextUtils
@@ -13,6 +12,8 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
+import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
 import com.liskovsoft.smartyoutubetv2.tv.R
 
 /**
@@ -48,7 +49,7 @@ class SearchResultsView(context: Context, onVoice: () -> Unit, onEdit: () -> Uni
 
         val filters = pill(13f, 16)
         filters.setText(R.string.younew_filters)
-        filters.typeface = Typeface.DEFAULT_BOLD
+        filters.typeface = AppLook.typeface(context, true)
         filters.setOnClickListener { onFilters() }
         val filtersLp = LayoutParams(-2, dp(36))
         filtersLp.marginStart = dp(10)
@@ -59,7 +60,7 @@ class SearchResultsView(context: Context, onVoice: () -> Unit, onEdit: () -> Uni
         val body = FrameLayout(context)
         body.addView(container, FrameLayout.LayoutParams(-1, -1))
         message.setText(R.string.nothing_found)
-        message.setTextColor(0xFFAAAAAA.toInt())
+        message.setTextColor(ContextCompat.getColor(context, R.color.yn_muted))
         message.textSize = 16f
         message.setPadding(side, dp(24), side, 0)
         message.visibility = View.GONE
@@ -127,12 +128,12 @@ class SearchResultsView(context: Context, onVoice: () -> Unit, onEdit: () -> Uni
             intArrayOf(android.R.attr.state_pressed))
         val background = StateListDrawable()
         for (state in active) {
-            background.addState(state, rounded(0xFFF1F1F1.toInt()))
+            background.addState(state, rounded(ContextCompat.getColor(context, R.color.yn_pill)))
         }
-        background.addState(intArrayOf(), rounded(0xFF272727.toInt()))
+        background.addState(intArrayOf(), rounded(ContextCompat.getColor(context, R.color.yn_button)))
         view.background = background
-        val dark = 0xFF0F0F0F.toInt()
-        view.setTextColor(ColorStateList(active + arrayOf(intArrayOf()), intArrayOf(dark, dark, dark, 0xFFF1F1F1.toInt())))
+        val onPill = ContextCompat.getColor(context, R.color.yn_on_pill)
+        view.setTextColor(ColorStateList(active + arrayOf(intArrayOf()), intArrayOf(onPill, onPill, onPill, ContextCompat.getColor(context, R.color.yn_text))))
         return view
     }
 

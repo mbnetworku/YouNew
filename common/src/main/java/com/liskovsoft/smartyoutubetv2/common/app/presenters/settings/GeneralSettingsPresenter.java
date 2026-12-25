@@ -20,6 +20,8 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.provide
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.ContextMenuProvider;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.service.SidebarService;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
+import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
+import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
@@ -81,6 +83,7 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
         appendBootToSection(settingsPresenter);
+        appendPreviews(getContext(), settingsPresenter);
         appendEnabledSections(settingsPresenter);
         // YouNew: hidden (fewer settings) - appendContextMenuItemsCategory(settingsPresenter);
         appendHideContent(settingsPresenter);
@@ -90,6 +93,7 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
         // YouNew: hidden (fewer settings) - appendKeyRemappingCategory(settingsPresenter);
         // YouNew: hidden (fewer settings) - appendInternetCensorship(settingsPresenter); // web proxy, Conscrypt
         appendHistoryCategory(settingsPresenter);
+        appendPauseSearchHistory(settingsPresenter);
         appendClearButtons(getContext(), settingsPresenter);
         // YouNew: hidden (fewer settings) - appendMiscCategory(settingsPresenter);
 
@@ -109,7 +113,7 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
     }
 
     /** A button that clears something only when it is pressed twice within a few seconds. The page draws it again after each press. */
-    private static void appendClearButton(Context context, AppDialogPresenter settingsPresenter, int titleResId, Runnable clear) {
+    static void appendClearButton(Context context, AppDialogPresenter settingsPresenter, int titleResId, Runnable clear) {
         String title = context.getString(titleResId);
         boolean asked = isConfirmAsked(titleResId);
 
@@ -537,6 +541,31 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
     //
     //    settingsPresenter.appendRadioCategory(getContext().getString(R.string.time_format), options);
     //}
+
+    /** YouNew: the video plays in its picture while you stay on it (also shown on the page "Often used"). */
+    static void appendPreviews(Context context, AppDialogPresenter settingsPresenter) {
+        MainUIData data = MainUIData.instance(context);
+        List<OptionItem> options = new ArrayList<>();
+
+        for (int[] pair : new int[][] {
+                {R.string.younew_previews_off, MainUIData.CARD_PREVIEW_DISABLED},
+                {R.string.younew_previews_muted, MainUIData.CARD_PREVIEW_MUTED},
+                {R.string.younew_previews_sound, MainUIData.CARD_PREVIEW_FULL}}) {
+            options.add(UiOptionItem.from(context.getString(pair[0]), option -> {
+                data.setCardPreviewType(pair[1]);
+                Utils.postDelayed(MotherActivity::refreshLook, 250); // the pictures that are there already get it too
+            }, data.getCardPreviewType() == pair[1]));
+        }
+
+        settingsPresenter.appendRadioCategory(context.getString(R.string.younew_previews), options);
+    }
+
+    /** YouNew: like YouTube's "Pause search history": new searches aren't kept. */
+    private void appendPauseSearchHistory(AppDialogPresenter settingsPresenter) {
+        SearchData data = SearchData.instance(getContext());
+        settingsPresenter.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.younew_pause_search_history),
+                option -> data.setSearchHistoryDisabled(option.isSelected()), data.isSearchHistoryDisabled()));
+    }
 
     private void appendHistoryCategory(AppDialogPresenter settingsPresenter) {
         List<OptionItem> options = new ArrayList<>();

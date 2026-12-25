@@ -35,6 +35,19 @@
         <item name="android:paddingStart">@dimen/player_rows_start</item>
     </style>
 
+    <!-- YouNew: a channel page has no side menu, its rows need a margin of their own. -->
+    <style name="YouNewChannelRowStyle" parent="RowViewStyle">
+        <item name="android:paddingStart">@dimen/channel_page_start</item>
+    </style>
+    <style name="YouNewChannelRowHeaderDockStyle" parent="Widget.Leanback.Row.HeaderDock">
+        <item name="android:paddingStart">@dimen/channel_page_start</item>
+        <item name="android:translationY">6dp</item>
+    </style>
+    <style name="YouNewChannelPage">
+        <item name="rowHorizontalGridStyle">@style/YouNewChannelRowStyle</item>
+        <item name="rowHeaderDockStyle">@style/YouNewChannelRowHeaderDockStyle</item>
+    </style>
+
     <!-- Decrease header spacing in BrowseView -->
     <style name="BrowseHeaderStyle" parent="Widget.Leanback.Headers.VerticalGridView">
         <item name="android:verticalSpacing">@dimen/browse_headers_vertical_spacing</item>
@@ -272,6 +285,52 @@
         <item name="cardSelectedBackground">@color/card_selected_background_white_grey</item>
     </style>
     <!--  End Color scheme: Dark Blue (OLED)  -->
+    <!-- YouNew: Color scheme: White. The same as Dark Grey here; the white look gives them their light values in
+         values-mcc999/styles.xml (menus above the player use these dark ones) -->
+    <style name="App.Theme.White.Browse" parent="App.Theme.DarkGrey.Browse"/>
+    <style name="App.Theme.White.Preferences" parent="App.Theme.DarkGrey.Preferences"/>
+
+    <!-- YouNew: the fonts of Settings > Appearance (AppLook.FONTS). Standard changes nothing. -->
+    <style name="YnFont"/>
+    <style name="YnFont.Standard"/>
+    <style name="YnFont.Other">
+        <item name="android:textViewStyle">@style/YnFontTextView</item>
+    </style>
+    <style name="YnFont.Strong" parent="YnFont.Other">
+        <item name="ynFontFamily">sans-serif-medium</item>
+        <item name="ynFontMedium">sans-serif-medium</item>
+        <item name="ynFontLight">sans-serif-medium</item>
+        <item name="ynFontCondensed">sans-serif-medium</item>
+    </style>
+    <style name="YnFont.Thin" parent="YnFont.Other">
+        <item name="ynFontFamily">sans-serif-light</item>
+        <item name="ynFontMedium">sans-serif-light</item>
+        <item name="ynFontLight">sans-serif-light</item>
+        <item name="ynFontCondensed">sans-serif-light</item>
+    </style>
+    <style name="YnFont.Narrow" parent="YnFont.Other">
+        <item name="ynFontFamily">sans-serif-condensed</item>
+        <item name="ynFontMedium">sans-serif-condensed</item>
+        <item name="ynFontLight">sans-serif-condensed</item>
+        <item name="ynFontCondensed">sans-serif-condensed</item>
+    </style>
+    <style name="YnFont.Classic" parent="YnFont.Other">
+        <item name="ynFontFamily">serif</item>
+        <item name="ynFontMedium">serif</item>
+        <item name="ynFontLight">serif</item>
+        <item name="ynFontCondensed">serif</item>
+    </style>
+    <style name="YnFont.Hand" parent="YnFont.Other">
+        <item name="ynFontFamily">casual</item>
+        <item name="ynFontMedium">casual</item>
+        <item name="ynFontLight">casual</item>
+        <item name="ynFontCondensed">casual</item>
+    </style>
+    <!-- every text that has no font of its own -->
+    <style name="YnFontTextView" parent="@android:style/Widget.TextView">
+        <item name="android:fontFamily">?attr/ynFontFamily</item>
+    </style>
+
     <!-- YouNew: Home top bar topic button -->
     <style name="YouNewTopicChip">
         <item name="android:layout_width">wrap_content</item>

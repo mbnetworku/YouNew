@@ -42,6 +42,9 @@
     <color name="lb_playback_progress_secondary_color_no_theme">#d3d3d3</color>
     <color name="lb_playback_secondary_progress_color">#33FFFFFF</color>
     <color name="lb_preference_item_category_text_color">#FF51AAFF</color>
+    <color name="lb_row_title_color">#F1F1F1</color>
+    <color name="lb_guidance_title_color">#F1F1F1</color>
+    <color name="lb_guidance_soft_color">#88F1F1F1</color>
     <color name="lb_search_bar_hint">#FF888888</color>
     <color name="lb_search_bar_hint_speech_mode">#66222222</color>
     <color name="lb_search_bar_text">#80EEEEEE</color>
@@ -964,7 +967,7 @@
     <string name="orb_search_action">Search Action</string>
     <style name="TextAppearance.Leanback" parent="TextAppearance.LeanbackBase">
         <!-- Any text appearance overrides go here. -->
-        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:fontFamily">?attr/ynFontCondensed</item>
     </style>
     <style name="TextAppearance.Leanback.DetailsActionButton">
         <item name="android:textSize">@dimen/lb_action_text_size</item>
@@ -974,22 +977,22 @@
     <style name="TextAppearance.Leanback.DetailsDescriptionBody">
         <item name="android:textSize">@dimen/lb_details_description_body_text_size</item>
         <item name="android:textColor">@color/lb_details_description_body_color</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">?attr/ynFontFamily</item>
     </style>
     <style name="TextAppearance.Leanback.DetailsDescriptionSubtitle">
         <item name="android:textSize">@dimen/lb_details_description_subtitle_text_size</item>
         <item name="android:textColor">@color/lb_details_description_color</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">?attr/ynFontFamily</item>
     </style>
     <style name="TextAppearance.Leanback.DetailsDescriptionTitle">
         <item name="android:textSize">@dimen/lb_details_description_title_text_size</item>
         <item name="android:textColor">@color/lb_details_description_color</item>
-        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:fontFamily">?attr/ynFontLight</item>
     </style>
     <style name="TextAppearance.Leanback.ErrorMessage">
         <item name="android:textSize">@dimen/lb_error_message_text_size</item>
         <item name="android:textColor">@color/lb_error_message</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">?attr/ynFontFamily</item>
     </style>
     <style name="TextAppearance.Leanback.Header" parent="TextAppearance.Leanback">
         <item name="android:textSize">@dimen/lb_browse_header_text_size</item>
@@ -1012,36 +1015,36 @@
     <style name="TextAppearance.Leanback.PlaybackControlLabel">
         <item name="android:textSize">@dimen/lb_control_button_text_size</item>
         <item name="android:textColor">@color/lb_control_button_text</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">?attr/ynFontFamily</item>
     </style>
     <style name="TextAppearance.Leanback.PlaybackControlsTime">
         <item name="android:textSize">@dimen/lb_playback_controls_time_text_size</item>
         <item name="android:textColor">@color/lb_playback_controls_time_text_color</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">?attr/ynFontFamily</item>
     </style>
     <style name="TextAppearance.Leanback.PlaybackMediaItemDuration">
         <item name="android:textColor">#80FFFFFF</item>
         <item name="android:textSize">18sp</item>
-        <item name="android:fontFamily">sans-serif-regular</item>
+        <item name="android:fontFamily">?attr/ynFontFamily</item>
     </style>
     <style name="TextAppearance.Leanback.PlaybackMediaItemName">
         <item name="android:textColor">#FFFFFF</item>
         <item name="android:textSize">18sp</item>
-        <item name="android:fontFamily">sans-serif-regular</item>
+        <item name="android:fontFamily">?attr/ynFontFamily</item>
     </style>
     <style name="TextAppearance.Leanback.PlaybackMediaItemNumber">
         <item name="android:textColor">#FFFFFF</item>
         <item name="android:textSize">18sp</item>
-        <item name="android:fontFamily">sans-serif-regular</item>
+        <item name="android:fontFamily">?attr/ynFontFamily</item>
     </style>
     <style name="TextAppearance.Leanback.PlaybackMediaListHeaderTitle">
         <item name="android:textColor">#80EEEEEE</item>
         <item name="android:textSize">18sp</item>
-        <item name="android:fontFamily">sans-serif-regular</item>
+        <item name="android:fontFamily">?attr/ynFontFamily</item>
     </style>
     <style name="TextAppearance.Leanback.Row.Header" parent="TextAppearance.Leanback.Header">
-        <!-- YouNew: white bold row titles like YouTube TV -->
-        <item name="android:textColor">#F1F1F1</item>
+        <!-- YouNew: bold row titles like YouTube TV -->
+        <item name="android:textColor">@color/lb_row_title_color</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textSize">20sp</item>
     </style>
@@ -1059,7 +1062,7 @@
         <item name="android:textSize">@dimen/lb_search_bar_text_size</item>
     </style>
     <style name="TextAppearance.Leanback.Title" parent="TextAppearance.Leanback">
-        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:fontFamily">?attr/ynFontLight</item>
         <item name="android:textSize">@dimen/lb_browse_title_text_size</item>
         <item name="android:textColor">@color/lb_browse_title_color</item>
     </style>
@@ -1223,7 +1226,16 @@
     </style>
     <style name="Theme.Leanback.VerticalGrid" parent="Theme.Leanback">
     </style>
+    <!-- YouNew: the fonts of the texts; the font chosen in Settings > Appearance takes their place (styles "YnFont.*") -->
+    <attr name="ynFontFamily" format="string"/>
+    <attr name="ynFontMedium" format="string"/>
+    <attr name="ynFontLight" format="string"/>
+    <attr name="ynFontCondensed" format="string"/>
     <style name="Theme.LeanbackBase" parent="android:Theme.Holo.NoActionBar">
+        <item name="ynFontFamily">sans-serif</item>
+        <item name="ynFontMedium">sans-serif-medium</item>
+        <item name="ynFontLight">sans-serif-light</item>
+        <item name="ynFontCondensed">sans-serif-condensed</item>
         <item name="playbackProgressPrimaryColor">@color/lb_playback_progress_color_no_theme</item>
         <item name="playbackProgressSecondaryColor">@color/lb_playback_progress_secondary_color_no_theme</item>
         <item name="playbackControlsIconHighlightColor">@color/lb_playback_icon_highlight_no_theme</item>
@@ -1301,9 +1313,9 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_toEndOf">@id/guidance_icon</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:fontFamily">?attr/ynFontCondensed</item>
         <item name="android:singleLine">true</item>
-        <item name="android:textColor">#88F1F1F1</item>
+        <item name="android:textColor">@color/lb_guidance_soft_color</item>
         <item name="android:textSize">18sp</item>
         <item name="android:gravity">start</item>
         <item name="android:textAlignment">viewStart</item>
@@ -1323,10 +1335,10 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_alignWithParentIfMissing">true</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">?attr/ynFontFamily</item>
         <item name="android:gravity">start</item>
         <item name="android:maxLines">6</item>
-        <item name="android:textColor">#88F1F1F1</item>
+        <item name="android:textColor">@color/lb_guidance_soft_color</item>
         <item name="android:textSize">14sp</item>
         <item name="android:lineSpacingExtra">3dp</item>
         <item name="android:textAlignment">viewStart</item>
@@ -1347,10 +1359,10 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_centerVertical">true</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:fontFamily">?attr/ynFontLight</item>
         <item name="android:gravity">start</item>
         <item name="android:maxLines">2</item>
-        <item name="android:textColor">#FFF1F1F1</item>
+        <item name="android:textColor">@color/lb_guidance_title_color</item>
         <item name="android:textSize">36sp</item>
         <item name="android:textAlignment">viewStart</item>
         <item name="android:paddingBottom">4dp</item>
@@ -1397,7 +1409,7 @@
         <item name="android:alpha">@dimen/lb_guidedactions_item_unselected_description_text_alpha</item>
         <item name="android:ellipsize">end</item>
         <item name="android:layout_marginTop">@dimen/lb_guidedactions_item_space_between_title_and_description</item>
-        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:fontFamily">?attr/ynFontCondensed</item>
         <item name="android:maxLines">@integer/lb_guidedactions_item_description_min_lines</item>
         <item name="android:textColor">@color/lb_guidedactions_item_unselected_text_color</item>
         <item name="android:textSize">@dimen/lb_guidedactions_item_description_font_size</item>
@@ -1417,7 +1429,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:alpha">@dimen/lb_guidedactions_item_unselected_text_alpha</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:fontFamily">?attr/ynFontCondensed</item>
         <item name="android:maxLines">@integer/lb_guidedactions_item_title_min_lines</item>
         <item name="android:textColor">@color/lb_guidedactions_item_unselected_text_color</item>
         <item name="android:textSize">@dimen/lb_guidedactions_item_title_font_size</item>
@@ -1534,7 +1546,7 @@
         <item name="android:layout_height">0dp</item>
         <item name="android:layout_weight">0.5</item>
         <item name="android:layout_marginTop">3dp</item>
-        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:fontFamily">?attr/ynFontLight</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">#B3EEEEEE</item>
         <item name="android:textSize">14sp</item>
@@ -1591,7 +1603,7 @@
         <item name="android:layout_gravity">center_horizontal</item>
         <item name="android:layout_marginBottom">4dp</item>
         <item name="android:background">@drawable/lb_onboarding_start_button_background</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">?attr/ynFontFamily</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:paddingEnd">24dp</item>
         <item name="android:paddingStart">24dp</item>
@@ -1607,7 +1619,7 @@
         <item name="android:layout_height">0dp</item>
         <item name="android:layout_weight">0.5</item>
         <item name="android:layout_marginBottom">3dp</item>
-        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:fontFamily">?attr/ynFontLight</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">#EEEEEE</item>
         <item name="android:textSize">34sp</item>

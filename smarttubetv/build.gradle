@@ -31,7 +31,7 @@ apply plugin: 'kotlin-android'
 // The modern build needs no multidex/desugaring shims, so it starts and runs a little lighter.
 def modernBuild = project.hasProperty('younewModern')
 // YouNew: a third kind of file, for comparing: -PyounewFast builds the "Fast" test app: own app id (com.younew.tv.fast)
-// and name (YouTv Plus Fast), so it installs NEXT TO the normal app; shrunk code and resources (R8), faster video start,
+// and name (YouTV Plus Fast), so it installs NEXT TO the normal app; shrunk code and resources (R8), faster video start,
 // no self-update. Its files are named YouTvPlus-<version>-fast-<cpu>.apk. It never replaces the normal releases.
 def fastBuild = project.hasProperty('younewFast')
 
@@ -68,8 +68,8 @@ android {
         applicationId "app.smarttube"
         minSdkVersion project.properties.minSdkVersion
         targetSdkVersion project.properties.targetSdkVersion
-        versionCode 2520
-        versionName "33.30"
+        versionCode 2521
+        versionName "33.31"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
         // YouNew: read by the updater (AppUpdater) to fetch the file of the same build
@@ -176,7 +176,7 @@ android {
 
     sourceSets {
         if (fastBuild) {
-            // the names of the Fast build (YouTv Plus Fast) instead of src/stfdroid/res
+            // the names of the Fast build (YouTV Plus Fast) instead of src/stfdroid/res
             stfdroid.res.srcDirs = ['src/stfdroidFast/res']
         }
     }

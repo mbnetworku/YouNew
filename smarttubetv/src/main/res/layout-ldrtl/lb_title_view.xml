@@ -47,8 +47,18 @@
             android:layout_width="wrap_content"
             android:transitionGroup="true"
             android:layout_gravity="center_vertical|start"
-            android:nextFocusLeft="@id/search_pill"
+            android:nextFocusLeft="@id/voice_button"
             android:visibility="invisible" />
+
+        <!-- YouNew: spoken search, like YouTube TV -->
+        <view class="com.liskovsoft.smartyoutubetv2.tv.ui.search.SearchPanelView$MicButton"
+            android:id="@+id/voice_button"
+            android:visibility="gone"
+            android:layout_width="@dimen/browse_search_pill_height"
+            android:layout_height="@dimen/browse_search_pill_height"
+            android:layout_gravity="center_vertical"
+            android:nextFocusRight="@id/title_orb"
+            android:nextFocusLeft="@id/search_pill" />
 
         <TextView
             android:id="@+id/search_pill"
@@ -65,7 +75,7 @@
             android:text="@string/search_hint"
             android:textSize="14sp"
             android:textColor="@color/search_pill_text"
-            android:nextFocusRight="@id/title_orb"
+            android:nextFocusRight="@id/voice_button"
             android:nextFocusLeft="@id/account_orb" />
 
         <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.search.LongClickSearchOrbView

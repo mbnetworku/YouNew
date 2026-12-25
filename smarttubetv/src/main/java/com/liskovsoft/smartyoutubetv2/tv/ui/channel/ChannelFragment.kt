@@ -1,15 +1,18 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.channel
 
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup
-import com.liskovsoft.googlecommon.common.helpers.YouTubeHelper
-import com.liskovsoft.sharedutils.helpers.Helpers
+import androidx.leanback.widget.OnChildViewHolderSelectedListener
+import androidx.recyclerview.widget.RecyclerView
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.ChannelInfo
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelView
 import com.liskovsoft.smartyoutubetv2.common.misc.CrashRestorer
-import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData
-import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter.ChannelHeaderCallback
+import com.liskovsoft.smartyoutubetv2.tv.R
+import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelTitlePresenter
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.MultipleRowsFragment
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.SkeletonView
@@ -19,6 +22,7 @@ open class ChannelFragment : MultipleRowsFragment(), ChannelView {
     private var mProgressBarManager: ProgressBarManager? = null
     private var mIsFragmentCreated = false
     private var mCrashRestorer: CrashRestorer? = null
+    private var mTitle: ChannelTitlePresenter.Title? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(null) // Real restore takes place in the presenter
@@ -32,28 +36,56 @@ open class ChannelFragment : MultipleRowsFragment(), ChannelView {
         presenter.setView(this)
 
         mProgressBarManager = ProgressBarManager()
-        if (MainUIData.instance(context).isChannelSearchBarEnabled) {
-            addHeader(object : ChannelHeaderCallback() {
-                override fun onSearchSettingsClicked() {
-                    presenter.onSearchSettingsClicked()
-                }
+        val title = object : ChannelTitlePresenter.Title() {
+            override fun getInfo(): ChannelInfo = presenter.info
 
-                override fun onSearchSubmit(query: String?): Boolean {
-                    return presenter.onSearchSubmit(query)
-                }
+            override fun onSubscribe() = presenter.onSubscribeClicked()
 
-                override fun getChannelTitle(): String? {
-                    val channel = presenter.channel
-                        ?: return if (Helpers.startsWith(presenter.channelId, "@")) presenter.channelId else null
+            override fun onSearch() = presenter.onSearchClicked()
 
-                    val author = channel.author
-                    val title = channel.title
-                    val subs = channel.subscriberCount
-
-                    return Helpers.toString(YouTubeHelper.createInfo(Helpers.firstNonNull(author, title), subs))
-                }
-            })
+            override fun onSort() = presenter.onSearchSettingsClicked()
         }
+        mTitle = title
+        addHeader(title)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        val grid = verticalGridView ?: return
+        val density = resources.displayMetrics.density
+        val title = resources.getDimensionPixelSize(R.dimen.channel_title_height)
+        setAlignment(((TOP_DP + ROW_TITLE_DP) * density).toInt() + title)
+
+        // The top of the page stays in sight on the first row of videos; further down a row stands at the top
+        grid.addOnChildViewHolderSelectedListener(object : OnChildViewHolderSelectedListener() {
+            override fun onChildViewHolderSelected(parent: RecyclerView, child: RecyclerView.ViewHolder?, position: Int, subposition: Int) {
+                val top = when (position) {
+                    0 -> (TOP_DP * density).toInt()
+                    1 -> ((TOP_DP + ROW_TITLE_DP) * density).toInt() + title
+                    else -> (ROW_TOP_DP * density).toInt()
+                }
+
+                if (grid.windowAlignmentOffset != top) {
+                    grid.windowAlignmentOffset = top
+                }
+            }
+        })
+    }
+
+    override fun update(videoGroup: VideoGroup?) {
+        super.update(videoGroup)
+
+        // The videos come after the page: nothing had the focus, and the first press of a key was lost
+        view?.post {
+            if (activity?.currentFocus == null) {
+                verticalGridView?.requestFocus()
+            }
+        }
+    }
+
+    override fun updateChannelInfo() {
+        mTitle?.update()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -108,5 +140,11 @@ open class ChannelFragment : MultipleRowsFragment(), ChannelView {
         } else {
             mProgressBarManager?.hide()
         }
+    }
+
+    private companion object {
+        const val TOP_DP = 28
+        const val ROW_TITLE_DP = 27
+        const val ROW_TOP_DP = 46
     }
 }

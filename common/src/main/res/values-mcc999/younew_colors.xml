@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YouNew: the white look. Same names as in values/younew_colors.xml. -->
+<resources>
+    <color name="yn_text">#0F0F0F</color>
+    <color name="yn_text_strong">#0F0F0F</color>
+    <color name="yn_text_soft">#606060</color>
+    <color name="yn_muted">#606060</color>
+    <color name="yn_pill">#0F0F0F</color>
+    <color name="yn_pill_strong">#0F0F0F</color>
+    <color name="yn_on_pill">#FFFFFF</color>
+    <color name="yn_on_pill_strong">#FFFFFF</color>
+    <color name="yn_button">#EFEFEF</color>
+    <color name="yn_button_strong">#E5E5E5</color>
+    <color name="yn_button_hover">#C4C4C4</color>
+    <color name="yn_search_pill">#EFEFEF</color>
+    <color name="yn_card">#F5F5F5</color>
+    <color name="yn_card_button">#E5E5E5</color>
+    <color name="yn_hover">#E8E8E8</color>
+    <color name="yn_focus">#D6D6D6</color>
+    <color name="yn_pressed">#C6C6C6</color>
+    <color name="yn_current">#17000000</color>
+    <color name="yn_dialog">#FFFFFF</color>
+    <color name="yn_badge">#EFEFEF</color>
+    <color name="yn_ring">#0F0F0F</color>
+    <color name="yn_picture">#E5E5E5</color>
+    <color name="yn_dot_edge">#FFFFFF</color>
+    <color name="yn_skeleton">#E6E6E6</color>
+    <color name="yn_skeleton_light">#F6F6F6</color>
+    <color name="yn_text_shadow">#FFFFFF</color>
+    <color name="yn_mouse_light">#1F000000</color>
+    <color name="yn_key">#303030</color>
+    <color name="yn_logo">#0F0F0F</color>
+    <color name="yn_logo_plus">#E5202E</color>
+    <color name="yn_hint">#717171</color>
+    <color name="yn_veil">#1F000000</color>
+    <color name="yn_text_shadow_soft">#99FFFFFF</color>
+    <color name="yn_signin_soft">#5C5C6B</color>
+    <color name="yn_signin_steps">#2B2B33</color>
+    <color name="yn_signin_back">#FFFFFF</color>
+    <color name="yn_signin_card">#F4F4F7</color>
+    <color name="yn_signin_button">#E4E4EA</color>
+    <color name="yn_signin_button_lit">#D3D3DC</color>
+    <color name="yn_signin_text">#0F0F0F</color>
+    <color name="yn_signin_muted">#5C5C6B</color>
+    <color name="yn_who_start">#FFFFFF</color>
+    <color name="yn_who_middle">#FFF6F7</color>
+    <color name="yn_who_end">#FFD5DB</color>
+    <color name="yn_who_picture">#EADDE0</color>
+    <color name="yn_who_plus">#1F000000</color>
+    <!-- comments and dialogs -->
+    <color name="comments_bg">#F2F2F2</color>
+    <color name="comments_bg_pressed">#1F065FD4</color>
+    <color name="semi_grey">#24000000</color>
+    <color name="dialog_text_color">#4A4A50</color>
+    <color name="dialog_bg_color">#F5F5F5</color>
+    <color name="yn_card_title">#606060</color>
+</resources>

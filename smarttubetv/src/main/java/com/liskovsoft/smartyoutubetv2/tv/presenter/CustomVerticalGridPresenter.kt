@@ -10,6 +10,10 @@ open class CustomVerticalGridPresenter @JvmOverloads constructor(
     private val layoutResId: Int = -1,
     private val rootResId: Int = -1
 ) : VerticalGridPresenter(ViewUtil.FOCUS_ZOOM_FACTOR, ViewUtil.FOCUS_DIMMER_ENABLED) {
+    init {
+        shadowEnabled = false // YouNew: see CustomListRowPresenter
+    }
+
     /**
      * Subclass may override this to inflate a different layout.
      */

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- YouNew: rounded button of an empty screen: dark, white when focused or pressed (text turns black) -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true"><shape><solid android:color="#FFFFFF" /><corners android:radius="26dp" /></shape></item>
-    <item android:state_focused="true"><shape><solid android:color="#FFFFFF" /><corners android:radius="26dp" /></shape></item>
-    <item android:state_hovered="true"><shape><solid android:color="#4A4A4A" /><corners android:radius="26dp" /></shape></item>
-    <item><shape><solid android:color="#3A3A3A" /><corners android:radius="26dp" /></shape></item>
+    <item android:state_pressed="true"><shape><solid android:color="@color/yn_pill_strong" /><corners android:radius="26dp" /></shape></item>
+    <item android:state_focused="true"><shape><solid android:color="@color/yn_pill_strong" /><corners android:radius="26dp" /></shape></item>
+    <item android:state_hovered="true"><shape><solid android:color="@color/yn_button_hover" /><corners android:radius="26dp" /></shape></item>
+    <item><shape><solid android:color="@color/yn_button_strong" /><corners android:radius="26dp" /></shape></item>
 </selector>

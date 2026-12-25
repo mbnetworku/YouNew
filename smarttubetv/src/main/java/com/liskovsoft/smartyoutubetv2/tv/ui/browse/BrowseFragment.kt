@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.os.Handler
@@ -172,7 +171,7 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
     }
 
     private fun setupFragmentFactory() {
-        val factory = BrowseSectionFragmentFactory {
+        val factory = BrowseSectionFragmentFactory(Runnable { mBrowsePresenter.onSectionLeft() }) {
             focusOnContentIfNeeded()
             mBrowsePresenter.onSectionFocused(getSelectedHeaderId())
             updateTopButtons()
@@ -575,7 +574,7 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
 
     override fun isEmpty(): Boolean = mSectionFragmentFactory?.isEmpty() ?: true
 
-    /** Draws the logo of the top bar. The picture is as wide as its text, so the name is never cut off. */
+    /** Draws the logo of the top bar: the mark, then the name. The picture is as wide as its text, so the name is never cut off. */
     override fun updateBadge() {
         val context = context ?: return
         val dp = context.resources.displayMetrics.density
@@ -585,27 +584,28 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
         paint.textSize = 16f * dp
-        val name = "YouNew TV"
-        val markWidth = 26f * dp
-        val markHeight = 18f * dp
-        val textStart = markWidth + 6f * dp
-        val width = Math.ceil((textStart + paint.measureText(name) + 2f * dp).toDouble()).toInt()
+        val name = "YouTV"
+        val nameEnd = " Plus" // in the red of the logo
+        val mark = ContextCompat.getDrawable(context, R.drawable.younew_mark)
+        val markHeight = 24f * dp
+        val markWidth = markHeight * 252 / 234
+        val textStart = markWidth + 7f * dp
+        val width = Math.ceil((textStart + paint.measureText(name) + paint.measureText(nameEnd) + 2f * dp).toDouble()).toInt()
 
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         bitmap.density = context.resources.displayMetrics.densityDpi
         val canvas = Canvas(bitmap)
 
-        paint.color = Color.rgb(235, 56, 45)
-        canvas.drawRoundRect(RectF(0f, middle - markHeight / 2, markWidth, middle + markHeight / 2), 5f * dp, 5f * dp, paint)
-        paint.color = Color.WHITE
-        val triangle = android.graphics.Path().apply {
-            moveTo(markWidth / 2 - 3.5f * dp, middle - 5f * dp)
-            lineTo(markWidth / 2 - 3.5f * dp, middle + 5f * dp)
-            lineTo(markWidth / 2 + 5f * dp, middle)
-            close()
-        }
-        canvas.drawPath(triangle, paint)
-        canvas.drawText(name, textStart, middle - (paint.ascent() + paint.descent()) / 2, paint)
+        // The star stands out at the top: the middle of the TV frame (56 % down) is lined up with the text
+        val markTop = middle - markHeight * 0.56f
+        mark?.setBounds(0, Math.round(markTop), Math.round(markWidth), Math.round(markTop + markHeight))
+        mark?.draw(canvas)
+
+        val textBase = middle - (paint.ascent() + paint.descent()) / 2
+        paint.color = ContextCompat.getColor(context, R.color.yn_logo)
+        canvas.drawText(name, textStart, textBase, paint)
+        paint.color = ContextCompat.getColor(context, R.color.yn_logo_plus)
+        canvas.drawText(nameEnd, textStart + paint.measureText(name), textBase, paint)
         badgeDrawable = BitmapDrawable(context.resources, bitmap)
     }
 }

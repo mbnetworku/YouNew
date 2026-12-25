@@ -1,20 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" role="img" aria-label="YouNew TV: YouTube videos on your TV, made for the remote">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="YouTV Plus: YouTube videos on your TV, made for the remote">
   <defs>
-    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ee2b2b"/>
-      <stop offset="1" stop-color="#ff8a00"/>
-    </linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1D1F27"/><stop offset="1" stop-color="#090A0D"/></linearGradient>
+    <radialGradient id="glow" cx="0.18" cy="0.45" r="0.55"><stop offset="0" stop-color="#FF3B47" stop-opacity="0.20"/><stop offset="1" stop-color="#FF3B47" stop-opacity="0"/></radialGradient>
   </defs>
-  <rect width="1280" height="380" rx="28" fill="#0f0f0f"/>
-  <!-- the TV of the app's own icon -->
-  <g transform="translate(96 92)">
-    <rect width="244" height="164" rx="34" fill="url(#screen)"/>
-    <path d="M98 48 L98 116 L158 82 Z" fill="#ffffff"/>
-    <rect x="77" y="178" width="90" height="13" rx="6.5" fill="#e6e0e0"/>
-  </g>
+  <rect width="1280" height="400" rx="32" fill="url(#back)"/>
+  <rect width="1280" height="400" rx="32" fill="url(#glow)"/>
+  <g transform="translate(92 76) scale(.775)"><defs><linearGradient id="hb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24262E"/><stop offset="1" stop-color="#0B0C10"/></linearGradient></defs><rect width="320" height="320" rx="70" fill="url(#hb)"/><defs><linearGradient id="hf" gradientUnits="userSpaceOnUse" x1="64" y1="80" x2="256" y2="244"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DDE2EC"/></linearGradient></defs><path d="M190 80 H112 A48 48 0 0 0 64 128 V196 A48 48 0 0 0 112 244 H208 A48 48 0 0 0 256 196 V142" fill="none" stroke="url(#hf)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="M246 34 Q253 73 292 80 Q253 87 246 126 Q239 87 200 80 Q239 73 246 34 Z" fill="#FF3B47"/><path d="M140 122 L140 202 L208 162 Z" fill="#FF3B47" stroke="#FF3B47" stroke-width="22" stroke-linejoin="round"/><rect x="1.5" y="1.5" width="317" height="317" rx="69" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="3"/></g>
+  <g transform="translate(410 98) scale(1.12)"><g transform="translate(0 0)"><path d="M0 0 L28 43 L56 0 M28 43 V90" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(81 0)"><path d="M26 38 a26 26 0 1 0 .01 0 Z" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(158 0)"><path d="M0 38 V66 a24 24 0 0 0 48 0 M48 38 V90" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(231 0)"><path d="M0 0 H58 M29 0 V90" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(314 0)"><path d="M0 0 L31 90 L62 0" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(424 0)"><g transform="translate(0 0)"><path d="M0 90 V0 H29 A25.5 25.5 0 0 1 29 51 H0" fill="none" stroke="#FF4B55" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(79 0)"><path d="M0 0 V90" fill="none" stroke="#FF4B55" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(104 0)"><path d="M0 38 V66 a24 24 0 0 0 48 0 M48 38 V90" fill="none" stroke="#FF4B55" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(177 0)"><path d="M40 48 C36 41 30 38 22 38 C10 38 4 45 4 51 C4 66 43 61 43 76 C43 84 35 90 23 90 C13 90 5 87 1 80" fill="none" stroke="#FF4B55" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>
   <g font-family="Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
-    <text x="408" y="184" font-size="104" font-weight="700" fill="#ffffff">YouNew TV</text>
-    <text x="412" y="244" font-size="36" fill="#c8c8c8">YouTube videos on your TV, made for the remote.</text>
-    <text x="412" y="294" font-size="26" fill="#8f8f8f">Android 5.0 and newer. English and Arabic.</text>
+    <text x="404" y="268" font-size="35" fill="#D5D8DF">YouTube videos on your TV, made for the remote.</text>
+    <text x="404" y="318" font-size="25" fill="#9297A3">Android 5.0 and newer &#183; English and Arabic &#183; no account needed</text>
   </g>
 </svg>

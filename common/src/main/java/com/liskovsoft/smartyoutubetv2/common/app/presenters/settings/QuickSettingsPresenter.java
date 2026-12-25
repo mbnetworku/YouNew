@@ -35,6 +35,7 @@ public class QuickSettingsPresenter extends BasePresenter<Void> {
         settingsPresenter.appendCategory(AppDialogUtil.createVideoQualityCategory(getContext()));
         settingsPresenter.appendCategory(AppDialogUtil.createPlaybackModeCategory(getContext()));
         PlayerSettingsPresenter.appendSkipSponsorsSwitch(getContext(), settingsPresenter);
+        GeneralSettingsPresenter.appendPreviews(getContext(), settingsPresenter);
         settingsPresenter.appendCategory(AppDialogUtil.createAudioLanguageCategory(getContext()));
         settingsPresenter.appendCategory(AppDialogUtil.createSubtitleSizeCategory(getContext()));
         language.appendLanguageCategory(settingsPresenter);

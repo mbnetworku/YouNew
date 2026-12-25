@@ -23,6 +23,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.NoHistoryError
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.NoSubscriptionsError
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.SignInError
+import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
 import com.liskovsoft.smartyoutubetv2.tv.R
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.fragments.ErrorSupportFragment
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil
@@ -115,12 +116,13 @@ open class ErrorDialogFragment(private val mDialogData: ErrorFragmentData?) : Er
                 button.setBackgroundResource(R.drawable.empty_state_button)
                 button.isAllCaps = false
                 button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-                button.setTypeface(button.typeface, Typeface.BOLD)
+                button.typeface = AppLook.typeface(button.context, true)
                 button.setPadding((28 * density).toInt(), (10 * density).toInt(), (28 * density).toInt(), (10 * density).toInt())
                 button.setTextColor(
                     ColorStateList(
                         arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf(android.R.attr.state_focused), intArrayOf()),
-                        intArrayOf(0xFF000000.toInt(), 0xFF000000.toInt(), 0xFFFFFFFF.toInt())
+                        intArrayOf(ContextCompat.getColor(button.context, R.color.yn_on_pill_strong), ContextCompat.getColor(button.context, R.color.yn_on_pill_strong),
+                            ContextCompat.getColor(button.context, R.color.yn_text_strong))
                     )
                 )
             }
@@ -140,11 +142,12 @@ open class ErrorDialogFragment(private val mDialogData: ErrorFragmentData?) : Er
             return message
         }
 
+        val context = activity ?: return message
         val text = SpannableStringBuilder(message)
         text.setSpan(StyleSpan(Typeface.BOLD), 0, cut, 0)
         text.setSpan(RelativeSizeSpan(1.35f), 0, cut, 0)
-        text.setSpan(ForegroundColorSpan(0xFFFFFFFF.toInt()), 0, cut, 0)
-        text.setSpan(ForegroundColorSpan(0xFFB5B5B5.toInt()), cut, message.length, 0)
+        text.setSpan(ForegroundColorSpan(ContextCompat.getColor(context, R.color.yn_text_strong)), 0, cut, 0)
+        text.setSpan(ForegroundColorSpan(ContextCompat.getColor(context, R.color.yn_text_soft)), cut, message.length, 0)
         return text
     }
 

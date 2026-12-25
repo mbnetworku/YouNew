@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YouNew: the white look: the colours of the lists, and no shadows. The dark ones have the same names in values. See AppLook. -->
+<resources>
+    <color name="lb_error_background_color_opaque">#FFFFFF</color>
+    <color name="lb_error_message">#606060</color>
+    <color name="lb_preference_item_category_text_color">#065FD4</color>
+    <color name="lb_action_text_color">#0F0F0F</color>
+    <color name="lb_background_protection">#99FFFFFF</color>
+    <color name="lb_basic_card_bg_color">#EFEFEF</color>
+    <color name="lb_basic_card_info_bg_color">#EFEFEF</color>
+    <color name="lb_basic_card_title_text_color">#0F0F0F</color>
+    <color name="lb_basic_card_content_text_color">#606060</color>
+    <color name="lb_browse_header_color">#0F0F0F</color>
+    <color name="lb_browse_header_description_color">#606060</color>
+    <color name="lb_browse_title_color">#0F0F0F</color>
+    <color name="lb_default_brand_color">#FFFFFF</color>
+    <color name="lb_default_brand_color_dark">#FFFFFF</color>
+    <color name="lb_default_search_icon_color">#0F0F0F</color>
+    <color name="lb_guidedactions_background">#F5F5F5</color>
+    <color name="lb_guidedactions_background_dark">#EFEFEF</color>
+    <color name="lb_guidedactions_item_unselected_text_color">#0F0F0F</color>
+    <color name="lb_list_item_unselected_text_color">#0F0F0F</color>
+    <color name="lb_search_bar_hint">#7A7A7A</color>
+    <color name="lb_search_bar_text">#0F0F0F</color>
+    <color name="lb_tv_white">#303030</color>
+    <color name="lb_view_dim_mask_color">#FFFFFF</color>
+    <color name="lb_row_title_color">#0F0F0F</color>
+    <color name="lb_guidance_title_color">#0F0F0F</color>
+    <color name="lb_guidance_soft_color">#606060</color>
+    <!-- The shadow of the chosen card: on black nobody saw it, on white it was a grey box around the texts -->
+    <dimen name="lb_material_shadow_focused_z">0dp</dimen>
+    <dimen name="lb_browse_headers_z">10dp</dimen>
+</resources>

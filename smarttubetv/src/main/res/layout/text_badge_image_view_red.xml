@@ -21,6 +21,7 @@
                   android:id="@+id/extra_text_badge"
                   android:layout_marginEnd="@dimen/lb_basic_card_info_badge_margin"
                   android:background="@color/black"
+                  android:textColor="#AAAAAA"
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
                   android:maxLines="1"

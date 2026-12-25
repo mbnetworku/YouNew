@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YouNew: the white look: themes. See MotherActivity.attachBaseContext and AppLook. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="App.Theme.White.Browse" parent="App.Theme.DarkGrey.Browse">
+        <item name="android:textColorPrimary">@color/yn_text</item>
+        <item name="android:textColorSecondary">@color/yn_muted</item>
+        <item name="android:textColorTertiary">@color/yn_muted</item>
+        <item name="android:textColorHint">@color/yn_muted</item>
+        <item name="android:colorBackground">@color/shelf_background_dark</item>
+        <item name="android:colorForeground">@color/yn_text</item>
+        <item name="android:radioButtonStyle">@android:style/Widget.Holo.Light.CompoundButton.RadioButton</item>
+        <item name="android:checkboxStyle">@android:style/Widget.Holo.Light.CompoundButton.CheckBox</item>
+        <item name="android:progressBarStyleHorizontal">@android:style/Widget.Holo.Light.ProgressBar.Horizontal</item>
+    </style>
+    <style name="App.Theme.White.Preferences" parent="App.Theme.DarkGrey.Preferences">
+        <item name="android:textColorPrimary">@color/yn_text</item>
+        <item name="android:textColorSecondary">@color/yn_muted</item>
+        <item name="android:textColorTertiary">@color/yn_muted</item>
+        <item name="android:textColorHint">@color/yn_muted</item>
+        <item name="android:colorForeground">@color/yn_text</item>
+    </style>
+    <style name="App.Theme.SettingsScreen" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>

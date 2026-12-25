@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YouNew: the white look: the colours of the lists, menus and dialogs. The dark ones have the same names in values. See AppLook. -->
+<resources>
+    <color name="fastlane_background_dark">#FFFFFF</color>
+    <color name="card_default_background">#EFEFEF</color>
+    <color name="card_default_background_dark">#EFEFEF</color>
+    <color name="card_default_text">#0F0F0F</color>
+    <color name="shelf_background">#FFFFFF</color>
+    <color name="shelf_background_dark">#FFFFFF</color>
+    <color name="scheme_grey_background">#FFFFFF</color>
+    <color name="scheme_grey_background_dark">#FFFFFF</color>
+    <color name="scheme_grey_shelf_background_dark">#FFFFFF</color>
+    <color name="scheme_grey_card_background_dark">#EFEFEF</color>
+    <color name="orb_color">#EFEFEF</color>
+    <color name="orb_bright_color">#EFEFEF</color>
+    <color name="orb_icon_color">#0F0F0F</color>
+    <color name="lb_error_background_color_translucent">#FFFFFF</color>
+    <color name="lb_preference_decor_list_background">#FFFFFF</color>
+    <color name="lb_preference_item_primary_text_color_default">#0F0F0F</color>
+    <color name="lb_preference_item_secondary_text_color_default">#606060</color>
+</resources>

@@ -117,7 +117,10 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     private int mCardPreviewType;
     private final Runnable mPersistStateInt = this::persistStateInt;
     private boolean mIsUnlocalizedTitlesEnabled;
+    /** YouNew: hidden - the white look is finished, but the owner wants the app dark. true brings it back into the list. */
+    private static final boolean IS_WHITE_OFFERED = false;
     private long mUiTweaks;
+    private int mFontId; // YouNew: see AppLook.FONTS
 
     private MainUIData(Context context) {
         mContext = context;
@@ -207,6 +210,22 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
 
     public ColorScheme getColorScheme() {
         return mColorSchemes.get(mColorSchemeIndex);
+    }
+
+    /** YouNew: is the white look chosen? */
+    public boolean isWhiteTheme() {
+        return getColorScheme().nameResId == R.string.younew_color_white;
+    }
+
+    /** YouNew: the chosen font, an id of AppLook.FONTS. */
+    public int getFontId() {
+        return mFontId;
+    }
+
+    /** YouNew: saves the chosen font. */
+    public void setFontId(int fontId) {
+        mFontId = fontId;
+        persistState();
     }
 
     public void setColorScheme(ColorScheme scheme) {
@@ -321,6 +340,19 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     public void setMenuItemDisabled(long menuItems) {
         mMenuItems &= ~menuItems;
         persistState();
+    }
+
+    /** YouNew: the order of the menu as it is shown: opening and saving first, "block" and "not interested" at the end. */
+    public List<Long> getMenuItemsForShow() {
+        List<Long> result = new ArrayList<>(mMenuItemsOrdered);
+
+        for (long item : new long[] {MENU_ITEM_NOT_INTERESTED, MENU_ITEM_NOT_RECOMMEND_CHANNEL, MENU_ITEM_BLOCK_CHANNEL}) {
+            if (result.remove(item)) {
+                result.add(item);
+            }
+        }
+
+        return result;
     }
 
     public List<Long> getMenuItemsOrdered() {
@@ -441,6 +473,15 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
                 "App.Theme.Leanback.Blue.OLED.Browse",
                 "App.Theme.Leanback.Blue.Preferences",
                 mContext));
+        // YouNew: the choice is saved by its place in this list, so new ones go to the end
+        if (IS_WHITE_OFFERED) {
+            mColorSchemes.add(new ColorScheme(
+                    R.string.younew_color_white,
+                    "App.Theme.DarkGrey.Player", // the player stays dark, like on YouTube
+                    "App.Theme.White.Browse",
+                    "App.Theme.White.Preferences",
+                    mContext));
+        }
     }
 
     private void restoreState() {
@@ -472,6 +513,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
         mCardPreviewType = Helpers.parseInt(split, 21, CARD_PREVIEW_DISABLED);
         mIsUnlocalizedTitlesEnabled = Helpers.parseBoolean(split, 22, false);
         mUiTweaks = Helpers.parseLong(split, 23, UI_TWEAK_DEFAULT);
+        mFontId = Helpers.parseInt(split, 24, 0);
 
         int idx = -1;
         for (Long menuItem : MENU_ITEM_DEFAULT_ORDER) {
@@ -519,7 +561,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
                 mIsUploadsOldLookEnabled, mIsUploadsAutoLoadEnabled, mCardTextScrollSpeed, mMenuItems, mTopButtons,
                 null, mThumbQuality, mIsCardMultilineSubtitleEnabled, Helpers.mergeList(mMenuItemsOrdered),
                 mIsChannelsFilterEnabled, mIsChannelSearchBarEnabled, mIsPinnedChannelRowsEnabled, mCardPreviewType,
-                mIsUnlocalizedTitlesEnabled, mUiTweaks));
+                mIsUnlocalizedTitlesEnabled, mUiTweaks, mFontId));
     }
 
     public static class ColorScheme {

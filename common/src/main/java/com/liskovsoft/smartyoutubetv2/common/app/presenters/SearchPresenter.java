@@ -47,6 +47,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     private int mSortingOptions;
     private Video mCurrentVideo;
     private WeakReference<SearchView> mPanel = new WeakReference<>(null); // the Search page of the Home screen, while it is there
+    private boolean mIsPanelVoice;
     private boolean mIsPanelAsked; // that page is being opened and has to start with mSearchText
 
     private SearchPresenter(Context context) {
@@ -156,8 +157,10 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
             return;
         }
 
+        boolean isVoice = mIsPanelVoice;
         mIsPanelAsked = false;
-        if (mSearchText == null && getSearchData().isInstantVoiceSearchEnabled()) {
+        mIsPanelVoice = false;
+        if (mSearchText == null && (isVoice || getSearchData().isInstantVoiceSearchEnabled())) {
             panel.startVoiceRecognition();
         } else {
             panel.startSearch(mSearchText);
@@ -342,6 +345,15 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         Log.d(TAG, "onScrollEnd: Group title: " + group.getTitle());
 
         continueGroup(group);
+    }
+
+    /** YouNew: the microphone at the top of Home: opens the Search page and listens there. */
+    public void startVoiceInPanel() {
+        mIsPanelVoice = true;
+        startSearch(null);
+        if (!mIsPanelAsked) { // done already, or the page isn't there
+            mIsPanelVoice = false;
+        }
     }
 
     public void startVoice() {

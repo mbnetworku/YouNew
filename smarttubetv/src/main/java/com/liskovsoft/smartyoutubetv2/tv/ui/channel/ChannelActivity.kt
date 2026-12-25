@@ -9,6 +9,7 @@ open class ChannelActivity : LeanbackActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        theme.applyStyle(R.style.YouNewChannelPage, true) // the margins of a page without the side menu
         setContentView(R.layout.fragment_channel)
         mFragment = supportFragmentManager.findFragmentById(R.id.channel_fragment) as ChannelFragment?
     }

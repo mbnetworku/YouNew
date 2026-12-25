@@ -6,7 +6,10 @@
     android:layout_gravity="center"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="10sp">
+    android:paddingStart="24dp"
+    android:paddingEnd="24dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="12dp">
 
     <EditText
         android:id="@+id/simple_edit_value"
@@ -19,6 +22,11 @@
         android:inputType="textUri|textPersonName"
         android:textColor="@color/dialog_text_color"
         android:textCursorDrawable="@null"
-        android:backgroundTint="@color/dialog_text_color"
+        android:background="@drawable/younew_edit_bg"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="11dp"
+        android:paddingBottom="11dp"
+        android:singleLine="true"
         android:textColorHint="@color/white_20" />
 </LinearLayout>

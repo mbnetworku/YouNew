@@ -12,8 +12,10 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.liskovsoft.smartyoutubetv2.common.R
 import kotlin.math.abs
 
 /**
@@ -24,6 +26,7 @@ import kotlin.math.abs
 class MouseHelper(private val mActivity: Activity, private val mIsWheelForLists: Boolean) {
     private var mLastWheelMs = 0L
     private val mDensity = mActivity.resources.displayMetrics.density
+    private val mLightColor = ContextCompat.getColor(mActivity, R.color.yn_mouse_light)
     private val mPicture = HoverPicture()
     private var mIsPictureAdded = false
     private var mIsTouchUsed = false
@@ -249,7 +252,7 @@ class MouseHelper(private val mActivity: Activity, private val mIsWheelForLists:
         override fun draw(canvas: Canvas) {
             mLight?.let {
                 mPaint.style = Paint.Style.FILL
-                mPaint.color = 0x26FFFFFF
+                mPaint.color = mLightColor
                 val radius = 10 * mDensity
                 canvas.drawRoundRect(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat(), radius, radius, mPaint)
             }

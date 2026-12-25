@@ -2,15 +2,15 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.widgets
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
-import android.graphics.Typeface
 import android.os.SystemClock
 import android.view.View
+import androidx.core.content.ContextCompat
+import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
 import com.liskovsoft.smartyoutubetv2.common.misc.LoadingStatus
 import com.liskovsoft.smartyoutubetv2.tv.R
 
@@ -27,6 +27,8 @@ class SkeletonView(context: Context, private val kind: Int) : View(context) {
     private val mTextPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val mRect = RectF()
     private val mMatrix = Matrix()
+    private val mBase = ContextCompat.getColor(context, R.color.yn_skeleton)
+    private val mMiddle = ContextCompat.getColor(context, R.color.yn_skeleton_light)
     private val mDensity = resources.displayMetrics.density
     private val mStartMs = SystemClock.uptimeMillis()
     private var mLight: LinearGradient? = null
@@ -39,11 +41,11 @@ class SkeletonView(context: Context, private val kind: Int) : View(context) {
     private val mGridStart = resources.getDimension(R.dimen.lb_browse_padding_start)
 
     init {
-        mTextPaint.color = Color.WHITE
+        mTextPaint.color = ContextCompat.getColor(context, R.color.yn_text_strong)
         mTextPaint.textSize = 16 * mDensity
         mTextPaint.textAlign = Paint.Align.CENTER
-        mTextPaint.typeface = Typeface.DEFAULT_BOLD
-        mTextPaint.setShadowLayer(4 * mDensity, 0f, 0f, Color.BLACK)
+        mTextPaint.typeface = AppLook.typeface(context, true)
+        mTextPaint.setShadowLayer(4 * mDensity, 0f, 0f, ContextCompat.getColor(context, R.color.yn_text_shadow))
         contentDescription = context.getString(R.string.younew_loading)
     }
 
@@ -51,7 +53,7 @@ class SkeletonView(context: Context, private val kind: Int) : View(context) {
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         if (w > 0) {
-            mLight = LinearGradient(0f, 0f, w * 0.6f, w * 0.12f, intArrayOf(BASE, LIGHT, BASE),
+            mLight = LinearGradient(0f, 0f, w * 0.6f, w * 0.12f, intArrayOf(mBase, mMiddle, mBase),
                 floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
             mPaint.shader = mLight
         }
@@ -136,7 +138,5 @@ class SkeletonView(context: Context, private val kind: Int) : View(context) {
         const val SHORTS = 3
         private const val FRAME_MS = 33L
         private const val LIGHT_MS = 1500L // one pass of the light
-        private const val BASE = 0xFF222222.toInt()
-        private const val LIGHT = 0xFF343434.toInt()
     }
 }

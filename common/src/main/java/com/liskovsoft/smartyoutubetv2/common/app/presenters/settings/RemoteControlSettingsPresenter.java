@@ -4,7 +4,6 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import com.liskovsoft.mediaserviceinterfaces.ServiceManager;
 import com.liskovsoft.mediaserviceinterfaces.RemoteControlService;
-import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.helpers.PermissionHelpers;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
@@ -61,7 +60,7 @@ public class RemoteControlSettingsPresenter extends BasePresenter<Void> {
         appendRemoveAllDevicesButton(settingsPresenter);
         appendMiscCategory(settingsPresenter);
 
-        settingsPresenter.showDialog(getContext().getString(R.string.settings_remote_control), this::unhold);
+        settingsPresenter.showDialog(getContext().getString(R.string.younew_link_phone), this::unhold);
     }
 
     private void appendDeviceLinkSwitch(AppDialogPresenter settingsPresenter) {
@@ -107,23 +106,13 @@ public class RemoteControlSettingsPresenter extends BasePresenter<Void> {
                 }));
     }
 
+    /** YouNew: one button that asks to be pressed twice, like "Clear history". */
     private void appendRemoveAllDevicesButton(AppDialogPresenter settingsPresenter) {
-        List<OptionItem> options = new ArrayList<>();
-
-        OptionItem confirmItem = UiOptionItem.from(
-                getContext().getString(R.string.btn_confirm), option -> {
-                    RxHelper.execute(mRemoteManager.resetDataObserve());
-                    MessageHelpers.showMessage(getContext(), R.string.msg_done);
-                    settingsPresenter.closeDialog();
-
-                    mRemoteControlData.enableDeviceLink(false);
-                    Utils.updateRemoteControlService(getContext());
-                }
-        );
-
-        options.add(confirmItem);
-
-        settingsPresenter.appendStringsCategory(getContext().getString(R.string.dialog_remove_all_devices), options);
+        GeneralSettingsPresenter.appendClearButton(getContext(), settingsPresenter, R.string.dialog_remove_all_devices, () -> {
+            RxHelper.execute(mRemoteManager.resetDataObserve());
+            mRemoteControlData.enableDeviceLink(false);
+            Utils.updateRemoteControlService(getContext());
+        });
     }
 
     private void appendMiscCategory(AppDialogPresenter settingsPresenter) {

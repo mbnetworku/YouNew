@@ -3,7 +3,6 @@ package com.liskovsoft.smartyoutubetv2.tv.presenter
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.util.Pair
 import android.view.LayoutInflater
@@ -22,6 +21,7 @@ import com.bumptech.glide.request.target.Target
 import com.liskovsoft.sharedutils.helpers.Helpers
 import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
+import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData
 import com.liskovsoft.smartyoutubetv2.tv.R
 import com.liskovsoft.smartyoutubetv2.tv.presenter.base.LongClickPresenter
@@ -56,7 +56,7 @@ open class ChannelCardPresenter : LongClickPresenter() {
         val wrapper = container.findViewById<View>(R.id.channel_card_wrapper)
 
         val textView = container.findViewById<TextView>(R.id.channel_title)
-        textView.setTextColor(CHANNEL_TEXT)
+        textView.setTextColor(ContextCompat.getColor(context, R.color.yn_text))
 
         val autoScrollEnabled = isCardTextAutoScrollEnabled(context)
         if (autoScrollEnabled) {
@@ -103,7 +103,7 @@ open class ChannelCardPresenter : LongClickPresenter() {
 
         // We should setup props each time because object may be reused by the underlying RecyclerView
         // Channels with new videos are shown in bold
-        textView.setTypeface(null, if (video.hasNewContent) Typeface.BOLD else Typeface.NORMAL)
+        textView.typeface = AppLook.typeface(context, video.hasNewContent)
         textView.setTag(R.id.channel_new_content, if (video.hasNewContent) true else null)
 
         // YouNew: new videos: red ring around the picture, red dot, and a "New videos" line under the name
@@ -160,7 +160,6 @@ open class ChannelCardPresenter : LongClickPresenter() {
     }
 
     private companion object {
-        const val CHANNEL_TEXT = 0xFFF1F1F1.toInt()
         val TAG: String = VideoCardPresenter::class.java.simpleName
     }
 }

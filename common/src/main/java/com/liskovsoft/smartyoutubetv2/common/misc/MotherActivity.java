@@ -34,6 +34,7 @@ import com.r0adkll.slidr.model.SlidrConfig;
 import com.r0adkll.slidr.model.SlidrListener;
 import com.r0adkll.slidr.model.SlidrPosition;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,6 +46,11 @@ public class MotherActivity extends FragmentActivity {
     /** YouNew: how many screens of the app are visible now. */
     private static int sVisibleScreens;
     protected static boolean sIsInPipMode;
+    /** YouNew: is the last screen that wasn't a menu a dark one? Its menus are dark too. */
+    private static boolean sIsLastScreenDark;
+    /** YouNew: the screen in front, see refreshLook. */
+    private static WeakReference<MotherActivity> sFrontScreen = new WeakReference<>(null);
+    private int mLookVersion; // YouNew: the colours and font this screen was made with
     private ScreensaverManager mScreensaverManager;
     // Make static in case Don't keep activities enabled in Developer settings
     private static List<OnPermissions> mOnPermissions;
@@ -83,6 +89,7 @@ public class MotherActivity extends FragmentActivity {
 
         initDpi();
         initTheme();
+        AppLook.applyFont(this); // YouNew: the font chosen in Settings > Appearance
 
         // Search Fullscreen routine inside onPause() method
         if (!mIsFullscreenModeEnabled) {
@@ -249,6 +256,13 @@ public class MotherActivity extends FragmentActivity {
         if (context != null) {
             // NOTE: Use only cached metrics. Because metrics creation involves using WindowManager, which isn't available at this stage.
             contextWrapper = LocaleContextWrapper.wrap(context, LocaleUpdater.getSavedLocale(context), sCachedDisplayMetrics);
+
+            // YouNew: the white look. The player stays dark, and so do the menus above it.
+            if (!(isMenu() ? sIsLastScreenDark : isAlwaysDark())) {
+                contextWrapper = AppLook.wrap(contextWrapper);
+            }
+
+            mLookVersion = AppLook.version(context);
         }
 
         super.attachBaseContext(contextWrapper);
@@ -270,6 +284,44 @@ public class MotherActivity extends FragmentActivity {
 
         // Restore this activity's screensaver policy after returning to the foreground.
         mScreensaverManager.resume();
+
+        // YouNew: other colours or another font were chosen while this screen was behind another one
+        sFrontScreen = new WeakReference<>(this);
+        if (!isMenu()) {
+            sIsLastScreenDark = isAlwaysDark();
+            updateLook();
+        }
+    }
+
+    /** YouNew: is this screen dark in the white look too? */
+    protected boolean isAlwaysDark() {
+        return false;
+    }
+
+    /** YouNew: is this a menu above another screen? It gets the colours of that screen. */
+    protected boolean isMenu() {
+        return false;
+    }
+
+    /** YouNew: makes this screen again when its colours or its font are no longer the chosen ones. The player isn't disturbed. */
+    private void updateLook() {
+        if (!isMenu() && !isAlwaysDark() && !isFinishing() && mLookVersion != AppLook.version(this)) {
+            mLookVersion = AppLook.version(this);
+            Utils.post(() -> {
+                if (!isFinishing()) {
+                    recreate();
+                }
+            });
+        }
+    }
+
+    /** YouNew: shows newly chosen colours or a new font at once, without a restart of the app. */
+    public static void refreshLook() {
+        MotherActivity front = sFrontScreen.get();
+
+        if (front != null) {
+            front.updateLook();
+        }
     }
 
     /** YouNew: counts the visible screens of the app, see onStop. */

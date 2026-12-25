@@ -2,13 +2,13 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.widgets
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.os.SystemClock
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.View
+import androidx.core.content.ContextCompat
+import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
 import com.liskovsoft.smartyoutubetv2.common.misc.LoadingStatus
 import com.liskovsoft.smartyoutubetv2.tv.R
 import kotlin.math.cos
@@ -28,13 +28,13 @@ class YouNewLoadingView(context: Context) : View(context) {
     private var shownSinceMs: Long = 0
 
     init {
-        dot.color = Color.WHITE
+        dot.color = ContextCompat.getColor(context, R.color.yn_text_strong)
 
-        textPaint.color = Color.WHITE
+        textPaint.color = ContextCompat.getColor(context, R.color.yn_text_strong)
         textPaint.textSize = 16 * density
         textPaint.textAlign = Paint.Align.CENTER
-        textPaint.typeface = Typeface.DEFAULT_BOLD
-        textPaint.setShadowLayer(3 * density, 0f, density, Color.parseColor("#99000000"))
+        textPaint.typeface = AppLook.typeface(context, true)
+        textPaint.setShadowLayer(3 * density, 0f, density, ContextCompat.getColor(context, R.color.yn_text_shadow_soft))
     }
 
     override fun onAttachedToWindow() {

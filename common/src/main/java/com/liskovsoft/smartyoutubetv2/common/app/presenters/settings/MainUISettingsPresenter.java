@@ -2,6 +2,8 @@ package com.liskovsoft.smartyoutubetv2.common.app.presenters.settings;
 
 import android.content.Context;
 import android.os.Build;
+import android.text.SpannableString;
+import android.text.style.TypefaceSpan;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.R;
@@ -10,12 +12,15 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
+import com.liskovsoft.smartyoutubetv2.common.misc.AppLook;
+import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
 import com.liskovsoft.smartyoutubetv2.common.prefs.DeArrowData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData.ColorScheme;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.utils.ClickbaitRemover;
+import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +30,8 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
     private final GeneralData mGeneralData;
     private final PlayerData mPlayerData;
     private final DeArrowData mDeArrowData;
+    /** YouNew: the list folds first, then the screen is made again with the new colours or font. */
+    private static final int LOOK_DELAY_MS = 250;
     private boolean mRestartApp;
     private final Runnable mOnFinish = () -> {
         if (mRestartApp) {
@@ -48,12 +55,13 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
     public void show() {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
-        appendTopButtonsCategory(settingsPresenter);
         appendColorScheme(settingsPresenter);
+        appendFonts(settingsPresenter);
+        appendTopButtonsCategory(settingsPresenter);
         if (Build.VERSION.SDK_INT > 19) {
             // YouNew: hidden (fewer settings) - appendCardTextScrollSpeed(settingsPresenter);
         }
-        // YouNew: hidden (fewer settings) - appendCardPreviews(settingsPresenter);
+        // YouNew: hidden (stands in "Often used" and "General") - appendCardPreviews(settingsPresenter);
         // YouNew: hidden (fewer settings) - appendCardStyle(settingsPresenter);
         // YouNew: hidden (fewer settings) - appendThumbSource(settingsPresenter);
         //appendCardTitleLines(settingsPresenter);
@@ -93,15 +101,35 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         settingsPresenter.appendRadioCategory(getContext().getString(R.string.color_scheme), fromColorSchemes(colorSchemes));
     }
 
+    /** YouNew: the list of fonts. Every name is written in its own font. */
+    private void appendFonts(AppDialogPresenter settingsPresenter) {
+        List<OptionItem> options = new ArrayList<>();
+
+        for (AppLook.Font font : AppLook.FONTS) {
+            SpannableString name = new SpannableString(getContext().getString(font.nameResId));
+            name.setSpan(new TypefaceSpan(font.family != null ? font.family : "sans-serif"), 0, name.length(), 0);
+            options.add(UiOptionItem.from(name, option -> {
+                mMainUIData.setFontId(font.id);
+                Utils.postDelayed(MotherActivity::refreshLook, LOOK_DELAY_MS);
+            }, font == AppLook.font(getContext())));
+        }
+
+        settingsPresenter.appendRadioCategory(getContext().getString(R.string.younew_font), options);
+    }
+
     private List<OptionItem> fromColorSchemes(List<ColorScheme> colorSchemes) {
         List<OptionItem> styleOptions = new ArrayList<>();
 
-        for (ColorScheme colorScheme : colorSchemes) {
+        // YouNew: the usual one first, then the others
+        List<ColorScheme> ordered = new ArrayList<>(colorSchemes);
+        ordered.add(0, ordered.remove(1));
+
+        for (ColorScheme colorScheme : ordered) {
             styleOptions.add(UiOptionItem.from(
                     getContext().getString(colorScheme.nameResId),
                     option -> {
                         mMainUIData.setColorScheme(colorScheme);
-                        mRestartApp = true;
+                        Utils.postDelayed(MotherActivity::refreshLook, LOOK_DELAY_MS);
                     },
                     colorScheme.equals(mMainUIData.getColorScheme())));
         }
