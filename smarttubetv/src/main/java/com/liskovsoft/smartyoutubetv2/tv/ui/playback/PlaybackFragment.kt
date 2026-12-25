@@ -612,6 +612,7 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
     }
 
     override fun onPause() {
+        mPlayerGlue?.endSeek(false) // YouNew: the video must not start again after the screen was left
         super.onPause()
 
         mGestures?.release() // YouNew: leaving while the finger holds 2x must not keep the video at 2x
@@ -971,7 +972,7 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
         mYouTubeOverlay
             ?.player(mPlayer)
             ?.playerView(doubleTap)
-            ?.seekSeconds(getPlayerData().seekIncrementMs / 1_000)
+            ?.seekSeconds(maxOf(10, getPlayerData().seekIncrementMs / 1_000)) // a double tap on a phone: at least 10 seconds, as before
             ?.performListener(object : YouTubeOverlay.PerformListener {
                 override fun onAnimationStart() {
                     mYouTubeOverlay?.visibility = View.VISIBLE
@@ -1880,6 +1881,7 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
      * Without this also you'll have problems with track quality switching(??).
      */
     override fun resetPlayerState() {
+        mPlayerGlue?.endSeek(true) // YouNew: a half finished move belongs to the old video
         mExoPlayerController.resetPlayerState()
         // Hide last frame of the previous video
         showBackgroundColor(R.color.player_background)

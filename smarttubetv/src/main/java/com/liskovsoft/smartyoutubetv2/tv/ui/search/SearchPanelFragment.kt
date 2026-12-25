@@ -54,8 +54,8 @@ class SearchPanelFragment : Fragment(), BrowseSupportFragment.MainFragmentAdapte
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val context = requireContext()
         val root = FrameLayout(context)
-        // start below the top bar (logo and topic buttons)
-        root.setPadding(0, (20 * resources.displayMetrics.density).toInt(), 0, 0)
+        // the search box begins as high as the side menu, like on the Home screen
+        root.setPadding(0, (14 * resources.displayMetrics.density).toInt(), 0, 0)
 
         val newPanel = SearchPanelView(context, this)
         panel = newPanel

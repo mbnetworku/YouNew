@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YouNew: the search words on their glass: nothing of their own, a brighter piece with a light edge while they have the focus (like the side menu). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/header_item_selected" />
+    <item android:state_hovered="true" android:drawable="@drawable/header_item_selected" />
+    <item android:drawable="@android:color/transparent" />
+</selector>

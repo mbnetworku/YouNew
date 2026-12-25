@@ -7,4 +7,6 @@
     <item name="card_stock" type="id" />
     <!-- YouNew: where the Search page shows its results -->
     <item name="search_results_container" type="id" />
+    <!-- YouNew: the turning dots of the player -->
+    <item name="younew_loading" type="id" />
 </resources>

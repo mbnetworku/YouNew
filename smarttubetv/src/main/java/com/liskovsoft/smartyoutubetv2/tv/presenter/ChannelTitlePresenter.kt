@@ -122,7 +122,7 @@ class ChannelTitlePresenter : RowPresenter() {
             textAlignment = TEXT_ALIGNMENT_VIEW_START // an English name on an Arabic page stands next to the picture too
         }
 
-        /** A dark pill, white when focused. */
+        /** A small piece of glass, brighter when focused. */
         private fun button(label: Int): TextView = text(14f, true, R.color.yn_text).apply {
             setText(label)
             gravity = Gravity.CENTER

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home top bar topic buttons (Music, Gaming...): dark grey pill, white when focused (YouTube TV style). -->
+<!-- Home top bar topic buttons (Music, Gaming...): glass, brighter when focused. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_focused="true"><shape android:shape="rectangle"><solid android:color="@color/yn_pill"/><corners android:radius="20dp"/></shape></item>
-    <item><shape android:shape="rectangle"><solid android:color="@color/yn_button"/><corners android:radius="20dp"/></shape></item>
+    <item android:drawable="@drawable/younew_glass_button_states" />
 </selector>

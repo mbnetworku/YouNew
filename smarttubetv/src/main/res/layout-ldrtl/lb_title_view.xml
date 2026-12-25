@@ -20,6 +20,17 @@
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
        xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <!-- YouNew: the glass under the microphone and the search box, laid out around them (NavigateTitleView.placeGlass);
+         only screens that give it a page show it (setGlass) -->
+    <androidx.leanback.widget.GlassPanelView
+        android:id="@+id/younew_top_glass"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clickable="true"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
     <include layout="@layout/lb_title_view_logo"/>
 
     <!-- MOD: add additional buttons -->

@@ -256,25 +256,19 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
 
         val newRoot = LinearLayout(context)
         newRoot.orientation = LinearLayout.VERTICAL
-        val newSide = dp(if (isNarrow) 12 else 14) // an upright phone needs every bit of width for the keyboard
-        newRoot.setPadding(newSide, dp(8), newSide, dp(8))
+        // an upright phone needs every bit of width for the keyboard
+        val newSide = if (isNarrow) dp(12) else resources.getDimensionPixelSize(R.dimen.younew_search_page_side)
+        newRoot.setPadding(newSide, 0, newSide, dp(8))
         addView(newRoot, LayoutParams(-1, -1))
         root = newRoot
         side = newSide
 
-        // The typed text
-        val newQuery = TextView(context)
+        // The mic and the typed text
+        val searchBox = GlassSearchBox(context)
+        val newQuery = searchBox.field
         query = newQuery
         newQuery.setTextColor(ContextCompat.getColor(context, R.color.yn_text_strong))
-        newQuery.textSize = 16f
-        newQuery.setSingleLine(true)
         newQuery.ellipsize = TextUtils.TruncateAt.START
-        newQuery.gravity = Gravity.CENTER_VERTICAL
-        newQuery.setPadding(dp(18), 0, dp(18), 0)
-        val queryBg = GradientDrawable()
-        queryBg.setColor(ContextCompat.getColor(context, R.color.yn_button))
-        queryBg.cornerRadius = dp(22).toFloat()
-        newQuery.background = queryBg
         showQuery()
 
         // Suggestions (chips)
@@ -316,24 +310,16 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
                 post { pullKeyboardIn() }
             }
         }
-        val mic = MicButton(context)
+        val mic = searchBox.mic
         micButton = mic
         mic.setOnClickListener { host.onVoice() }
 
         if (isNarrow) {
             // The typed text and the mic share a line; the keyboard has the whole width below them, then the
             // suggestions. (Mic and keyboard side by side were wider than a phone: the right keys were cut off.)
-            val queryRow = LinearLayout(context)
-            queryRow.orientation = LinearLayout.HORIZONTAL
-            queryRow.gravity = Gravity.CENTER_VERTICAL
-            queryRow.addView(newQuery, LinearLayout.LayoutParams(0, dp(44), 1f))
-            val micLp = LinearLayout.LayoutParams(dp(44), dp(44))
-            micLp.leftMargin = dp(8)
-            queryRow.addView(mic, micLp)
-            val rowLp = LinearLayout.LayoutParams(-1, -2)
-            rowLp.topMargin = dp(8)
-            rowLp.bottomMargin = dp(8)
-            newRoot.addView(queryRow, rowLp)
+            val boxLp = LinearLayout.LayoutParams(-1, -2)
+            boxLp.bottomMargin = dp(8)
+            newRoot.addView(searchBox, boxLp)
 
             val kbLp = LinearLayout.LayoutParams(-2, -2)
             kbLp.gravity = Gravity.CENTER_HORIZONTAL
@@ -344,16 +330,9 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
         } else {
             // Like YouTube TV: the mic and the field on one line, below them the suggestions and the keyboard side by
             // side, and at the bottom the videos to watch again
-            val queryRow = LinearLayout(context)
-            queryRow.orientation = LinearLayout.HORIZONTAL
-            queryRow.gravity = Gravity.CENTER_VERTICAL
-            val micLp = LinearLayout.LayoutParams(dp(36), dp(36))
-            micLp.marginEnd = dp(10)
-            queryRow.addView(mic, micLp)
-            queryRow.addView(newQuery, LinearLayout.LayoutParams(minOf(dp(514), visibleOrScreenWidth() - 2 * newSide - dp(46)), dp(36)))
-            val rowLp = LinearLayout.LayoutParams(-2, -2)
-            rowLp.bottomMargin = dp(12)
-            newRoot.addView(queryRow, rowLp)
+            val boxLp = LinearLayout.LayoutParams(GlassSearchBox.width(context, visibleOrScreenWidth() - 2 * newSide), -2)
+            boxLp.bottomMargin = dp(12)
+            newRoot.addView(searchBox, boxLp)
 
             val newBody = LinearLayout(context)
             body = newBody
@@ -618,6 +597,12 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
                 field = value
                 invalidate()
             }
+        /** On the glass search box: only the drawing, and a brighter piece with a light edge while it has the focus. */
+        var isOnGlass = false
+            set(value) {
+                field = value
+                invalidate()
+            }
         private val pill = ContextCompat.getColor(context, R.color.yn_pill)
         private val onPill = ContextCompat.getColor(context, R.color.yn_on_pill)
         private val button = ContextCompat.getColor(context, R.color.yn_button)
@@ -644,10 +629,17 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
             val cy = height / 2f
             val r = minOf(width, height) / 2f
 
-            fillPaint.color = if (listening) 0xFFFF0033.toInt() else if (active) pill else button
+            fillPaint.color = if (listening) 0xFFFF0033.toInt() else if (isOnGlass) glassColor(active) else if (active) pill else button
             canvas.drawCircle(cx, cy, r, fillPaint)
 
-            glyph.color = if (listening) 0xFFF1F1F1.toInt() else if (active) onPill else lines
+            if (isOnGlass && active && !listening) {
+                glyph.style = Paint.Style.STROKE
+                glyph.strokeWidth = resources.displayMetrics.density
+                glyph.color = ContextCompat.getColor(context, R.color.yn_glass_pill_edge)
+                canvas.drawCircle(cx, cy, r - glyph.strokeWidth / 2, glyph)
+            }
+
+            glyph.color = if (listening) 0xFFF1F1F1.toInt() else if (active && !isOnGlass) onPill else lines
             glyph.style = Paint.Style.FILL
             // the capsule
             rect.set(cx - r * 0.2f, cy - r * 0.5f, cx + r * 0.2f, cy + r * 0.12f)
@@ -660,6 +652,10 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
             // the stem
             canvas.drawLine(cx, cy + r * 0.3f, cx, cy + r * 0.5f, glyph)
         }
+
+        /** The colour of the button on the glass, with and without the focus. */
+        private fun glassColor(active: Boolean): Int =
+            if (active) ContextCompat.getColor(context, R.color.yn_glass_pill_focus) else 0
     }
 
     private companion object {

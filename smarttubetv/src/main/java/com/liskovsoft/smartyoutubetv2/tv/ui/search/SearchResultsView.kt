@@ -1,10 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.search
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Rect
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.StateListDrawable
 import android.text.TextUtils
 import android.view.FocusFinder
 import android.view.Gravity
@@ -22,30 +19,27 @@ import com.liskovsoft.smartyoutubetv2.tv.R
  */
 class SearchResultsView(context: Context, onVoice: () -> Unit, onEdit: () -> Unit, onFilters: () -> Unit) : LinearLayout(context) {
     private val header = LinearLayout(context)
-    private val field = pill(16f, 18)
+    private val box = GlassSearchBox(context)
+    private val field = box.field
     private val message = TextView(context)
     /** The rows of results go in here. */
     val container = FrameLayout(context)
 
     init {
         orientation = VERTICAL
-        val side = dp(14)
+        val side = resources.getDimensionPixelSize(R.dimen.younew_search_page_side)
         header.orientation = HORIZONTAL
         header.gravity = Gravity.CENTER_VERTICAL
-        header.setPadding(side, dp(8), side, dp(8))
+        header.setPadding(side, 0, side, 0)
+        header.z = 1f // painted after the videos: their light falls into the glass
 
         // The same places as on the keyboard page, so nothing jumps
-        val mic = SearchPanelView.MicButton(context)
-        mic.setOnClickListener { onVoice() }
-        val micLp = LayoutParams(dp(36), dp(36))
-        micLp.marginEnd = dp(10)
-        header.addView(mic, micLp)
-
+        box.mic.setOnClickListener { onVoice() }
         field.ellipsize = TextUtils.TruncateAt.END
-        field.setOnClickListener { onEdit() }
+        box.setOnFieldClick(onEdit)
         val metrics = resources.displayMetrics
-        val room = maxOf(metrics.widthPixels, metrics.heightPixels) - dp(64 + 28 + 46 + 120) // sidebar, sides, mic, filters
-        header.addView(field, LayoutParams(minOf(dp(514), room), dp(36)))
+        val room = maxOf(metrics.widthPixels, metrics.heightPixels) - dp(64 + 28 + 120) // sidebar, sides, filters
+        header.addView(box, LayoutParams(GlassSearchBox.width(context, room), -2))
 
         val filters = pill(13f, 16)
         filters.setText(R.string.younew_filters)
@@ -66,6 +60,7 @@ class SearchResultsView(context: Context, onVoice: () -> Unit, onEdit: () -> Uni
         message.visibility = View.GONE
         body.addView(message, FrameLayout.LayoutParams(-2, -2))
         addView(body, LayoutParams(-1, 0, 1f))
+        box.setBehind(body)
     }
 
     /** The searched text in the field. */
@@ -102,7 +97,7 @@ class SearchResultsView(context: Context, onVoice: () -> Unit, onEdit: () -> Uni
             return super.focusSearch(focused, direction)
         }
 
-        val inHeader = focused.parent === header
+        val inHeader = header.hasFocus()
         val toSidebar = if (layoutDirection == LAYOUT_DIRECTION_RTL) FOCUS_RIGHT else FOCUS_LEFT
         return when {
             direction == FOCUS_DOWN -> if (inHeader && container.hasFocusable()) container else focused
@@ -114,7 +109,7 @@ class SearchResultsView(context: Context, onVoice: () -> Unit, onEdit: () -> Uni
         }
     }
 
-    /** A dark rounded button with a text; white with dark text when focused, hovered or pressed. */
+    /** A glass button with a text. */
     private fun pill(size: Float, sideDp: Int): TextView {
         val view = TextView(context)
         view.textSize = size
@@ -124,25 +119,9 @@ class SearchResultsView(context: Context, onVoice: () -> Unit, onEdit: () -> Uni
         view.isFocusable = true
         view.isClickable = true
 
-        val active = arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf(android.R.attr.state_hovered),
-            intArrayOf(android.R.attr.state_pressed))
-        val background = StateListDrawable()
-        for (state in active) {
-            background.addState(state, rounded(ContextCompat.getColor(context, R.color.yn_pill)))
-        }
-        background.addState(intArrayOf(), rounded(ContextCompat.getColor(context, R.color.yn_button)))
-        view.background = background
-        val onPill = ContextCompat.getColor(context, R.color.yn_on_pill)
-        view.setTextColor(ColorStateList(active + arrayOf(intArrayOf()), intArrayOf(onPill, onPill, onPill, ContextCompat.getColor(context, R.color.yn_text))))
+        view.setBackgroundResource(R.drawable.younew_glass_button_states)
+        view.setTextColor(ContextCompat.getColorStateList(context, R.color.younew_top_search_text))
         return view
-    }
-
-    /** A fully rounded shape in one colour. */
-    private fun rounded(color: Int): GradientDrawable {
-        val shape = GradientDrawable()
-        shape.setColor(color)
-        shape.cornerRadius = dp(22).toFloat()
-        return shape
     }
 
     /** dp to pixels. */

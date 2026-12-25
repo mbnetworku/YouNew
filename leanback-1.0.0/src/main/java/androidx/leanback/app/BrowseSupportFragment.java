@@ -1421,6 +1421,12 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         });
     }
 
+    /**
+     * YouNew: the top bar is a piece of glass that stays where it is, and the page passes behind it.
+     * False: it leaves the screen when the page moves down, as before.
+     */
+    private static final boolean IS_TOP_BAR_FLOATING = true;
+
     void updateTitleViewVisibility() {
         if (!mShowingHeaders || IS_MENU_FLOATING) { // the open menu begins below the top bar
             boolean showTitleView;
@@ -1431,7 +1437,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
                 // regular row view case:
                 showTitleView = isFirstRowWithContent(mSelectedPosition);
             }
-            if (showTitleView) {
+            if (showTitleView || IS_TOP_BAR_FLOATING) {
                 showTitle(TitleViewAdapter.FULL_VIEW_VISIBLE);
             } else {
                 showTitle(false);

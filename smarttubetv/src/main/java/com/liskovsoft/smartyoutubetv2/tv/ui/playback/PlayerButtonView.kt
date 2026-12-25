@@ -11,6 +11,7 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.leanback.widget.Action
 import androidx.leanback.widget.PlaybackControlsRow.MultiAction
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants
@@ -100,7 +101,8 @@ class PlayerButtonView(context: Context, attrs: AttributeSet?) : LinearLayout(co
         states.addState(intArrayOf(android.R.attr.state_focused), active)
         states.addState(intArrayOf(android.R.attr.state_pressed), active)
         states.addState(intArrayOf(android.R.attr.state_hovered), pill(0x4DFFFFFF, 0))
-        states.addState(intArrayOf(), pill(if (isPicture || mKind == KIND_ICON) Color.TRANSPARENT else PILL_COLOR, 0))
+        // Icons lie on a glass that they share (see ControlBar), the others are a piece of glass of their own
+        states.addState(intArrayOf(), if (isPicture || mKind == KIND_ICON) pill(Color.TRANSPARENT, 0) else ContextCompat.getDrawable(context, R.drawable.younew_glass_button))
         return states
     }
 
@@ -139,8 +141,6 @@ class PlayerButtonView(context: Context, attrs: AttributeSet?) : LinearLayout(co
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     companion object {
-        /** Colour of the see-through pills behind the buttons. */
-        const val PILL_COLOR = 0x33FFFFFF
         private const val DARK = 0xFF0F0F0F.toInt()
         private const val KIND_ICON = 0
         private const val KIND_ROUND = 1

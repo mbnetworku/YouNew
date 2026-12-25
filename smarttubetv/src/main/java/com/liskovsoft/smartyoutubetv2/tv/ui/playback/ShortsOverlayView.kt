@@ -104,6 +104,7 @@ open class ShortsOverlayView(context: Context) : FrameLayout(context) {
             view.setOnClickListener { click(mButtons.indexOf(this)) }
 
             circle.shape = GradientDrawable.OVAL
+            circle.setStroke(dp(1), ContextCompat.getColor(context, R.color.yn_glass_button_edge)) // a small piece of glass
             icon = ImageView(context)
             icon.background = circle
             icon.scaleType = ImageView.ScaleType.FIT_CENTER

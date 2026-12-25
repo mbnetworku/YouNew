@@ -17,10 +17,12 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.seekpreview
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Outline;
 import android.util.AttributeSet;
 import android.util.SparseArray;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import androidx.annotation.RestrictTo;
@@ -72,6 +74,11 @@ public class ThumbsBar extends LinearLayout {
     /**
      * Get hero index which is the middle child.
      */
+    /** YouNew: how wide the picture in the middle is. */
+    public int getHeroWidth() {
+        return mHeroThumbWidthInPixel;
+    }
+
     public int getHeroIndex() {
         return getChildCount() / 2;
     }
@@ -275,6 +282,15 @@ public class ThumbsBar extends LinearLayout {
     protected View createThumbView(ViewGroup parent) {
         ImageView imageView = new ImageView(parent.getContext());
         imageView.setAdjustViewBounds(true); // MOD: fit width
+        // YouNew: rounded like every other picture
+        final float corner = 8 * getResources().getDisplayMetrics().density;
+        imageView.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), corner);
+            }
+        });
+        imageView.setClipToOutline(true);
         if (mRotation > 0) {
             imageView.setRotation((float) mRotation);
         }

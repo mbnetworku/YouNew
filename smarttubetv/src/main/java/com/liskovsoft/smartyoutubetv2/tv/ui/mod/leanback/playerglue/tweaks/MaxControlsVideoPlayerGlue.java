@@ -218,6 +218,13 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
         }
     }
 
+    /** YouNew: ends moving along the bar at once (the screen is left, or another video comes). */
+    public void endSeek(boolean cancelled) {
+        if (getTransportViewHolder() != null) {
+            getTransportViewHolder().endSeek(cancelled);
+        }
+    }
+
     /** YouNew: puts the focus on the progress bar. */
     public void focusProgressBar() {
         if (getTransportViewHolder() != null) {

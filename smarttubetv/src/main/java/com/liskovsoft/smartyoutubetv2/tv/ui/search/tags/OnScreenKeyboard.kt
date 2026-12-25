@@ -203,9 +203,10 @@ class OnScreenKeyboard(context: Context, private val listener: Listener) : Linea
         key.isFocusable = true
         key.isClickable = true
         key.setOnClickListener(onClick)
-        key.background = keyBackground(context, pill)
-        // Dark text on the white box of a focused or pressed key (a finger presses without focusing)
-        val onPill = ContextCompat.getColor(context, R.color.yn_on_pill)
+        // SPACE, CLEAR and SEARCH are glass buttons. A letter gets a white box when it is focused or pressed (a finger presses
+        // without focusing), and is dark on it.
+        if (pill) key.setBackgroundResource(R.drawable.younew_glass_button_states) else key.background = keyBackground(context)
+        val onPill = ContextCompat.getColor(context, if (pill) R.color.yn_text_strong else R.color.yn_on_pill)
         key.setTextColor(ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf(android.R.attr.state_pressed), intArrayOf()),
             intArrayOf(onPill, onPill, ContextCompat.getColor(context, R.color.yn_key))
@@ -329,21 +330,14 @@ class OnScreenKeyboard(context: Context, private val listener: Listener) : Linea
         @JvmStatic
         fun getHeightPx(context: Context): Int = dp(context, 6 * keyDp(context) + 8)
 
-        private fun keyBackground(context: Context, pill: Boolean): StateListDrawable {
+        private fun keyBackground(context: Context): StateListDrawable {
             val focused = GradientDrawable()
             focused.setColor(ContextCompat.getColor(context, R.color.yn_pill))
             focused.cornerRadius = dp(context, 8).toFloat()
             val states = StateListDrawable()
             states.addState(intArrayOf(android.R.attr.state_focused), focused)
             states.addState(intArrayOf(android.R.attr.state_pressed), focused)
-            if (pill) {
-                val grey = GradientDrawable()
-                grey.setColor(ContextCompat.getColor(context, R.color.yn_button))
-                grey.cornerRadius = dp(context, 6).toFloat()
-                states.addState(intArrayOf(), grey)
-            } else {
-                states.addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
-            }
+            states.addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
             return states
         }
 
