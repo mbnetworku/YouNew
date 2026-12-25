@@ -1,7 +1,9 @@
 package com.liskovsoft.smartyoutubetv2.common.exoplayer.errors
 
 import com.google.android.exoplayer2.C
+import com.google.android.exoplayer2.source.sabr.parser.exceptions.PoTokenError
 import com.google.android.exoplayer2.source.sabr.parser.exceptions.SabrBackoffError
+import com.google.android.exoplayer2.source.sabr.parser.exceptions.SabrProtocolError
 import com.google.android.exoplayer2.source.sabr.parser.exceptions.SabrReloadPlayerError
 import com.liskovsoft.sharedutils.helpers.Helpers
 import com.liskovsoft.sharedutils.mylogger.Log
@@ -32,6 +34,19 @@ open class SabrDefaultLoadErrorHandlingPolicy : DashDefaultLoadErrorHandlingPoli
             Log.d(TAG, "Honouring SABR backoff: $delayMs ms, errorCount: $errorCount")
             //return delayMs;
             return C.TIME_UNSET // fatal, no retry. Propagate to ErrorFixerController
+        }
+
+        // The server doesn't accept the proof code: no media comes with it, however often it's asked. The app takes another one.
+        if (cause is PoTokenError) {
+            Log.e(TAG, "${cause.message}, errorCount: $errorCount")
+            return C.TIME_UNSET
+        }
+
+        // YouNew: the server refused the request. The same one again mostly gets the same answer: one more try after a second,
+        // then it's an error the app handles (a new proof code or another source).
+        if (cause is SabrProtocolError) {
+            Log.e(TAG, "${cause.message}, errorCount: $errorCount")
+            return if (errorCount > 1) C.TIME_UNSET else 1_000
         }
 
         return super.getRetryDelayMsFor(dataType, loadDurationMs, exception, errorCount)

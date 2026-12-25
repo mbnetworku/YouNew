@@ -42,6 +42,8 @@ public class MotherActivity extends FragmentActivity {
     private static final float DEFAULT_DENSITY = 2.0f; // xhdpi
     private static final float DEFAULT_WIDTH = 1920f; // xhdpi
     private static DisplayMetrics sCachedDisplayMetrics;
+    /** YouNew: how many screens of the app are visible now. */
+    private static int sVisibleScreens;
     protected static boolean sIsInPipMode;
     private ScreensaverManager mScreensaverManager;
     // Make static in case Don't keep activities enabled in Developer settings
@@ -268,6 +270,25 @@ public class MotherActivity extends FragmentActivity {
 
         // Restore this activity's screensaver policy after returning to the foreground.
         mScreensaverManager.resume();
+    }
+
+    /** YouNew: counts the visible screens of the app, see onStop. */
+    @Override
+    protected void onStart() {
+        super.onStart();
+
+        sVisibleScreens++;
+    }
+
+    /** YouNew: saves everything when the last screen of the app goes away (Home button, standby): the system may end the app from now on. */
+    @Override
+    protected void onStop() {
+        super.onStop();
+
+        if (--sVisibleScreens <= 0) {
+            sVisibleScreens = 0;
+            Utils.persistData(getApplicationContext());
+        }
     }
 
     @Override

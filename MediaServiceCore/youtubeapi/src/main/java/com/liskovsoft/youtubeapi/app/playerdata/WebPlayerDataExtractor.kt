@@ -121,15 +121,19 @@ internal class WebPlayerDataExtractor(override val playerUrl: String): PlayerDat
         return Pair(nProcessed, sProcessed)
     }
 
-    private fun loadPlayer(): String? {
-        return YouTubeInfoExtractor.loadPlayerSilent(fixedPlayerUrl)
+    /**
+     * Downloads the player's script. A failure is thrown, not returned as "nothing": a half-made extractor would be kept and used
+     * until the app is started again. Thrown from here, it isn't kept, and the next request makes a new one.
+     */
+    private fun loadPlayer(): String {
+        return YouTubeInfoExtractor.loadPlayer(fixedPlayerUrl)
     }
 
     private fun fetchAllData() {
         val jsCode = loadPlayer()
 
-        cpnCode = jsCode?.let { ClientPlaybackNonceExtractor.extractClientPlaybackNonceCode(it) }
-        signatureTimestamp = jsCode?.let { CommonExtractor.extractSignatureTimestamp(it) }
+        cpnCode = ClientPlaybackNonceExtractor.extractClientPlaybackNonceCode(jsCode)
+        signatureTimestamp = CommonExtractor.extractSignatureTimestamp(jsCode)
     }
 
     private fun persistAllData() {

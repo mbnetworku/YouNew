@@ -3,6 +3,8 @@ package com.liskovsoft.youtubeapi.app.potokennp2
 import com.liskovsoft.googlecommon.common.helpers.DefaultHeaders
 import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.youtubeapi.app.AppService
+import com.liskovsoft.youtubeapi.app.potokennp2.core.BadWebViewException
+import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenException
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenGenerator
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenResult
 import com.liskovsoft.youtubeapi.app.potokennp2.generators.TvPoTokenWebView4
@@ -18,6 +20,12 @@ internal object TvPoTokenProvider {
     private val TAG = TvPoTokenProvider::class.simpleName
     private val lock = Any()
     private const val FORCE_ATT_CHALLENGE = true
+    /** The length of a token whose BotGuard run was trusted. A longer one plays about a minute of a video, then nothing. */
+    private const val MAX_TRUSTED_POT_LENGTH = 120
+    /** Each try takes a second or two, so not many. */
+    private const val MAX_MINT_ATTEMPTS = 3
+    /** How long the page may take for one step in the first try. Twice as long in each next one: the box may just be slow. */
+    private const val STEP_WAIT_MS = 3_000L
     private var generator: PoTokenGenerator? = null
     private var result: PoTokenResult? = null
     @Volatile
@@ -32,7 +40,7 @@ internal object TvPoTokenProvider {
     fun isPotExpired(): Boolean = System.currentTimeMillis() > expirationMs
 
     fun getPoToken(): PoTokenResult? {
-        if (!WebPoTokenProvider.isPotSupported()) {
+        if (!WebPoTokenProvider.isWebViewSupported()) {
             return null
         }
 
@@ -65,7 +73,8 @@ internal object TvPoTokenProvider {
     }
 
     private fun getPoTokenSync(): PoTokenResult? {
-        result?.let { if (generator != null && !isPotExpired()) return it }
+        // The token stays good without its generator (see mintTrusted)
+        result?.let { if (!isPotExpired()) return it }
 
         val tvConfig = AppService.instance().tvConfig
         val requestKey = tvConfig?.challengeRequestKey
@@ -93,17 +102,73 @@ internal object TvPoTokenProvider {
 
         reset()
 
-        val newGenerator = TvPoTokenWebView4.newPoTokenGenerator(AppService.instance().context, requestKey, challenge, AppClient.TV)
-        val sessionPot = newGenerator.generatePoToken(livingRoomId)
+        val (sessionPot, potExpirationMs) = mintTrusted(requestKey, challenge, livingRoomId)
 
         // Log.d(TAG, "TV poToken: livingRoomId=$livingRoomId, pot=$sessionPot, visitor_data=$visitorData")
 
-        generator = newGenerator
-        expirationMs = newGenerator.expirationMs
+        expirationMs = potExpirationMs
         livingRoomPoTokenId = livingRoomId
         // Same session token is used both for the player request and the streaming
         result = PoTokenResult("", visitorData, sessionPot, sessionPot)
 
         return result
+    }
+
+    /**
+     * YouNew: makes a token until YouTube trusts it (see MAX_TRUSTED_POT_LENGTH), at most MAX_MINT_ATTEMPTS times. None trusted:
+     * the shortest one. A try that fails is only a try: before, a failed first one left the video without a token.
+     * The generator (a hidden web page, about 50 MB) is closed after each try: the token is used until it runs out without it.
+     *
+     * @return the token and when it runs out
+     */
+    private fun mintTrusted(requestKey: String, challenge: String?, livingRoomId: String): Pair<String, Long> {
+        var best: Pair<String, Long>? = null
+        var failure: Exception? = null
+        var isInterrupted = false
+
+        for (attempt in 1..MAX_MINT_ATTEMPTS) {
+            val made = try {
+                mint(requestKey, challenge, livingRoomId, STEP_WAIT_MS shl (attempt - 1))
+            } catch (e: BadWebViewException) { // this box can't: no use in trying again
+                failure = e
+                break
+            } catch (e: InterruptedException) { // the video was left. The token is made all the same: the next video needs it too
+                isInterrupted = true
+                failure = e
+                continue
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not make the TV poToken (%s of %s): %s", attempt, MAX_MINT_ATTEMPTS, e.message)
+                failure = e
+                continue
+            }
+
+            if (best == null || made.first.length < best.first.length) {
+                best = made
+            }
+
+            if (best.first.length <= MAX_TRUSTED_POT_LENGTH) {
+                break
+            }
+
+            Log.w(TAG, "TV poToken of %s characters isn't trusted (%s of %s)", made.first.length, attempt, MAX_MINT_ATTEMPTS)
+        }
+
+        if (isInterrupted) {
+            Thread.currentThread().interrupt() // the caller stops at its next step
+        }
+
+        return best ?: throw failure ?: PoTokenException("No TV poToken")
+    }
+
+    /** Makes one token with a generator of its own, and closes the generator. */
+    private fun mint(requestKey: String, challenge: String?, livingRoomId: String, stepWaitMs: Long): Pair<String, Long> {
+        val newGenerator = TvPoTokenWebView4.newPoTokenGenerator(AppService.instance().context, requestKey, challenge, AppClient.TV, stepWaitMs)
+        generator = newGenerator
+
+        try {
+            return Pair(newGenerator.generatePoToken(livingRoomId), newGenerator.expirationMs)
+        } finally {
+            release()
+        }
     }
 }

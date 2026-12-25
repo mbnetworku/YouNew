@@ -5,10 +5,9 @@ import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
 import com.google.gson.reflect.TypeToken
 import com.liskovsoft.sharedutils.mylogger.Log
-import com.liskovsoft.youtubeapi.app.nsigsolver.common.CacheService
-import com.liskovsoft.youtubeapi.app.nsigsolver.common.CachedData
 import com.liskovsoft.youtubeapi.app.nsigsolver.common.loadScript
 import com.liskovsoft.youtubeapi.app.nsigsolver.common.withLock
+import com.liskovsoft.youtubeapi.app.playerdata.TclPlayerStore
 
 /**
  * Solves the n-parameter challenge for TCL-flavored players (tv-player-*-tcl.vflset), whose
@@ -42,7 +41,8 @@ internal object TclChallengeProvider {
         "";
         """
     private val v8Lock = Any()
-    private const val cacheSection = "tcl-challenge-solver"
+    /** YouNew: a lock of its own for preparing a player: it takes long, and videos go on with the ready one meanwhile. */
+    private val prepareLock = Any()
 
     private data class SolverOutput(val type: String?, val results: Map<String, String>?, val error: String?, val preprocessed_player: String?)
 
@@ -62,14 +62,25 @@ internal object TclChallengeProvider {
         // to parse. The wrapper's own shape doesn't matter beyond being a well-formed https url.
         val challengeByParam = nParams.distinct().associateWith { "https://www.youtube.com/videoplayback?n=$it" }
 
-        val cacheKey = "player:$playerUrl"
-        val cachedPreprocessed = CacheService.load(cacheSection, cacheKey)?.code
+        solveReady(playerUrl, challengeByParam)?.let { return it }
 
-        if (cachedPreprocessed != null) {
-            solveWarm(cacheKey, cachedPreprocessed, challengeByParam.values)?.let { decoded ->
-                return nParams.associateWith { param -> decoded[challengeByParam[param]] }
-            }
+        return synchronized(prepareLock) {
+            // Another thread may have prepared this player while this one waited
+            solveReady(playerUrl, challengeByParam) ?: solveSlow(playerUrl, playerCode, challengeByParam)
         }
+    }
+
+    /** YouNew: decodes with a player that is prepared already. Null if there is none, or it failed. */
+    private fun solveReady(playerUrl: String, challengeByParam: Map<String, String>): Map<String, String?>? {
+        return solveWarm(playerUrl, challengeByParam.values)?.let { decoded ->
+            challengeByParam.mapValues { decoded[it.value] }
+        }
+    }
+
+    /** Prepares the player (10 seconds and more on a TV box), keeps it for the next time and decodes with it. */
+    private fun solveSlow(playerUrl: String, playerCode: () -> String?, challengeByParam: Map<String, String>): Map<String, String?> {
+        val nParams = challengeByParam.keys
+        val cachedPreprocessed = TclPlayerStore.getCode(playerUrl)
 
         val request = if (cachedPreprocessed != null) {
             mapOf(
@@ -89,11 +100,11 @@ internal object TclChallengeProvider {
         val stdin = "JSON.stringify(tclSolver(${Gson().toJson(request)}));"
 
         val stdout = try {
-            synchronized(v8Lock) {
+            try {
                 initRuntime()
-                val result = runV8(stdin)
-                shutdownIfNeeded()
-                result
+                runV8(stdin)
+            } finally {
+                shutdownIfNeeded() // also after an error: it holds all of the player
             }
         } catch (e: Exception) {
             Log.e(tag, "TCL n-function solve failed: ${e.message}")
@@ -111,12 +122,12 @@ internal object TclChallengeProvider {
             Log.e(tag, "TCL solver error: ${output.error}")
             if (cachedPreprocessed != null) {
                 // cached preprocessed script may be stale (e.g. player build rotated)
-                CacheService.clear(cacheSection)
+                TclPlayerStore.remove(playerUrl)
             }
             return nParams.associateWith { null }
         }
 
-        output.preprocessed_player?.let { CacheService.store(cacheSection, cacheKey, CachedData(it)) }
+        output.preprocessed_player?.let { TclPlayerStore.putCode(playerUrl, it) }
 
         val results = output.results ?: emptyMap()
 
@@ -125,13 +136,14 @@ internal object TclChallengeProvider {
 
     /**
      * YouNew: decodes with the engine that is kept ready. Starts it first if there is none, or if YouTube has a new player.
-     * @return null if anything goes wrong; the caller then does it the old, slow way
+     * @return null if the player isn't prepared yet or anything goes wrong; the caller then does it the old, slow way
      */
-    private fun solveWarm(cacheKey: String, preparedCode: String, urls: Collection<String>): Map<String, String>? {
+    private fun solveWarm(playerUrl: String, urls: Collection<String>): Map<String, String>? {
         return synchronized(v8Lock) {
             try {
                 val gson = Gson()
-                if (warmRuntime == null || warmKey != cacheKey) {
+                if (warmRuntime == null || warmKey != playerUrl) {
+                    val preparedCode = TclPlayerStore.getCode(playerUrl) ?: return@synchronized null
                     disposeWarm()
                     val runtime = V8.createV8Runtime()
                     warmRuntime = runtime
@@ -139,7 +151,7 @@ internal object TclChallengeProvider {
                         it.executeStringScript(loadScript(listOf("${libPrefix}polyfill.js"), "Failed to read polyfill") + "\n" + warmScript)
                         it.executeStringScript("ynPrepare(${gson.toJson(preparedCode)});")
                     }
-                    warmKey = cacheKey
+                    warmKey = playerUrl
                 }
 
                 val json = warmRuntime?.withLock { it.executeStringScript("ynSolve(${gson.toJson(urls.toList())});") }

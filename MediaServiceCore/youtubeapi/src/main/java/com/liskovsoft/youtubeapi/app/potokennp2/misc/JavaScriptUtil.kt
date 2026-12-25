@@ -186,6 +186,12 @@ private fun quoteJson(value: String): String =
  */
 internal fun parseIntegrityTokenData(rawIntegrityTokenData: String): Pair<String, Long> {
     val integrityTokenData = JsonParser.array().from(rawIntegrityTokenData)
+
+    // Anything else than [token, seconds, ...] means that the server didn't accept BotGuard's answer
+    if (integrityTokenData.size < 2 || !integrityTokenData.isString(0) || !integrityTokenData.isNumber(1)) {
+        throw PoTokenException("GenerateIT gave no integrity token")
+    }
+
     return base64ToU8(integrityTokenData.getString(0)) to integrityTokenData.getLong(1)
 }
 

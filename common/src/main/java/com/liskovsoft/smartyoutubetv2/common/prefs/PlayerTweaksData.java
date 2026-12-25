@@ -96,6 +96,7 @@ public class PlayerTweaksData implements ProfileChangeListener {
     private boolean mIsLongSpeedListEnabled;
     private boolean mIsExtraLongSpeedListEnabled;
     private int mPlayerDataSource;
+    private int mTempPlayerDataSource = -1;
     private boolean mUnlockAllFormats;
     private boolean mIsBufferOnStreamsDisabled;
     private boolean mIsSectionPlaylistEnabled;
@@ -298,13 +299,24 @@ public class PlayerTweaksData implements ProfileChangeListener {
         persistData();
     }
 
+    /** The network engine in use: the one the app switched to after an error, else the chosen one. */
     public int getPlayerDataSource() {
-        return mPlayerDataSource;
+        return mTempPlayerDataSource != -1 ? mTempPlayerDataSource : mPlayerDataSource;
     }
 
+    /** Keeps the chosen network engine. */
     public void setPlayerDataSource(int dataSource) {
+        mTempPlayerDataSource = -1;
         mPlayerDataSource = dataSource;
         persistData();
+    }
+
+    /**
+     * YouNew: another network engine until the app is started again, after an error. It was kept for ever: one short network failure left
+     * the app on a slower engine, where quick jumps in a video could stop it for 20 seconds.
+     */
+    public void setTempPlayerDataSource(int dataSource) {
+        mTempPlayerDataSource = dataSource;
     }
 
     public boolean isAltPresetsEnabled() {
@@ -777,6 +789,14 @@ public class PlayerTweaksData implements ProfileChangeListener {
         mIsAudioTimeStretchingEnabled = Helpers.parseBoolean(split, 59, true);
         mIsQueueRespectsPlaybackMode = Helpers.parseBoolean(split, 60, false);
 
+        // YouNew: once, back to the fastest engine: until now the app's own switch after an error was saved like a chosen one. Not with
+        // another DNS, which needs the engine it was set with.
+        if (!Helpers.parseBoolean(split, 61, false) && mPlayerDataSource != Utils.getFasterDataSource()
+                && getPreferredDnsType() == DNS_TYPE_SYSTEM) {
+            mPlayerDataSource = Utils.getFasterDataSource();
+            persistData();
+        }
+
         updateDefaultValues();
     }
 
@@ -785,7 +805,7 @@ public class PlayerTweaksData implements ProfileChangeListener {
     }
 
     private void persistData() {
-        Utils.postDelayed(mPersistDataInt, 10_000);
+        Utils.postDelayed(mPersistDataInt, Utils.SETTINGS_SAVE_DELAY_MS);
     }
 
     private void persistDataInt() {
@@ -803,7 +823,8 @@ public class PlayerTweaksData implements ProfileChangeListener {
                 mIsUnsafeAudioFormatsEnabled, null, mIsLoopShortsEnabled, mIsQuickSkipShortsEnabled, mIsRememberPositionOfLiveVideosEnabled,
                 mIsOculusQuestFixEnabled, null, mIsExtraLongSpeedListEnabled, mIsQuickSkipVideosEnabled, mIsNetworkErrorFixingDisabled, mIsCommentsPlacedLeft,
                 null, mIsAudioFocusEnabled, mIsDontResizeVideoToFitDialogEnabled, mIsSuggestionsHorizontallyScrolled,
-                mIsQuickSkipShortsAltEnabled, mIsQuickSkipVideosAltEnabled, mIsAudioTimeStretchingEnabled, mIsQueueRespectsPlaybackMode
+                mIsQuickSkipShortsAltEnabled, mIsQuickSkipVideosAltEnabled, mIsAudioTimeStretchingEnabled, mIsQueueRespectsPlaybackMode,
+                true // the engine was put back once (see restoreData)
                 ));
     }
 

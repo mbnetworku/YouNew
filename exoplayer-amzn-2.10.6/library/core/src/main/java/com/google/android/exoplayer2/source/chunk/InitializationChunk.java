@@ -39,18 +39,6 @@ public final class InitializationChunk extends Chunk {
 
   private long nextLoadPosition;
   private volatile boolean loadCanceled;
-  // YouNew: true = stop as soon as the formats are known (see setStopWhenReady).
-  private boolean stopWhenReady;
-
-  /**
-   * YouNew: stops the load as soon as the formats are known. A SABR answer holds the first media segment after the
-   * header. That segment is thrown away here and asked for again, so waiting for all of it (many megabytes for 4K)
-   * only made the picture come later.
-   */
-  public InitializationChunk setStopWhenReady() {
-    stopWhenReady = true;
-    return this;
-  }
 
   /**
    * @param dataSource The source from which the data should be loaded.
@@ -99,9 +87,6 @@ public final class InitializationChunk extends Chunk {
         int result = Extractor.RESULT_CONTINUE;
         while (result == Extractor.RESULT_CONTINUE && !loadCanceled) {
           result = extractor.read(input, DUMMY_POSITION_HOLDER);
-          if (stopWhenReady && extractorWrapper.getSampleFormats() != null) {
-            break;
-          }
         }
         Assertions.checkState(result != Extractor.RESULT_SEEK);
       } finally {

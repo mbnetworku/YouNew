@@ -4,6 +4,8 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Build;
 import android.os.Build.VERSION;
+import android.view.Display;
+import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 
@@ -727,7 +729,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
                 // YouNew: old boxes (Android 5 and 6, often 32-bit) start and play much smoother with 720p AVC
                 // (hardware decoded everywhere) than with 1080p60 VP9. Only the default: a chosen quality is kept.
                 formatItem = FormatItem.VIDEO_HD_AVC_30;
-            } else if (DeviceHelpers.isVP9ResolutionSupported(2160)) {
+            } else if (DeviceHelpers.isVP9ResolutionSupported(2160) && isScreenAboveFullHd()) {
                 formatItem = FormatItem.VIDEO_4K_VP9_60;
             } else if (DeviceHelpers.isVP9ResolutionSupported(1080)) {
                 formatItem = FormatItem.VIDEO_FHD_VP9_60;
@@ -735,6 +737,40 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         }
 
         return formatItem != null ? formatItem : FormatItem.VIDEO_HD_AVC_30;
+    }
+
+    /**
+     * YouNew: whether the screen can show more than 1080 lines. Many boxes can decode 4K while their TV shows 1080p at most: 4K was
+     * chosen for them too, four times the data for the same picture, and each start and jump took longer.
+     */
+    private boolean isScreenAboveFullHd() {
+        if (VERSION.SDK_INT < 23) {
+            return true; // the screen's modes aren't known: as before
+        }
+
+        WindowManager manager = (WindowManager) mPrefs.getContext().getSystemService(Context.WINDOW_SERVICE);
+
+        if (manager == null) {
+            return true;
+        }
+
+        for (Display.Mode mode : manager.getDefaultDisplay().getSupportedModes()) {
+            if (Math.min(mode.getPhysicalWidth(), mode.getPhysicalHeight()) > 1080) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * YouNew: whether the saved quality is one the app set by itself. It's saved like a chosen one, but one picked in the player's menu
+     * has a format id, and one of the settings is marked as a preset. The app's own is worked out again at each start (another TV may be
+     * connected), a chosen one is kept.
+     */
+    private static boolean isAutomaticVideoFormat(FormatItem format) {
+        return format != null && format.getFormatId() == null
+                && Helpers.equalsAny(format, FormatItem.VIDEO_4K_VP9_60, FormatItem.VIDEO_FHD_VP9_60);
     }
 
     public FormatItem getDefaultSubtitleFormat() {
@@ -797,7 +833,8 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         mIsRemainingTimeEnabled = Helpers.parseBoolean(split, 6, false); // YouNew: plain current/total time like YouTube TV
         mBackgroundMode = Helpers.parseInt(split, 7, PlayerEngine.BACKGROUND_MODE_DEFAULT);
         // afrData was there
-        mVideoFormat = Helpers.firstNonNull(ExoFormatItem.from(Helpers.parseStr(split, 9)), getDefaultVideoFormat());
+        FormatItem savedVideoFormat = ExoFormatItem.from(Helpers.parseStr(split, 9));
+        mVideoFormat = savedVideoFormat != null && !isAutomaticVideoFormat(savedVideoFormat) ? savedVideoFormat : getDefaultVideoFormat();
         mAudioFormat = Helpers.firstNonNull(ExoFormatItem.from(Helpers.parseStr(split, 10)), getDefaultAudioFormat());
         mSubtitleFormat = Helpers.firstNonNull(ExoFormatItem.from(Helpers.parseStr(split, 11)), getDefaultSubtitleFormat());
         mVideoBufferType = Helpers.parseInt(split, 12, PlayerEngine.BUFFER_MEDIUM);
@@ -873,7 +910,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
 
     private void persistState() {
         onDataChange();
-        Utils.postDelayed(mPersistStateInt, 10_000);
+        Utils.postDelayed(mPersistStateInt, Utils.SETTINGS_SAVE_DELAY_MS);
     }
 
     private void persistStateInt() {

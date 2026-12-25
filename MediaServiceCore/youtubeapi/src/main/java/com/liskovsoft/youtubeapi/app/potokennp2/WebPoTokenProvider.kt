@@ -146,6 +146,9 @@ internal object WebPoTokenProvider {
 
     fun isPotSupported() = webViewSupported && !webViewBadImpl
 
+    /** YouNew: whether the device has a WebView at all. One web proof code that failed says nothing about the TV one. */
+    fun isWebViewSupported() = webViewSupported
+
     /** Clears all state, including the generator and cached tokens. The next call regenerates everything. */
     fun reset() {
         synchronized(WebPoTokenGenLock) {

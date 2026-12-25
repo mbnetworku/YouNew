@@ -196,6 +196,36 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
 - Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.
 
+### 33.28: videos start and jump without long stops (2026-12-25, local build, NOT published)
+Owner: videos lag although the internet is fast; problems when jumping forward and back and at the beginning. Only the core was
+changed, no screen, no icon. RULE from the owner: never write in code or comments which other project something comes from.
+- RARE SLOW START (25 s, about 1 opening in 18): YouTube hands out two versions of the TV player script side by side (about 1 visit in
+  30 gets the other one) and new ones every few days. Preparing one takes 12 to 17 s on a TV box, and only one was kept. Now
+  `TclPlayerStore` keeps the last 3, and for an unknown one a ready player stands in at once while the new one is prepared 20 s
+  later in the background (`AppServiceCoreCached.getStandIn`). The solver (`tcl.solver.js`) walks the script once instead of twice:
+  12 s instead of 17, with exactly the same resulting text (compared on the TV with the real script).
+  LESSON: a new version can only be seen in the log by the download of `s/player/<id>/`. I first blamed the hidden page (below).
+- 20 S STOP AFTER QUICK JUMPS: an unanswered new connection was waited for with the 20 s connect timeout, and a jump could not end that
+  wait. Now 2 s (5 s with Cronet), the request is cut off at once (`OkHttpDataSource.executeInterruptibly`), and of a row of quick
+  jumps only the last is sent (`DefaultSabrChunkSource`). The next video's details wait 4 s after a jump (`VideoLoaderController`).
+- HIDDEN PAGE for the proof code: waits per step (3, 6, 12 s in three tries) instead of 20 s once and then no code at all; the page is
+  closed when given up (it was kept, about 50 MB). Seen for real once in 24 openings: the second page took over, 8 s in total.
+- NETWORK ENGINE: a switch after an error lasts until the next start of the app, it was saved for ever. "Fixing incorrect DNS
+  resolution" (restarts the app and changes engine and DNS for good) now only comes when the video failed to start twice.
+- 4K only if the screen has more than 1080 lines. A video source is remembered only after 90 s of real playing.
+- SHORTS LIST: the details of ten Shorts were asked for one after another. Now six at a time: 5 to 7 s instead of 6 to 10.
+- Landing after a jump takes up to 2 s with 1080p60: the decoder works from the last full picture to the exact second. Not a fault.
+- FIXED: SETTINGS WERE LOST when the box was switched off, or the app ended, within 10 s after the change (the saving waited that long).
+  Now 1 s (`Utils.SETTINGS_SAVE_DELAY_MS`), and everything is saved when the last screen of the app goes away (`MotherActivity.onStop`).
+  A settings file is written beside the old one and then takes its place (`FileHelpers.stringToFile`): a power cut can't empty it.
+  LESSON: a test script that changes a setting must read it back after a restart.
+- Tested on the Android 12 box: 48 openings by link after ending the app: 6.6 to 9.6 s, none slow, no crash (40 of them with the build
+  before the settings fix); openings in the running app 1.5 to 2.2 s; 13 kinds of jumps on several videos: mostly 0.3 to 2 s, two of
+  2.7 and 3.1 s, no stop; 85 s and, with a stand-in player, more than 100 s without a stop; 1080p60 and live without dropped frames;
+  next video, repeat, Shorts, Music, search with Arabic keys, all sidebar sections and Settings pages, simulated mouse.
+- KNOWN: the first video right after an install needs about 12 s more, once: the player script is prepared then.
+- NOT tested: phones, older Android, other TV boxes, a signed-in account, the app in Arabic, a real mouse, slow internet.
+
 ### 33.27: quick presses down in the player (2026-12-25, local build, NOT published)
 Owner asked to remove the pause that was left when Down is pressed quickly.
 - `PlayerRowsPager.prepareRows`: a stock of 6 empty cards is made one at a time (shared pool of all rows), then ONE row per step

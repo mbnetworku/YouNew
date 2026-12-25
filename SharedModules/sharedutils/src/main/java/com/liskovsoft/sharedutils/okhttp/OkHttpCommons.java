@@ -40,7 +40,9 @@ import java.util.concurrent.TimeUnit;
 
 final class OkHttpCommons {
     private static final String TAG = OkHttpCommons.class.getSimpleName();
-    public static final long CONNECT_TIMEOUT_MS = 20_000;
+    // YouNew: was 20 s. Now and then a new connection is never answered, while the next one is, at once: every wait on one was 20 s of
+    // an empty screen. 6 s is enough for three tries of the same connection (sent after 0, 1 and 3 s), also on a slow network.
+    public static final long CONNECT_TIMEOUT_MS = 6_000;
     public static final long READ_TIMEOUT_MS = 20_000;
     public static final long WRITE_TIMEOUT_MS = 20_000;
     public static boolean enableProfiler = true;

@@ -62,7 +62,6 @@ public class MediaServiceData {
     private AppInfoCached mAppInfo;
     private AppInfoCached mFailedAppInfo;
     private PlayerExtractorCache mPlayerExtractorCache;
-    private PlayerExtractorCache mTclPlayerExtractorCache;
     private ClientDataCached mClientData;
     private boolean mIsMoreSubtitlesUnlocked;
     private boolean mIsLegacyUIEnabled;
@@ -153,16 +152,6 @@ public class MediaServiceData {
 
     public void setPlayerExtractorCache(PlayerExtractorCache playerCache) {
         mPlayerExtractorCache = playerCache;
-        persistData();
-    }
-
-    @Nullable
-    public PlayerExtractorCache getTclPlayerExtractorCache() {
-        return mTclPlayerExtractorCache;
-    }
-
-    public void setTclPlayerExtractorCache(PlayerExtractorCache playerCache) {
-        mTclPlayerExtractorCache = playerCache;
         persistData();
     }
 
@@ -327,7 +316,7 @@ public class MediaServiceData {
         String[] split = Helpers.splitData(cache);
         
         mPlayerExtractorCache = Helpers.parseItem(split, 11, PlayerExtractorCache::fromString);
-        mTclPlayerExtractorCache = Helpers.parseItem(split, 12, PlayerExtractorCache::fromString);
+        // 12: the TV player, now in TclPlayerStore
     }
 
     private void persistDataInt() {
@@ -350,7 +339,7 @@ public class MediaServiceData {
 
         mCachedPrefs.setMediaServiceCache(
                 Helpers.mergeData(null, null, null, null, null, null,
-                        null, null, null, null, null, mPlayerExtractorCache, mTclPlayerExtractorCache));
+                        null, null, null, null, null, mPlayerExtractorCache, null));
     }
 
     public void persistNow() {

@@ -31,9 +31,15 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     // (1, 2, 4, 8, 16, 20 s ... plus a little random jitter) and after MAX_RELOAD_ATTEMPTS the app stops and says so.
     private static final int MAX_RELOAD_ATTEMPTS = 8;
     private static final int RELOAD_BASE_DELAY_MS = 1_000;
-    private static final int RELOAD_MAX_DELAY_MS = 20_000;
+    private static final int RELOAD_MAX_DELAY_MS = 8_000; // was 20 s: each try uses another proof code or source, so waiting longer doesn't help
+    // YouNew: playing this long without a stop counts as "it plays" (a refused video often plays a few seconds first)
+    private static final int PLAYS_WELL_MS = 20_000;
+    // YouNew: YouTube cuts a source it doesn't trust after about a minute: past that, the source really works
+    private static final int SOURCE_WORKS_MS = 90_000;
     private static final long GAVE_UP_QUIET_MS = 10_000; // an error later than this after giving up = the user tried again
     private final Random mRandom = new Random();
+    private final Runnable mOnPlaysWell = this::onPlaysWell;
+    private final Runnable mOnSourceWorks = () -> YouTubeServiceManager.instance().confirmWorkingClient();
     private String mReloadVideoId;
     private int mReloadAttempts;
     private long mGaveUpTimeMs;
@@ -41,6 +47,8 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     private VideoLoaderController mVideoLoaderController;
     private String mSabrErrorFixVideoId;
     private int mSabrErrorFixAttempts;
+    /** YouNew: the video that didn't start in time and was tried once more (see onLongBuffering). */
+    private String mSlowStartVideoId;
 
     @Override
     public void onInit() {
@@ -50,6 +58,8 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     @Override
     public void onEngineError(int type, int rendererIndex, Throwable error) {
         Log.e(TAG, "Player error occurred: %s. Trying to fix…", type);
+
+        stopPlayTimers();
 
         mBufferingDetector.reset();
         runEngineErrorAction(type, rendererIndex, error);
@@ -66,6 +76,11 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         } else if (isOfflineVideo() && isSubtitlesEnabled()) {
             // Long loading subtitles cause hangs
             disableSubtitles();
+            reloadVideoLimited();
+        } else if (isOfflineVideo() && !mBufferingDetector.isPlayable() && !Helpers.equals(getVideo().videoId, mSlowStartVideoId)) {
+            // YouNew: once more first. One slow start can have many reasons, while the step below restarts the app and changes the
+            // network settings for good
+            mSlowStartVideoId = getVideo().videoId;
             reloadVideoLimited();
         } else if (isOfflineVideo() && !mBufferingDetector.isPlayable()) {
             int requiredEngine = PlayerTweaksData.PLAYER_DATA_SOURCE_OKHTTP;
@@ -104,6 +119,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onBuffering() {
+        stopPlayTimers();
         mBufferingDetector.onStartBuffering();
     }
 
@@ -118,10 +134,26 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     @Override
     public void onPlay() {
         mBufferingDetector.onStopBuffering();
-        mSabrErrorFixAttempts = 0;
-        mReloadAttempts = 0; // it plays: start counting again
-        mGaveUpTimeMs = 0;
         com.liskovsoft.smartyoutubetv2.common.misc.LoadingStatus.clear();
+        stopPlayTimers();
+        Utils.postDelayed(mOnPlaysWell, PLAYS_WELL_MS);
+        Utils.postDelayed(mOnSourceWorks, SOURCE_WORKS_MS);
+    }
+
+    /**
+     * YouNew: the video has been playing for a while: count the tries from the start again. Before, this was done as soon as it
+     * played: a video that was refused again after 3 seconds never reached the limit and was tried without an end.
+     */
+    private void onPlaysWell() {
+        mSabrErrorFixAttempts = 0;
+        mReloadAttempts = 0;
+        mGaveUpTimeMs = 0;
+    }
+
+    /** YouNew: the video isn't playing any more: don't count the time that follows. */
+    private void stopPlayTimers() {
+        Utils.removeCallbacks(mOnPlaysWell);
+        Utils.removeCallbacks(mOnSourceWorks);
     }
 
     /**
@@ -198,22 +230,26 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onPause() {
+        stopPlayTimers();
         mBufferingDetector.onStopBuffering();
     }
 
     @Override
     public void onNewVideo(Video item) {
+        stopPlayTimers();
         mBufferingDetector.start();
     }
 
     @Override
     public void onFinish() {
+        stopPlayTimers();
         mBufferingDetector.reset();
         com.liskovsoft.smartyoutubetv2.common.misc.LoadingStatus.clear();
     }
 
     @Override
     public void onEngineReleased() {
+        stopPlayTimers();
         mBufferingDetector.reset();
     }
 
@@ -334,7 +370,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             }
         } else if (Helpers.containsAny(errorContent, "Exception in CronetUrlRequest") && !getPlayerTweaksData().isNetworkErrorFixingDisabled()) {
             if (getVideo() != null && !getVideo().isLive) { // Finished live stream may provoke errors in Cronet
-                getPlayerTweaksData().setPlayerDataSource(PlayerTweaksData.PLAYER_DATA_SOURCE_DEFAULT);
+                getPlayerTweaksData().setTempPlayerDataSource(PlayerTweaksData.PLAYER_DATA_SOURCE_DEFAULT);
             } else {
                 restartEngine = false;
             }
@@ -511,7 +547,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             return;
         }
 
-        getPlayerTweaksData().setPlayerDataSource(Utils.getFasterDataSource());
+        getPlayerTweaksData().setTempPlayerDataSource(Utils.getFasterDataSource());
     }
 
     /**
@@ -523,7 +559,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     }
 
     private void switchNextEngine() {
-        getPlayerTweaksData().setPlayerDataSource(getNextEngine());
+        getPlayerTweaksData().setTempPlayerDataSource(getNextEngine());
     }
 
     private int getNextEngine() {

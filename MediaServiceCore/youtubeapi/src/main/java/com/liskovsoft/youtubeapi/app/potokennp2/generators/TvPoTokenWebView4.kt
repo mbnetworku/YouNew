@@ -1,6 +1,11 @@
 package com.liskovsoft.youtubeapi.app.potokennp2.generators
 
 import android.content.Context
+import android.hardware.display.DisplayManager
+import android.os.SystemClock
+import android.util.DisplayMetrics
+import android.view.Display
+import android.view.View
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -9,15 +14,18 @@ import android.webkit.WebView
 import androidx.annotation.MainThread
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
+import com.liskovsoft.googlecommon.common.helpers.DefaultHeaders
 import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.sharedutils.okhttp.OkHttpManager
 import com.liskovsoft.youtubeapi.app.potokennp2.core.BadWebViewException
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenException
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenGenerator
 import com.liskovsoft.youtubeapi.app.potokennp2.core.buildExceptionForJsError
+import com.liskovsoft.youtubeapi.app.potokennp2.misc.destroyBotGuard
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.evaluateJavascriptLegacy
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.hasThermalServiceBug
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.hasUsbServiceBug
+import com.liskovsoft.youtubeapi.app.potokennp2.misc.onRendererGone
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.parseDescrambledChallengeData
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.parseIntegrityTokenData
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.parseLooseJSON
@@ -45,15 +53,30 @@ internal class TvPoTokenWebView4 private constructor(
 ) : PoTokenGenerator {
     private val webView = WebView(context)
     private val poTokenEmitters = mutableListOf<Pair<String, (String) -> Unit>>()
+    @Volatile
     var initError: Throwable? = null
     override var expirationMs: Long = -1
         private set
+    /** Its renderer died: the WebView can only be destroyed (see destroyBotGuard). Main thread only, like close. */
+    private var isRendererGone = false
+    /** Closed by an error, then by its owner: once. */
+    private var isClosed = false
+    /** What the page is doing, and since when (elapsed realtime), see [awaitReady]. */
+    @Volatile
+    private var step = Step.LOADS
+    @Volatile
+    private var lastStepMs = SystemClock.elapsedRealtime()
+    /** A request is being made: it has a time limit of its own. */
+    @Volatile
+    private var isRequesting = false
 
     //region Initialization
     init {
         val webViewSettings = webView.settings
         //noinspection SetJavaScriptEnabled we want to use JavaScript!
         webViewSettings.javaScriptEnabled = true
+        // BotGuard sees a page that has its storage
+        webViewSettings.domStorageEnabled = true
         // MOD: fix AbstractMethodError (Android 8/9)
         setSafeBrowsingEnabled(webViewSettings, false)
 
@@ -82,6 +105,40 @@ internal class TvPoTokenWebView4 private constructor(
                 return super.onConsoleMessage(m)
             }
         }
+
+        // Its renderer dying would take the app down with it (see onRendererGone)
+        webView.onRendererGone { didCrash ->
+            isRendererGone = true
+            Log.e(TAG, "The WebView's renderer is gone, crashed: %s", didCrash)
+
+            // What failed before stays the error: the renderer may have died of it
+            if (initError == null) {
+                onInitializationErrorCloseAndCancel(PoTokenException("The WebView's renderer is gone"))
+            } else {
+                close()
+            }
+        }
+
+        layOutAtScreenSize(context)
+    }
+
+    /**
+     * BotGuard reads the page's size: a WebView in no window, never laid out, has none (0x0). Laid out at the size of the
+     * screen, out of any window, its page has it and is visible.
+     */
+    @MainThread
+    private fun layOutAtScreenSize(context: Context) {
+        val metrics = DisplayMetrics()
+        val display = (context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager)?.getDisplay(Display.DEFAULT_DISPLAY)
+
+        // The whole screen, the system bars too: an application context's display metrics don't have them
+        if (display != null) display.getRealMetrics(metrics) else metrics.setTo(context.resources.displayMetrics)
+
+        webView.measure(
+            View.MeasureSpec.makeMeasureSpec(metrics.widthPixels, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(metrics.heightPixels, View.MeasureSpec.EXACTLY)
+        )
+        webView.layout(0, 0, metrics.widthPixels, metrics.heightPixels)
     }
 
     private fun setSafeBrowsingEnabled(settings: WebSettings, enabled: Boolean) {
@@ -125,6 +182,7 @@ internal class TvPoTokenWebView4 private constructor(
      */
     @JavascriptInterface
     fun downloadAndRunBotguard() {
+        nextStep(Step.RUNS_BOTGUARD)
         Log.d(TAG, "downloadAndRunBotguard() called")
 
         // PATCH(unstem 2026-08): always mint from the homepage's
@@ -263,6 +321,7 @@ internal class TvPoTokenWebView4 private constructor(
      */
     @JavascriptInterface
     fun onRunBotguardResult(botguardResponse: String) {
+        nextStep(Step.MAKES_MINTER)
         Log.d(TAG, "botguardResponse: $botguardResponse")
 
         // NOTE: both urls can be used to get botguard response.
@@ -275,7 +334,12 @@ internal class TvPoTokenWebView4 private constructor(
         ) ?: return
 
         Log.d(TAG, "GenerateIT response: $responseBody")
-        val (integrityToken, expirationTimeInSeconds) = parseIntegrityTokenData(responseBody)
+        val (integrityToken, expirationTimeInSeconds) = try {
+            parseIntegrityTokenData(responseBody)
+        } catch (e: PoTokenException) {
+            onInitializationErrorCloseAndCancel(e)
+            return
+        }
 
         // MOD: backport Instant.now().plusSeconds
         // leave 10 minutes of margin just to be sure
@@ -309,8 +373,12 @@ internal class TvPoTokenWebView4 private constructor(
     //region Obtaining poTokens
     override fun generatePoToken(identifier: String): String {
         Log.d(TAG, "generatePoToken() called with identifier $identifier")
+
+        // Closed by an error since it was made: no token would come, its owner makes another generator
+        initError?.let { throw it }
+
         val latch = CountDownLatch(1)
-        lateinit var pot: String
+        var pot = ""
 
         addPoTokenEmitter(identifier) {
             pot = it
@@ -338,9 +406,13 @@ internal class TvPoTokenWebView4 private constructor(
             )
         }
 
-        latch.await(10, TimeUnit.SECONDS)
+        latch.await(TOKEN_WAIT_MS, TimeUnit.MILLISECONDS)
 
         initError?.let { throw it }
+
+        if (pot.isEmpty()) {
+            throw PoTokenException("No poToken within the specified time")
+        }
 
         return pot
     }
@@ -423,31 +495,40 @@ internal class TvPoTokenWebView4 private constructor(
         data: String?,
         headers: Map<String, String> = emptyMap()
     ): String? {
-        val response = OkHttpManager.instance().doRequest(
-            url,
-            mapOf(
-                // replace the downloader user agent
-                "User-Agent" to USER_AGENT,
-                "Accept" to "application/json",
-                "Content-Type" to "application/json+protobuf",
-                "x-goog-api-key" to GOOGLE_API_KEY,
-                "x-user-agent" to "grpc-web-javascript/0.1",
-            ) + headers,
-            data,
-            null
-        )
+        isRequesting = true
 
-        val httpCode = response.code()
+        val error = try {
+            val response = OkHttpManager.instance().doRequest(
+                url,
+                mapOf(
+                    // replace the downloader user agent
+                    "User-Agent" to USER_AGENT,
+                    "Accept" to "application/json",
+                    "Content-Type" to "application/json+protobuf",
+                    "x-goog-api-key" to GOOGLE_API_KEY,
+                    "x-user-agent" to "grpc-web-javascript/0.1",
+                ) + headers,
+                data,
+                null
+            )
 
-        if (httpCode != 200) {
-            onInitializationErrorCloseAndCancel(PoTokenException("Invalid response code: $httpCode"))
+            val body = response.body()?.string()
+
+            if (response.code() == 200 && body != null) {
+                return body
+            }
+
+            "Invalid response code: ${response.code()}"
+        } catch (e: Exception) { // no network. Thrown to the page's script, it was only known after the whole wait
+            "The request failed: ${e.message}"
+        } finally {
+            lastStepMs = SystemClock.elapsedRealtime()
+            isRequesting = false
         }
 
-        if (response.body() == null) {
-            onInitializationErrorCloseAndCancel(PoTokenException("Response body is empty. Response code: $httpCode"))
-        }
+        onInitializationErrorCloseAndCancel(PoTokenException(error))
 
-        return response.body()?.string()
+        return null
     }
 
     /**
@@ -456,7 +537,8 @@ internal class TvPoTokenWebView4 private constructor(
      */
     private fun onInitializationErrorCloseAndCancel(error: Throwable) {
         initError = error
-        popAllPoTokenEmitters()
+        // The tokens being made wake now and throw the error (see generatePoToken), not when their wait of 10 s runs out
+        popAllPoTokenEmitters().forEach { (_, emitter) -> emitter("") }
         runOnMainThread {
             close()
             // throw error
@@ -464,21 +546,49 @@ internal class TvPoTokenWebView4 private constructor(
         }
     }
 
+    /** YouNew: the steps of a page until it is ready, with their share of the time that a step may take (see [awaitReady]). */
+    private enum class Step(val timeShare: Float) {
+        /** The first page of an app start also starts the WebView. */
+        LOADS(2f),
+        RUNS_BOTGUARD(1f),
+        /** Only a calculation: some milliseconds. */
+        MAKES_MINTER(0.5f)
+    }
+
+    /** The page got a step further. */
+    private fun nextStep(newStep: Step) {
+        lastStepMs = SystemClock.elapsedRealtime()
+        step = newStep
+    }
+
+    /**
+     * YouNew: waits until the page is ready ([latch]), as long as each step ends within about [stepWaitMs]. Now and then a page
+     * never answers any more, while a new one is ready within a second or two: waiting the whole time for it was 20 seconds of an
+     * empty screen, and then no token.
+     *
+     * @return false if the page stands still
+     */
+    private fun awaitReady(latch: CountDownLatch, stepWaitMs: Long): Boolean {
+        while (!latch.await(STEP_CHECK_MS, TimeUnit.MILLISECONDS)) {
+            if (!isRequesting && SystemClock.elapsedRealtime() - lastStepMs > stepWaitMs * step.timeShare) {
+                return false
+            }
+        }
+
+        return true
+    }
+
     /**
      * Releases all [webView] and [disposables] resources.
      */
     @MainThread
     override fun close() {
-        webView.clearHistory()
-        // clears RAM cache and disk cache (globally for all WebViews)
-        webView.clearCache(true)
+        if (isClosed) {
+            return
+        }
 
-        // ensures that the WebView isn't doing anything when destroying it
-        webView.loadUrl("about:blank")
-
-        webView.onPause()
-        webView.removeAllViews()
-        webView.destroy()
+        isClosed = true
+        webView.destroyBotGuard(isRendererGone)
     }
     //endregion
 
@@ -487,11 +597,18 @@ internal class TvPoTokenWebView4 private constructor(
         // Public API key used by BotGuard, which has been got by looking at BotGuard requests
         private const val GOOGLE_API_KEY = "AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw" // NOSONAR
         private const val REQUEST_KEY = "O43z0dpjhgX20SCx4KAo"
-        private const val USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36(KHTML, like Gecko)"
-        //private const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
-        //    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.3"
+        /**
+         * BotGuard runs as, and its requests send, the TV client's own user agent: the one its player requests and its streams
+         * send. Run as a Mac desktop one, about one token in three was a weaker one (128 characters) that YouTube's server didn't
+         * trust: a minute of video, then none.
+         */
+        private val USER_AGENT: String = DefaultHeaders.APP_USER_AGENT
         private const val JS_INTERFACE = "PoTokenWebView"
         private const val BASE_URL = "https://jnn-pa.googleapis.com"
+        private const val STEP_CHECK_MS = 100L
+        /** Only a calculation too. One that never ends is tried again on a new page. */
+        private const val TOKEN_WAIT_MS = 4_000L
+        private const val MAX_STEP_WAIT_MS = 20_000L
 
         override fun newPoTokenGenerator(context: Context): PoTokenGenerator = newPoTokenGenerator(context, REQUEST_KEY, null)
 
@@ -499,9 +616,10 @@ internal class TvPoTokenWebView4 private constructor(
          * @param requestKey BotGuard request key (web and TV clients have different ones)
          * @param presetChallenge ready to use challenge JSON (with `bgChallenge`). Null - fetch the web one.
          * @param attClient used only when [presetChallenge] is null: fetch the challenge (program) from /att/get for this client
+         * @param stepWaitMs how long the page may take for one step (see [awaitReady])
          */
         fun newPoTokenGenerator(
-            context: Context, requestKey: String, presetChallenge: String?, attClient: AppClient? = null
+            context: Context, requestKey: String, presetChallenge: String?, attClient: AppClient? = null, stepWaitMs: Long = MAX_STEP_WAIT_MS
         ): PoTokenGenerator {
             if (hasThermalServiceBug(context)) {
                 throw BadWebViewException("ThermalService isn't available")
@@ -513,27 +631,43 @@ internal class TvPoTokenWebView4 private constructor(
 
             val latch = CountDownLatch(1)
 
-            lateinit var potWv: TvPoTokenWebView4
+            val created = CountDownLatch(1)
+            var potWv: TvPoTokenWebView4? = null
             var initError: Throwable? = null
 
             runOnMainThread {
-                potWv = try {
-                    TvPoTokenWebView4(context, requestKey, presetChallenge, attClient) { latch.countDown() }
+                try {
+                    val page = TvPoTokenWebView4(context, requestKey, presetChallenge, attClient) { latch.countDown() }
+                    potWv = page
+                    page.loadHtmlAndObtainBotguard(context)
                 } catch (e: Throwable) {
                     initError = BadWebViewException("${e::class.simpleName}: ${e.message}")
-                    latch.countDown()
-                    return@runOnMainThread
+                } finally {
+                    created.countDown()
                 }
-                potWv.loadHtmlAndObtainBotguard(context)
             }
 
-            val completed = latch.await(20, TimeUnit.SECONDS)
+            // The main thread is busy when the app starts: the page's own time counts from when it exists
+            val isCreated = created.await(MAX_STEP_WAIT_MS, TimeUnit.MILLISECONDS)
 
             initError?.let { throw it }
-            potWv.initError?.let { throw it }
-            if (!completed) throw PoTokenException("${TAG}: failed to initialize within the specified time")
 
-            return potWv
+            val page = potWv
+            if (!isCreated || page == null) throw PoTokenException("${TAG}: the page couldn't be made in time")
+
+            var isReady = false
+
+            try {
+                isReady = page.awaitReady(latch, stepWaitMs)
+            } finally { // also when the wait is interrupted (the video was left): nobody else knows this page
+                if (!isReady) runOnMainThread { page.close() }
+            }
+
+            if (!isReady) throw PoTokenException("${TAG}: the page stands still")
+
+            page.initError?.let { throw it }
+
+            return page
         }
     }
 }

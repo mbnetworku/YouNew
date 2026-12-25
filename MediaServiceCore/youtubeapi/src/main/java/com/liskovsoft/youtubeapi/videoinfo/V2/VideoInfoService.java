@@ -151,6 +151,7 @@ public class VideoInfoService extends VideoInfoServiceBase {
         }
 
         // And last, try to switch the client
+        forgetWorkingClient(mActualClient);
         switchNextClientInt();
         return mNextClient == CLIENT_LIST[0];
     }
@@ -176,8 +177,8 @@ public class VideoInfoService extends VideoInfoServiceBase {
     }
 
     private static final String YOUNEW_PREFS = "younew_client";
-    private static final String YOUNEW_KEY_CLIENT = "working_client";
-    private static final String YOUNEW_KEY_TIME = "working_client_time";
+    private static final String YOUNEW_KEY_CLIENT = "confirmed_client"; // a new name: the old one ("working_client") may hold a client that never played
+    private static final String YOUNEW_KEY_TIME = "confirmed_client_time";
     private static final long YOUNEW_RECALL_MS = 24L * 60 * 60 * 1000;
 
     /** The client that worked after the first one failed, if that was less than a day ago. */
@@ -465,17 +466,8 @@ public class VideoInfoService extends VideoInfoServiceBase {
             return;
         }
 
-        // YouNew: a client other than the first one was needed (the player switched after an error, or one is
-        // remembered already): remember it, so the next video and the next app start begin with it. The memory is
-        // now also kept fresh while that client keeps working. Before, it was written only when the client changed,
-        // so it ran out a day after the switch even though the client still worked, and after the next app start
-        // the slow 403 round (first client, error, cache reset, switch) came back.
-        // A single video that the first client cannot play (no switch) is still not remembered: the first client
-        // is the only one with the signed-in features.
+        // YouNew: the client isn't remembered here any more, only once the video really played (see confirmWorkingClient).
         AppClient client = videoInfo.getClient();
-        if (client != null && client != CLIENT_LIST[0] && (mNextClient != null || recallWorkingClient() != null)) {
-            refreshWorkingClient(client);
-        }
 
         if (client == mActualClient) {
             return;
@@ -483,6 +475,34 @@ public class VideoInfoService extends VideoInfoServiceBase {
 
         mActualClient = client;
         persistClient();
+    }
+
+    /**
+     * YouNew: called once a video has really been playing for a while. A client other than the first one was needed (the player
+     * switched after an error, or one is remembered already): remember it, so the next video and the next app start begin with
+     * it, and keep the memory fresh while it works. Before, this happened as soon as the video's details came: a client whose
+     * video never started was remembered for a day too, and every video began with it.
+     * A single video that the first client cannot play (no switch) isn't remembered: the first client is the only one with the
+     * signed-in features.
+     */
+    public void confirmWorkingClient() {
+        AppClient client = mActualClient;
+
+        if (client != null && client != CLIENT_LIST[0] && (mNextClient != null || recallWorkingClient() != null)) {
+            refreshWorkingClient(client);
+        }
+    }
+
+    /** YouNew: the client failed: the next app start doesn't begin with it. */
+    private static void forgetWorkingClient(@Nullable AppClient client) {
+        if (client == null || recallWorkingClient() != client) {
+            return;
+        }
+
+        GlobalPreferences.sInstance.getContext().getSharedPreferences(YOUNEW_PREFS, 0).edit()
+                .remove(YOUNEW_KEY_CLIENT)
+                .remove(YOUNEW_KEY_TIME)
+                .apply();
     }
 
     private static long sLastRememberMs;

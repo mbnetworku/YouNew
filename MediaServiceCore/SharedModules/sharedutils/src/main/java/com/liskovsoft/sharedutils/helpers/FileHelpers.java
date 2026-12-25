@@ -383,8 +383,41 @@ public class FileHelpers {
         }
     }
 
+    /**
+     * Writes a text into a file.<br/>
+     * YouNew: first into a second file that then takes the place of the old one. When the box loses its power meanwhile, or no space is
+     * left, the old text is still there. Before, all settings were lost then.
+     */
     public static void stringToFile(String is, File destination) {
-        streamToFile(toStream(is), destination);
+        if (is == null || destination == null) {
+            return;
+        }
+
+        synchronized (destination.getPath().intern()) { // one write at a time for the same file
+            replaceFile(is, destination);
+        }
+    }
+
+    /** Writes the text into a second file and puts it in the place of the old one, see stringToFile. */
+    private static void replaceFile(String is, File destination) {
+        File newFile = new File(destination.getPath() + ".new");
+
+        newFile.delete(); // of a write that was cut off
+        streamToFile(toStream(is), newFile);
+
+        // A text is never shorter in bytes than in characters: shorter means that not all of it was written
+        if (newFile.length() >= is.length() && newFile.renameTo(destination)) {
+            return;
+        }
+
+        boolean isSpaceLeft = newFile.length() >= is.length();
+        newFile.delete();
+
+        if (isSpaceLeft) { // only the renaming failed (some external storages)
+            streamToFile(toStream(is), destination);
+        } else {
+            Log.e(TAG, "Could not write %s completely, the old one stays", destination.getName());
+        }
     }
 
     public static String toString(InputStream in) {
