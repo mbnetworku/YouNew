@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.presenter
 
+import android.animation.ObjectAnimator
 import android.app.Activity
 import android.content.Context
 import android.graphics.Color
@@ -100,17 +101,48 @@ open class VideoCardPresenter : LongClickPresenter() {
         view.findViewById<TextView>(R.id.title_text)?.setTextColor(if (selected) Color.WHITE else 0xFFF1F1F1.toInt())
         view.findViewById<TextView>(R.id.content_text)?.setTextColor(0xFFAAAAAA.toInt())
 
-        view.findViewById<View>(R.id.layout_preview_card)?.setBackgroundResource(if (selected) R.drawable.card_focus_ring else 0)
+        showFocusRing(view, selected)
     }
 
-    // Rounds the thumbnail corners and reserves room for the focus ring (API 21+).
+    /**
+     * YouNew: fades the white ring around the thumbnail in or out. It is drawn above everything in the thumbnail box
+     * and follows the picture's real place, so it needs no view of its own (that view never showed up on the TV).
+     */
+    private fun showFocusRing(card: ComplexImageCardView, show: Boolean) {
+        val box = card.findViewById<ViewGroup>(R.id.main_image_wrapper) ?: return
+        var ring = box.getTag(R.id.card_focus_ring) as? Drawable
+
+        if (ring == null) {
+            if (!show) {
+                return
+            }
+
+            val newRing = ContextCompat.getDrawable(card.context, R.drawable.card_focus_ring)?.mutate() ?: return
+            newRing.alpha = 0
+            box.setTag(R.id.card_focus_ring, newRing)
+            box.overlay.add(newRing)
+
+            val image: View = card.mainImageView
+            // The picture gets its size later than the focus, and another one when the card is used again
+            image.addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ -> newRing.setBounds(left, top, right, bottom) }
+            newRing.setBounds(image.left, image.top, image.right, image.bottom)
+            ring = newRing
+        }
+
+        val target = if (show) 255 else 0
+        (box.getTag(R.id.card_focus_ring_animator) as? ObjectAnimator)?.cancel()
+        if (ring.alpha == target) {
+            return // nothing to change (selected and focused are both reported)
+        }
+        val animator = ObjectAnimator.ofInt(ring, "alpha", ring.alpha, target)
+        animator.duration = if (show) 120L else 90L
+        box.setTag(R.id.card_focus_ring_animator, animator)
+        animator.start()
+    }
+    // Clips each video thumbnail to the same rounded corners on Android 5 and newer.
     private fun styleThumbnail(view: ComplexImageCardView) {
         val density = view.resources.displayMetrics.density
-        val preview = view.findViewById<View>(R.id.layout_preview_card)
-        if (preview != null) {
-            val ring = (3 * density).toInt()
-            preview.setPadding(ring, ring, ring, ring)
-        }
+        view.mainImageView.setBackgroundColor(0xFF272727.toInt()) // grey, like the skeleton, until the picture comes (was a black hole)
         if (VERSION.SDK_INT >= 21) {
             val radius = 12 * density
             val image: View = view.mainImageView

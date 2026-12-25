@@ -91,12 +91,11 @@ open class VideoGroupObjectAdapter : ObjectAdapter {
         val videos = group.videos
 
         if (videoGroups.contains(group)) {
-            val end = videos.size
-            if (begin > end) {
-                videoItems.addAll(videos)
-            } else {
-                videoItems.addAll(videos.subList(begin, end))
-            }
+            // YouNew: only the videos that are not here yet. Counting was wrong as soon as the row was made of two
+            // groups (the saved Home row and the fresh one): it left out some of the new videos.
+            val known = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Video, Boolean>())
+            known.addAll(videoItems)
+            videoItems.addAll(videos.filter { it !in known })
         } else {
             videoItems.addAll(videos)
             videoGroups.add(group)

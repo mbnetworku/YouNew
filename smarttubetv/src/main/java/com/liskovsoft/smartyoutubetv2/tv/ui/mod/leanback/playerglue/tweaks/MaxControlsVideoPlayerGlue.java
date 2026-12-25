@@ -211,6 +211,20 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
         }
     }
 
+    /** YouNew: puts the focus on the Play button. */
+    public void focusPlayButton() {
+        if (getTransportViewHolder() != null) {
+            getTransportViewHolder().focusPlayButton();
+        }
+    }
+
+    /** YouNew: puts the focus on the progress bar. */
+    public void focusProgressBar() {
+        if (getTransportViewHolder() != null) {
+            getTransportViewHolder().focusProgressBar();
+        }
+    }
+
     private ViewHolder getTransportViewHolder() {
         return mTransportViewHolder != null ? mTransportViewHolder.get() : null;
     }

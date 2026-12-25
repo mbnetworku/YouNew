@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions
 
 import android.content.Context
+import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
@@ -22,8 +23,10 @@ class PlaybackModeAction
     selectionColor: Int = ActionHelpers.getIconHighlightColor(context)
 ) : MultiAction(R.id.action_repeat) {
     init {
+        // YouNew: white like the other buttons; only "repeat this video" is coloured
         fun icon(resId: Int): Drawable? = ActionHelpers.createDrawable(
-            context, ContextCompat.getDrawable(context, resId) as BitmapDrawable?, selectionColor)
+            context, ContextCompat.getDrawable(context, resId) as BitmapDrawable?,
+            if (resId == R.drawable.action_mode_one) selectionColor else Color.WHITE)
 
         val drawables = arrayOfNulls<Drawable>(7)
         drawables[INDEX_NONE] = icon(R.drawable.action_mode_none)

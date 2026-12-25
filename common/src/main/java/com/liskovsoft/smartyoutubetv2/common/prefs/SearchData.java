@@ -3,6 +3,11 @@ package com.liskovsoft.smartyoutubetv2.common.prefs;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import com.liskovsoft.sharedutils.helpers.Helpers;
+import com.liskovsoft.youtubeapi.search.SearchLanguage;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 public class SearchData {
     public static final int SPEECH_RECOGNIZER_SYSTEM = 0;
@@ -24,6 +29,9 @@ public class SearchData {
     private boolean mIsPopularSearchesDisabled;
     private boolean mIsKeyboardFixEnabled;
     private boolean mIsTypingCorrectionDisabled;
+    private static final int MAX_RECENT_LANGUAGES = 4;
+    private String mKeyboardLanguage;
+    private String mRecentLanguages;
 
     private SearchData(Context context) {
         mAppPrefs = AppPrefs.instance(context);
@@ -145,6 +153,41 @@ public class SearchData {
         persistData();
     }
 
+    /** YouNew: the language picked for the search keyboard, or null when none was picked yet. */
+    public String getKeyboardLanguage() {
+        return mKeyboardLanguage;
+    }
+
+    /** YouNew: the languages used on the search keyboard, oldest first. */
+    public List<String> getRecentLanguages() {
+        return mRecentLanguages == null || mRecentLanguages.isEmpty() ? new ArrayList<>() : new ArrayList<>(Arrays.asList(mRecentLanguages.split(" ")));
+    }
+
+    /**
+     * YouNew: changes the language of the search keyboard, the suggestions and the voice.
+     * @param previous the language used until now: it stays in the recent ones
+     */
+    public void setKeyboardLanguage(String code, String previous) {
+        List<String> recent = getRecentLanguages();
+        for (String item : new String[] {previous, code}) {
+            if (!recent.contains(item)) {
+                recent.add(item);
+            }
+        }
+        for (int i = 0; recent.size() > MAX_RECENT_LANGUAGES; ) {
+            if (recent.get(i).equals(code) || recent.get(i).equals(previous)) {
+                i++;
+            } else {
+                recent.remove(i);
+            }
+        }
+
+        mKeyboardLanguage = code;
+        mRecentLanguages = android.text.TextUtils.join(" ", recent);
+        SearchLanguage.setCode(code);
+        persistData();
+    }
+
     private void restoreData() {
         String data = mAppPrefs.getData(SEARCH_DATA);
 
@@ -165,6 +208,9 @@ public class SearchData {
         mIsPopularSearchesDisabled = Helpers.parseBoolean(split, 9, false);
         mIsKeyboardFixEnabled = Helpers.parseBoolean(split, 10, false);
         mIsTypingCorrectionDisabled = Helpers.parseBoolean(split, 11, false);
+        mKeyboardLanguage = Helpers.parseStr(split, 12);
+        mRecentLanguages = Helpers.parseStr(split, 13);
+        SearchLanguage.setCode(mKeyboardLanguage);
     }
 
     private void persistData() {
@@ -172,6 +218,6 @@ public class SearchData {
                 Helpers.mergeData(mIsInstantVoiceSearchEnabled, mSearchOptions, mIsFocusOnResultsEnabled,
                         mIsKeyboardAutoShowEnabled, mIsTempBackgroundModeEnabled, null, mSpeechRecognizerType,
                         mIsTrendingSearchesEnabled, mIsSearchHistoryDisabled, mIsPopularSearchesDisabled,
-                        mIsKeyboardFixEnabled, mIsTypingCorrectionDisabled));
+                        mIsKeyboardFixEnabled, mIsTypingCorrectionDisabled, mKeyboardLanguage, mRecentLanguages));
     }
 }

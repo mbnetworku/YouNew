@@ -92,11 +92,11 @@ public final class SeekBar extends View {
     public SeekBar(Context context, AttributeSet attrs) {
         super(context, attrs);
         setWillNotDraw(false);
-        // YouNew: YouTube look - see-through white track, lighter buffer, red progress with a red round knob
-        mBackgroundPaint.setColor(0x66FFFFFF);
-        mSecondProgressPaint.setColor(0x99FFFFFF);
-        mProgressPaint.setColor(Color.RED);
-        mKnobPaint.setColor(Color.RED);
+        // YouNew: YouTube TV look - thin see-through track, lighter buffer, white progress
+        mBackgroundPaint.setColor(0x4DFFFFFF);
+        mSecondProgressPaint.setColor(0x80FFFFFF);
+        mProgressPaint.setColor(Color.WHITE);
+        mKnobPaint.setColor(Color.WHITE);
         mBarHeight = context.getResources().getDimensionPixelSize(
                 R.dimen.lb_playback_transport_progressbar_bar_height);
         mActiveBarHeight = context.getResources().getDimensionPixelSize(
@@ -146,7 +146,7 @@ public final class SeekBar extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        final int radius = isFocused() ? mActiveRadius : mBarHeight / 2;
+        final int radius = (isFocused() ? mActiveBarHeight : mBarHeight) / 2;
         canvas.drawRoundRect(mBackgroundRect, radius, radius, mBackgroundPaint);
         if (mSecondProgressRect.right > mSecondProgressRect.left) {
             canvas.drawRoundRect(mSecondProgressRect, radius, radius, mSecondProgressPaint);
@@ -157,10 +157,10 @@ public final class SeekBar extends View {
             canvas.drawRoundRect(rectangle.rect, radius, radius, rectangle.paint);
         }
 
-        // YouNew: the knob is always visible (like YouTube), bigger when the bar has focus
-        final int knobRadius = isFocused() ? mActiveRadius
-                : Math.max(radius, (int) (7 * getResources().getDisplayMetrics().density));
-        canvas.drawCircle(mKnobx, getHeight() / 2, knobRadius, mKnobPaint);
+        // YouNew: the knob shows only while the bar is chosen (or for a finger or mouse, which need something to grab)
+        if (isFocused() || isInTouchMode()) {
+            canvas.drawCircle(mKnobx, getHeight() / 2, mActiveRadius, mKnobPaint);
+        }
     }
 
     /**

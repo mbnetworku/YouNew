@@ -1832,6 +1832,11 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
         requestLayout();
     }
 
+    /** MOD: another reserve from the next move on. Doesn't lay out the list again. */
+    void setExtraLayoutSpaceQuietly(int extraLayoutSpace) {
+        mExtraLayoutSpace = extraLayoutSpace;
+    }
+
     int getExtraLayoutSpace() {
         return mExtraLayoutSpace;
     }
@@ -3168,6 +3173,9 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
         return false;
     }
 
+    // YouNew: true = jump to the chosen child instead of sliding there
+    boolean mInstantScroll;
+
     private void scrollGrid(int scrollPrimary, int scrollSecondary, boolean smooth) {
         if ((mFlag & PF_STAGE_MASK) == PF_STAGE_LAYOUT) {
             scrollDirectionPrimary(scrollPrimary);
@@ -3182,7 +3190,7 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
                 scrollX = scrollSecondary;
                 scrollY = scrollPrimary;
             }
-            if (smooth) {
+            if (smooth && !mInstantScroll) {
                 mBaseGridView.smoothScrollBy(scrollX, scrollY);
             } else {
                 mBaseGridView.scrollBy(scrollX, scrollY);

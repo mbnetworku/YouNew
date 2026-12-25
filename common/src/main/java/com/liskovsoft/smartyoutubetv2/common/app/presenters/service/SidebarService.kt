@@ -217,7 +217,7 @@ class SidebarService private constructor(context: Context) : ProfileChangeListen
         mDefaultSections[R.string.header_home] = MediaGroup.TYPE_HOME
         mDefaultSections[R.string.header_shorts] = MediaGroup.TYPE_SHORTS
         mDefaultSections[R.string.header_news] = MediaGroup.TYPE_NEWS
-        mDefaultSections[R.string.badge_live] = MediaGroup.TYPE_LIVE
+        mDefaultSections[R.string.younew_header_live] = MediaGroup.TYPE_LIVE
         mDefaultSections[R.string.header_subscriptions] = MediaGroup.TYPE_CHANNEL_UPLOADS // YouNew: "Subscriptions" (channels + their videos), same name as in the sidebar
         mDefaultSections[R.string.header_music] = MediaGroup.TYPE_MUSIC
         mDefaultSections[R.string.header_gaming] = MediaGroup.TYPE_GAMING
@@ -235,9 +235,8 @@ class SidebarService private constructor(context: Context) : ProfileChangeListen
 
     private fun initPinnedItems() {
         for (sectionId in ArrayList(mDefaultSections.values)) {
-            // YouNew: a short sidebar: Home, Shorts, News, Live, Subscriptions, History and Settings.
-            // All of them work without signing in (History then lists the videos watched on this box).
-            // The other sections (Music, Gaming, Playlists...) can be switched on in Settings > General > Set-up sections.
+            // Keep saved content easy to reach on a new installation. Existing users can
+            // choose their sections from Settings > General > Set-up sections.
             enableSection(sectionId, Helpers.equalsAny(sectionId, *intArrayOf(
                 MediaGroup.TYPE_SEARCH,
                 MediaGroup.TYPE_HOME,
@@ -245,7 +244,10 @@ class SidebarService private constructor(context: Context) : ProfileChangeListen
                 MediaGroup.TYPE_NEWS,
                 MediaGroup.TYPE_LIVE,
                 MediaGroup.TYPE_CHANNEL_UPLOADS,
+                MediaGroup.TYPE_MUSIC,
+                MediaGroup.TYPE_GAMING,
                 MediaGroup.TYPE_HISTORY,
+                MediaGroup.TYPE_USER_PLAYLISTS,
                 MediaGroup.TYPE_SETTINGS
             )))
         }
@@ -288,11 +290,19 @@ class SidebarService private constructor(context: Context) : ProfileChangeListen
         // Backward compatibility
         enableSection(MediaGroup.TYPE_SETTINGS, true)
 
-        // YouNew: the sidebar is fixed (Set-up sections is hidden), so Search and History are always there.
+        // Search and History are always available, including in older saved layouts.
         // The old "add once" mark was kept for the whole app while the sections are kept per account, so an
         // account switched to later never got Search.
         enableSection(MediaGroup.TYPE_SEARCH, true)
         enableSection(MediaGroup.TYPE_HISTORY, true)
+
+        // YouNew: Music and Gaming are shown like in YouTube TV. Older layouts get them once; who hides them later
+        // in Set-up sections keeps them hidden. The mark is saved with the sections, so each account has its own.
+        if (Helpers.parseInt(split, 3, 0) < SECTIONS_VERSION) {
+            enableSection(MediaGroup.TYPE_MUSIC, true)
+            enableSection(MediaGroup.TYPE_GAMING, true)
+            persistState()
+        }
 
         cleanupPinnedItems()
     }
@@ -338,7 +348,7 @@ class SidebarService private constructor(context: Context) : ProfileChangeListen
     }
 
     fun persistState() {
-        mPrefs.sidebarData = Helpers.mergeData(mPinnedItems, mBootSectionId, mIsSettingsSectionEnabled)
+        mPrefs.sidebarData = Helpers.mergeData(mPinnedItems, mBootSectionId, mIsSettingsSectionEnabled, SECTIONS_VERSION)
     }
 
     override fun onProfileChanged() {
@@ -346,6 +356,7 @@ class SidebarService private constructor(context: Context) : ProfileChangeListen
     }
 
     companion object {
+        private const val SECTIONS_VERSION = 1 // 1 = Music and Gaming were added
         @SuppressLint("StaticFieldLeak")
         private var sInstance: SidebarService? = null
         private const val KEY_HISTORY_ADDED = "history_added"

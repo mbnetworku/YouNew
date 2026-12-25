@@ -10,11 +10,21 @@ public class TranslationLanguage {
     @JsonPath("$.languageName")
     private TextItem mLanguageName;
 
+    private String mSavedName; // YouNew: the name if this language comes from the saved list
+
+    /** YouNew: a language from the saved list (see VideoInfoService). */
+    public static TranslationLanguage from(String code, String name) {
+        TranslationLanguage language = new TranslationLanguage();
+        language.mLanguageCode = code;
+        language.mSavedName = name;
+        return language;
+    }
+
     public String getLanguageCode() {
         return mLanguageCode;
     }
 
     public String getLanguageName() {
-        return mLanguageName != null ? mLanguageName.toString() : null;
+        return mLanguageName != null ? mLanguageName.toString() : mSavedName;
     }
 }

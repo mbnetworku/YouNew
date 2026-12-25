@@ -16,7 +16,15 @@
 
     <!-- Increase spacing between items in RowView -->
     <style name="RowViewStyle" parent="Widget.Leanback.Row.HorizontalGridView">
-        <item name="android:horizontalSpacing">@dimen/grid_item_horizontal_spacing</item>
+        <!-- Align the first thumbnail with the compact YouTube TV navigation rail. -->
+        <item name="android:paddingStart">@dimen/browse_row_start_padding</item>
+        <item name="android:horizontalSpacing">@dimen/browse_row_horizontal_spacing</item>
+    </style>
+
+    <!-- Keep row headings aligned with the first thumbnail while the icon rail is collapsed. -->
+    <style name="YouNewBrowseRowHeaderDockStyle" parent="Widget.Leanback.Row.HeaderDock">
+        <item name="android:paddingStart">@dimen/browse_row_start_padding</item>
+        <item name="android:translationY">6dp</item>
     </style>
 
     <!-- Decrease header spacing in BrowseView -->
@@ -58,6 +66,7 @@
         <item name="android:colorAccent" tools:targetApi="21">@color/fastlane_background</item>
         <item name="itemsVerticalGridStyle">@style/GridViewStyle</item>
         <item name="rowHorizontalGridStyle">@style/RowViewStyle</item>
+        <item name="rowHeaderDockStyle">@style/YouNewBrowseRowHeaderDockStyle</item>
         <item name="headersVerticalGridStyle">@style/BrowseHeaderStyle</item>
         <!-- Disable activity transition animations -->
         <item name="android:windowAnimationStyle">@null</item>

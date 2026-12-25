@@ -12,6 +12,7 @@ import androidx.leanback.app.VerticalGridFragment;
 
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.SkeletonView;
 
 /**
  * Manager for showing/hiding progress bar widget. This class lets user specify an initial
@@ -32,6 +33,9 @@ public final class ProgressBarManager {
     boolean mUserProvidedProgressBar;
     boolean mIsShowing;
     private int mPosition = Gravity.CENTER;
+    // YouNew: grey shapes instead of the turning picture (see SkeletonView)
+    private int mSkeletonKind = SkeletonView.NONE;
+    private ViewGroup mSkeletonRoot;
 
     private final Runnable showRunnable = new Runnable() {
         @Override
@@ -42,7 +46,13 @@ public final class ProgressBarManager {
 
             if (mIsShowing) {
                 if (mProgressBarView == null) {
-                    mProgressBarView = createProgressBar(rootView, mPosition);
+                    if (mSkeletonKind != SkeletonView.NONE && mSkeletonRoot != null) {
+                        mProgressBarView = new SkeletonView(mSkeletonRoot.getContext(), mSkeletonKind);
+                        mSkeletonRoot.addView(mProgressBarView, new ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                    } else {
+                        mProgressBarView = createProgressBar(rootView, mPosition);
+                    }
                 } else if (mUserProvidedProgressBar) {
                     mProgressBarView.setVisibility(View.VISIBLE);
                 }
@@ -56,11 +66,36 @@ public final class ProgressBarManager {
             if (mUserProvidedProgressBar) {
                 mProgressBarView.setVisibility(View.INVISIBLE);
             } else if (mProgressBarView != null) {
-                rootView.removeView(mProgressBarView);
+                // YouNew: fade out softly while the videos come in
+                final View oldView = mProgressBarView;
                 mProgressBarView = null;
+                oldView.animate().alpha(0f).setDuration(180).withEndAction(() -> removeFromParent(oldView)).start();
             }
         }
     };
+
+    /** Takes a view out of the screen. */
+    private static void removeFromParent(View view) {
+        if (view.getParent() instanceof ViewGroup) {
+            ((ViewGroup) view.getParent()).removeView(view);
+        }
+    }
+
+    /**
+     * YouNew: chooses between the grey shapes and the turning picture for the next show().
+     * @param kind one of the kinds of SkeletonView, NONE for the turning picture
+     * @param root the content area the shapes are placed in
+     */
+    public void setSkeleton(int kind, ViewGroup root) {
+        boolean changed = kind != mSkeletonKind || root != mSkeletonRoot;
+        mSkeletonKind = kind;
+        mSkeletonRoot = root;
+        if (changed && mProgressBarView != null && !mUserProvidedProgressBar) {
+            // Another section was chosen while the last one was still loading: its shapes do not fit any more
+            removeFromParent(mProgressBarView);
+            mProgressBarView = null;
+        }
+    }
 
     private static View createProgressBar(ViewGroup rootView, int position) {
         // YouNew: the YouNew badge with a turning red ring, instead of the plain grey spinner
@@ -93,7 +128,8 @@ public final class ProgressBarManager {
         if (mEnableProgressBar) {
             mIsShowing = true;
             Utils.removeCallbacks(hideRunnable);
-            Utils.postDelayed(showRunnable, System.currentTimeMillis() - mHideTimeMs > HIDE_DELAY_MS ? SHOW_DELAY_MS : 0);
+            boolean isLater = mSkeletonKind == SkeletonView.NONE && System.currentTimeMillis() - mHideTimeMs > HIDE_DELAY_MS;
+            Utils.postDelayed(showRunnable, isLater ? SHOW_DELAY_MS : 0); // YouNew: the grey shapes come at once
         }
     }
 

@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.playback
 
+import android.content.Context
 import android.app.Activity
 import android.media.session.PlaybackState
 import android.os.Build.VERSION
@@ -49,9 +50,14 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerUI
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.ChatReceiver
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.SeekBarSegment
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionCallback
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView
+import com.liskovsoft.smartyoutubetv2.common.misc.VideoPrefetcher
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ExoPlayerController
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.other.DebugInfoManager
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.other.ExoPlayerInitializer
@@ -98,6 +104,10 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
     private var mCardPresenter: VideoCardPresenter? = null
     private var mShortsPresenter: ShortsCardPresenter? = null
     private var mShortsOverlay: ShortsOverlayView? = null
+    // YouNew: the music player (cover and sound only), chosen with the Display button
+    private var mMusicView: MusicArtworkView? = null
+    private var mIsArtwork = false
+    private var mPagedGrid: View? = null // the list that already has its PlayerRowsPager
     // YouNew: YouTube-like layer (back arrow, title, big play/pause/prev/next) and swipe/hold gestures
     private var mPlayerOverlay: PlayerOverlayView? = null
     private var mGestures: PlayerGestures? = null
@@ -165,6 +175,7 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
         // ProgressBar.setRootView already called at this moment.
         ProgressBarManager.setup(progressBarManager, root as ViewGroup)
 
+        addMusicView(root)
         addShortsOverlay(root)
         addPlayerOverlay(root)
 
@@ -279,6 +290,57 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
         })
         val index = if (subtitles != null && subtitles.parent === parent) parent.indexOfChild(subtitles) else parent.indexOfChild(surfaceRoot) + 1
         parent.addView(overlay, index, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    /** YouNew: adds the music player, right above the video and below subtitles and player controls. */
+    private fun addMusicView(root: View) {
+        val surfaceRoot = root.findViewById<View>(R.id.surface_root)
+        val parent = surfaceRoot?.parent as? ViewGroup ?: return
+        val musicView = MusicArtworkView(requireContext())
+        mMusicView = musicView
+        parent.addView(musicView, parent.indexOfChild(surfaceRoot) + 1,
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    /** YouNew: where the last choice for songs of the Music section is kept. */
+    private fun getMusicPrefs() = requireContext().getSharedPreferences("younew_music", Context.MODE_PRIVATE)
+
+    /**
+     * YouNew: another video starts. The choice stays for all videos until the player is closed; songs of the Music
+     * section always open with the last choice (as on YouTube, which offers it for music only).
+     */
+    private fun updateMusicView(video: Video?) {
+        if (video != null && context != null && video.belongsToMusic()) {
+            mIsArtwork = getMusicPrefs().getBoolean("artwork", false)
+        }
+        applyArtwork(video)
+    }
+
+    /** YouNew: shows the cover and stops loading the picture, or the other way round. */
+    private fun applyArtwork(video: Video?) {
+        val isOn = mIsArtwork && !isShortsMode()
+        mExoPlayerController.setVideoOff(isOn)
+        if (isOn && video != null) {
+            mMusicView?.show(video.videoId, video.getTitleFull(), video.getAuthor())
+        } else {
+            mMusicView?.hide()
+        }
+        mPlayerOverlay?.setCovered(isOn || isSuggestionsShown()) // the name is already under the cover
+    }
+
+    /** YouNew: the Display button: video or music player. */
+    private fun showDisplayMenu() {
+        val dialog = AppDialogPresenter.instance(context)
+        val choose = { isArtwork: Boolean ->
+            mIsArtwork = isArtwork
+            getMusicPrefs().edit().putBoolean("artwork", isArtwork).apply()
+            applyArtwork(getVideo())
+            dialog.closeDialog()
+        }
+        dialog.appendRadioCategory(getString(R.string.younew_display_question), listOf<OptionItem>(
+            UiOptionItem.from(getString(R.string.younew_display_artwork), OptionCallback { choose(true) }, mIsArtwork),
+            UiOptionItem.from(getString(R.string.younew_display_video), OptionCallback { choose(false) }, !mIsArtwork)))
+        dialog.showDialog(getString(R.string.younew_display))
     }
 
     /**
@@ -487,9 +549,20 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
      * Update background depending what's shown: controls or suggestions
      */
     private fun updatePlayerBackground() {
-        if (isOverlayShown()) {
-            setBackgroundResource(if (isSuggestionsShown()) R.drawable.player_background_suggestions else R.drawable.player_background_controls)
+        if (!isOverlayShown()) {
+            return
         }
+
+        val view = view?.findViewById<View>(R.id.playback_fragment_background) ?: return
+        var background = view.background as? PlayerBackground
+        val isNew = background == null
+        if (background == null) {
+            background = PlayerBackground(view.context)
+            background.alpha = if (Util.SDK_INT >= 19) view.background?.alpha ?: 0 else 0 // goes on from where the fade is now
+            view.background = background
+        }
+        // YouNew: one softly turns into the other; nothing to animate while the controls were hidden
+        background.showSuggestions(isSuggestionsShown(), !isNew && mIsControlsShownPreviously == true)
     }
 
     // NOTE: depending of SDK version Start/Stop may be called with delay (SDK_INT > 23) or not called at all (PIP/Dialogs)!
@@ -649,6 +722,21 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
 
     fun fastForward() {
         mPlayerGlue?.fastForward()
+    }
+
+    /** YouNew: as on YouTube: Left/Right go to the progress bar (and seek), every other key goes to Play. */
+    override fun onControlsOpenedByKey(keyCode: Int): Boolean {
+        if (getPlayerRowIndex() != 0) {
+            return false
+        }
+
+        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            mPlayerGlue?.focusProgressBar()
+        } else {
+            mPlayerGlue?.focusPlayButton()
+        }
+
+        return true
     }
 
     private fun getPlayerRowIndex(): Int = mRowsSupportFragment?.verticalGridView?.selectedPosition ?: 0
@@ -1005,6 +1093,13 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
         rowsAdapter.add(glue.controlsRow)
 
         setAdapter(rowsAdapter)
+
+        // YouNew: two rows of videos in fixed places instead of a page that is pulled up
+        val grid = mRowsSupportFragment?.verticalGridView
+        if (grid != null && mPagedGrid !== grid) {
+            mPagedGrid = grid
+            PlayerRowsPager(grid, resources.getDimensionPixelSize(R.dimen.lb_playback_controls_padding_bottom))
+        }
     }
 
     private fun initPresenters() {
@@ -1086,9 +1181,11 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
             // YouNew: the big middle buttons would cover the suggestion cards: hide them while a card is in front
             if (item != null) {
                 mPlayerOverlay?.setMiddleVisible(item !is Video)
+                mPlayerOverlay?.setCovered(item is Video || mIsArtwork)
             }
             if (item is Video) {
                 mBackgroundManager.setBackgroundFrom(item)
+                VideoPrefetcher.onCardSelected(item) // get it ready before OK, as on Home
 
                 checkScrollEnd(item)
             }
@@ -1110,6 +1207,8 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
     }
 
     private inner class PlayerActionListener : VideoPlayerGlue.OnActionClickedListener {
+        override fun isPlayRequested(): Boolean = getPlayWhenReady()
+
         override fun onPrevious() {
             mPlaybackPresenter.onPreviousClicked()
         }
@@ -1127,6 +1226,10 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
         }
 
         override fun onAction(actionId: Int, actionIndex: Int) {
+            if (actionId == R.id.action_display) {
+                showDisplayMenu()
+                return
+            }
             mPlaybackPresenter.onButtonClicked(actionId, actionIndex)
         }
 
@@ -1152,13 +1255,14 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
             glue.setTitle(video.getTitleFull() ?: "...")
             mPlayerOverlay?.let {
                 it.setTitle(video.getTitleFull())
-                it.setSubtitle(if (video.getSecondTitleFull() != null) createSubtitle(video) else "")
+                it.setSubtitle(if (video.getSecondTitleFull() != null) createTopLine(video) else "")
             }
             glue.setSubtitle(if (video.getSecondTitleFull() != null) createSubtitle(video) else "...")
             glue.setVideo(video)
         }
 
         updateShortsOverlay(video)
+        updateMusicView(video)
     }
 
     override fun showBackground(url: String?) {
@@ -1167,6 +1271,17 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
 
     override fun showBackgroundColor(colorResId: Int) {
         mBackgroundManager.showBackgroundColor(colorResId)
+    }
+
+    /** YouNew: the line under the title, as on YouTube: channel, views, age (and "Live"), nothing more. */
+    private fun createTopLine(video: Video): CharSequence? {
+        val line: CharSequence? = video.getSecondTitleFull()
+        val context = context
+        if (context == null || !video.isLive) {
+            return line
+        }
+        return TextUtils.concat(line, " ", Video.TERTIARY_TEXT_DELIM, " ",
+            Utils.color(context.getString(R.string.badge_live), ContextCompat.getColor(context, R.color.red)))
     }
 
     private fun createSubtitle(video: Video): CharSequence? {

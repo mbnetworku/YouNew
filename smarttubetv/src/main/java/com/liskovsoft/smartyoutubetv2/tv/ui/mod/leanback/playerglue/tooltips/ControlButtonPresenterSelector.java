@@ -27,6 +27,8 @@ import androidx.leanback.widget.Presenter;
 import androidx.leanback.widget.PresenterSelector;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.PaddingAction;
 
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlayerButtonView;
+
 /**
  * Displays primary and secondary controls for a {@link PlaybackControlsRow}.
  *
@@ -36,7 +38,7 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
     private final ControlButtonPresenter mPrimaryPresenter =
             new ControlButtonPresenter(R.layout.lb_control_button_primary);
     private final ControlButtonPresenter mSecondaryPresenter =
-            new ControlButtonPresenter(R.layout.lb_control_button_secondary);
+            new ControlButtonPresenter(com.liskovsoft.smartyoutubetv2.tv.R.layout.yn_player_button); // YouNew: YouTube look
     private final Presenter[] mPresenters = new Presenter[]{mPrimaryPresenter};
 
     public ControlButtonPresenterSelector(boolean tooltipsEnabled) {
@@ -129,6 +131,15 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
                 // MOD: enable control tooltips
                 if (tooltipsEnabled) {
                     TooltipCompatHandler.setTooltipText(vh.mFocusableView, action.getLabel1());
+                }
+            }
+
+            // YouNew: shape, size and colours of this button
+            if (vh.mFocusableView instanceof PlayerButtonView) {
+                PlayerButtonView button = (PlayerButtonView) vh.mFocusableView;
+                button.bind(action);
+                if (!button.getNeedsTooltip()) {
+                    TooltipCompatHandler.setTooltipText(button, null);
                 }
             }
         }

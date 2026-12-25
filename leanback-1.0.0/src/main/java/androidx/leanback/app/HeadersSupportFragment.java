@@ -160,8 +160,27 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
 
         @Override
         public void onBind(ItemBridgeAdapter.ViewHolder viewHolder) {
-            applyRailState(viewHolder.itemView);
-            applyRowSize(viewHolder.itemView); // YouNew: row size for this screen
+            onHeaderBound(viewHolder);
+        }
+    };
+
+    /**
+     * YouNew: gives a new sidebar row its look (icon only or with name, size, gap above the last one). Public, because
+     * ExtendedHeadersSupportFragment puts its own listener in place of the one above and has to call this too.
+     */
+    public void onHeaderBound(ItemBridgeAdapter.ViewHolder viewHolder) {
+        applyRailState(viewHolder.itemView);
+        applyRowSize(viewHolder.itemView);
+        applyLastRowGap(viewHolder.itemView, viewHolder.getAdapterPosition());
+        // the number of entries may have changed without a new layout of the list
+        viewHolder.itemView.removeCallbacks(mFitRows);
+        viewHolder.itemView.post(mFitRows);
+    }
+
+    private final Runnable mFitRows = new Runnable() {
+        @Override
+        public void run() {
+            fitRowsToHeight();
         }
     };
 
@@ -246,7 +265,8 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
             }
             android.widget.TextView brand = (android.widget.TextView) getView().findViewById(R.id.younew_brand);
             if (brand != null) {
-                brand.setText(enabled ? "YouTv Plus" : "");
+                // YouNew: one logo on the screen is enough: the top bar has it on the right
+                brand.setVisibility(View.GONE);
             }
         }
         final VerticalGridView grid = getVerticalGridView();
@@ -300,6 +320,9 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
 
         int count = getAdapter() != null ? Math.max(1, getAdapter().size()) : 8;
         if (grid.getHeight() == mLastFitHeight && count == mLastFitCount) {
+            for (int i = 0; i < grid.getChildCount(); i++) { // the entries can have changed places
+                applyLastRowGap(grid.getChildAt(i), grid.getChildAdapterPosition(grid.getChildAt(i)));
+            }
             return;
         }
         mLastFitHeight = grid.getHeight();
@@ -308,15 +331,17 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         float density = getResources().getDisplayMetrics().density;
         float heightDp = grid.getHeight() / density;
 
-        float topDp = clampF(heightDp * 0.15f, 52f, 96f);                // room for the YouTv Plus mark
-        float brandTopDp = clampF((topDp - 40f) * 0.5f, 6f, 28f);
+        float topDp = clampF(heightDp * 0.15f, 48f, 80f);                // room for the YouNew TV mark
+        float brandTopDp = clampF((topDp - 40f) * 0.5f, 6f, 20f);
         float bottomDp = 8f;
-        float perRowDp = clampF((heightDp - topDp - bottomDp) / count, 30f, 60f); // row + its 4 dp of margins
+        float gapDp = heightDp >= 480f ? 22f : 0f;                       // Settings (the last entry) stands apart
+        float perRowDp = clampF((heightDp - topDp - bottomDp - gapDp) / count, 28f, 40f); // row + its 4 dp of margins
+        mLastRowGapPx = Math.round(gapDp * density);
         float rowDp = perRowDp - 4f;
 
         mItemHeightPx = Math.round(rowDp * density);
-        mIconPx = Math.round(clampF(rowDp * 0.62f, 16f, 34f) * density);
-        mLabelSp = clampF(rowDp * 0.365f, 10f, 19f);
+        mIconPx = Math.round(clampF(rowDp * 0.52f, 14f, 19f) * density);
+        mLabelSp = clampF(rowDp * 0.4f, 10f, 14f);
         mGridTopPx = Math.round(topDp * density);
 
         grid.setPaddingRelative(grid.getPaddingStart(), mGridTopPx, grid.getPaddingEnd(), Math.round(bottomDp * density));
@@ -329,8 +354,20 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
 
         for (int i = 0; i < grid.getChildCount(); i++) {
             applyRowSize(grid.getChildAt(i));
+            applyLastRowGap(grid.getChildAt(i), grid.getChildAdapterPosition(grid.getChildAt(i)));
         }
         grid.requestLayout();
+    }
+
+    private int mLastRowGapPx;
+
+    /** Leaves some space above the last entry (Settings), as YouTube does on TV. */
+    void applyLastRowGap(View row, int position) {
+        int count = getAdapter() != null ? getAdapter().size() : 0;
+        int gap = position >= 0 && position == count - 1 ? mLastRowGapPx : 0;
+        if (row.getPaddingTop() != gap) {
+            row.setPadding(row.getPaddingLeft(), gap, row.getPaddingRight(), row.getPaddingBottom());
+        }
     }
 
     /** Sets the height of the row, the size of its icon and the size of its text (see fitRowsToHeight). */
@@ -378,7 +415,16 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
     // Rail mode: only icons show; text labels appear when the header list is expanded.
     void applyRailState(View view) {
         if (view instanceof android.widget.TextView) {
+            boolean wasHidden = view.getVisibility() != View.VISIBLE;
             view.setVisibility(mHeadersEnabled ? View.VISIBLE : View.GONE); // collapsed sidebar = icons only
+            view.animate().cancel();
+            view.setAlpha(1f);
+            view.setTranslationX(0f);
+            if (mHeadersEnabled && wasHidden && view.isAttachedToWindow()) { // the names slide and fade in as the bar opens
+                view.setAlpha(0f);
+                view.setTranslationX(-10 * getResources().getDisplayMetrics().density);
+                view.animate().alpha(1f).translationX(0f).setDuration(200).start();
+            }
         } else if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {

@@ -9,6 +9,7 @@ import com.liskovsoft.youtubeapi.common.models.impl.mediagroup.SearchContinuatio
 import com.liskovsoft.youtubeapi.common.models.impl.mediagroup.SearchSectionMediaGroup
 import com.liskovsoft.youtubeapi.next.v2.gen.WatchNextResultContinuation
 import com.liskovsoft.youtubeapi.search.SearchApiHelper
+import com.liskovsoft.youtubeapi.search.SearchLanguage
 import com.liskovsoft.youtubeapi.search.v2.gen.SearchResult
 import com.liskovsoft.youtubeapi.search.v2.gen.SearchTags
 import com.liskovsoft.youtubeapi.search.v2.gen.getSections
@@ -64,7 +65,7 @@ internal open class SearchService2 {
 
     open fun getSearchTags(searchText: String?): List<String>? {
         var country: String? = null
-        val language: String? = null
+        val language: String? = SearchLanguage.forQuery(searchText)
 
         val localeManager = LocaleManager.instance()
         country = localeManager.country

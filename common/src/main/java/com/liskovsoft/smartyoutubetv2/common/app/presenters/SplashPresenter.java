@@ -37,6 +37,9 @@ import java.util.List;
 public class SplashPresenter extends BasePresenter<SplashView> {
     private static final String TAG = SplashPresenter.class.getSimpleName();
     private static final long APP_INIT_DELAY_MS = 10_000;
+    // YouNew: soon after Home shows its videos, so the first video does not wait for the tokens (was 10 s)
+    private static final long PLAYER_WARM_UP_DELAY_MS = 2_500;
+    private final Runnable mWarmUpPlayer = () -> YouTubeServiceManager.instance().refreshCacheIfNeeded();
     @SuppressLint("StaticFieldLeak")
     private static SplashPresenter sInstance;
     private static boolean sRunOnce;
@@ -99,6 +102,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
         if (!mRunPerInstance) {
             mRunPerInstance = true;
             Utils.postDelayed(mRunBackgroundTasks, APP_INIT_DELAY_MS);
+            Utils.postDelayed(mWarmUpPlayer, PLAYER_WARM_UP_DELAY_MS);
             initIntentChain();
         }
     }
@@ -114,7 +118,6 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     }
 
     private void runBackgroundTasks() {
-        YouTubeServiceManager.instance().refreshCacheIfNeeded(); // warm up player engine
         enableHistoryIfNeeded();
         Utils.updateChannels(getContext());
         LocalDriveBackupWorker.schedule(getContext());

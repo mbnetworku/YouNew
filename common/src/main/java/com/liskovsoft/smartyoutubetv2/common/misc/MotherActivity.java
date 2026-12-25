@@ -52,6 +52,7 @@ public class MotherActivity extends FragmentActivity {
     private boolean mIsOculusQuestFixEnabled;
     private boolean mIsFullscreenModeEnabled;
     private boolean mIsBackPressed;
+    private MouseHelper mMouseHelper; // YouNew: light under the pointer, arrows of the rows, right button
 
     public interface OnPermissions {
         void onPermissions(int requestCode, String[] permissions, int[] grantResults);
@@ -102,6 +103,13 @@ public class MotherActivity extends FragmentActivity {
         //Helpers.addFullscreenListener(this);
 
         initEdgeSlide();
+
+        mMouseHelper = new MouseHelper(this, isWheelForLists());
+    }
+
+    /** YouNew: does the mouse wheel move the lists of this screen? (In the player it is the volume.) */
+    protected boolean isWheelForLists() {
+        return true;
     }
 
     /**
@@ -136,6 +144,10 @@ public class MotherActivity extends FragmentActivity {
             mScreensaverManager.enable();
         }
 
+        if (mMouseHelper != null && mMouseHelper.onGenericMotion(event)) {
+            return true;
+        }
+
         return super.dispatchGenericMotionEvent(event);
     }
 
@@ -143,6 +155,10 @@ public class MotherActivity extends FragmentActivity {
     public boolean dispatchTouchEvent(MotionEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             mScreensaverManager.enable();
+        }
+
+        if (mMouseHelper != null && mMouseHelper.onTouch(event)) {
+            return true;
         }
 
         try {
@@ -161,6 +177,10 @@ public class MotherActivity extends FragmentActivity {
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event == null) { // handled
             return true;
+        }
+
+        if (mMouseHelper != null) {
+            mMouseHelper.clear();
         }
 
         if (event.getAction() == KeyEvent.ACTION_DOWN) {

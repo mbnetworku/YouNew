@@ -39,6 +39,7 @@ public class TrackSelectorManager implements TrackSelectorCallback {
     private final Context mContext;
     public static final int RENDERER_INDEX_UNKNOWN = -1;
     public static final int RENDERER_INDEX_VIDEO = 0;
+    private boolean mIsVideoOff; // YouNew: see setVideoOff
     public static final int RENDERER_INDEX_AUDIO = 1;
     public static final int RENDERER_INDEX_SUBTITLE = 2;
     private static final String TAG = TrackSelectorManager.class.getSimpleName();
@@ -445,6 +446,23 @@ public class TrackSelectorManager implements TrackSelectorCallback {
         if (selector instanceof RestoreTrackSelector) {
             ((RestoreTrackSelector) selector).setOnTrackSelectCallback(this);
         }
+
+        applyVideoOff();
+    }
+
+    /** YouNew: sound only (music player): the video is neither loaded nor decoded. The chosen quality is kept. */
+    public void setVideoOff(boolean isOff) {
+        if (mIsVideoOff != isOff) {
+            mIsVideoOff = isOff;
+            applyVideoOff();
+        }
+    }
+
+    /** YouNew: tells the player about sound only. */
+    private void applyVideoOff() {
+        if (mTrackSelector != null) {
+            mTrackSelector.setParameters(mTrackSelector.buildUponParameters().setRendererDisabled(RENDERER_INDEX_VIDEO, mIsVideoOff));
+        }
     }
 
     public void release() {
@@ -567,7 +585,8 @@ public class TrackSelectorManager implements TrackSelectorCallback {
             return;
         }
 
-        mTrackSelector.setParameters(mTrackSelector.buildUponParameters().setRendererDisabled(rendererIndex, renderer.isDisabled));
+        mTrackSelector.setParameters(mTrackSelector.buildUponParameters().setRendererDisabled(rendererIndex,
+                renderer.isDisabled || (rendererIndex == RENDERER_INDEX_VIDEO && mIsVideoOff)));
 
         MediaTrack selectedTrack = renderer.selectedTrack;
 

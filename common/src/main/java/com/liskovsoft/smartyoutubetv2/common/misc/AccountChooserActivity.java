@@ -102,7 +102,7 @@ public class AccountChooserActivity extends MotherActivity {
         rowScroll.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         column.addView(rowScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // "Watch as guest" at the bottom
+        // Guest option at the bottom; this skips sign-in.
         TextView guest = new TextView(this);
         guest.setText(R.string.younew_watch_as_guest);
         guest.setTextSize(18);

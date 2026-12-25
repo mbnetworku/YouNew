@@ -37,8 +37,8 @@ class SettingsPanelFragment : Fragment(), BrowseSupportFragment.MainFragmentAdap
         val context = requireContext()
         val newRoot = FrameLayout(context)
         root = newRoot
-        // start below the top bar (search pill and logo)
-        newRoot.setPadding(0, (96 * resources.displayMetrics.density).toInt(), 0, 0)
+        // the top bar is hidden in Settings: only a small margin at the top
+        newRoot.setPadding(0, (24 * resources.displayMetrics.density).toInt(), 0, 0)
 
         val password = GeneralData.instance(context).settingsPassword
 
@@ -70,6 +70,7 @@ class SettingsPanelFragment : Fragment(), BrowseSupportFragment.MainFragmentAdap
         val newPanel = SettingsPanelView(context, SettingsPanelView.Host { showSidebar() }, -1, false, false)
         panel = newPanel
         root.addView(newPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        SettingsPanelView.restorePlace(newPanel)
     }
 
     /**

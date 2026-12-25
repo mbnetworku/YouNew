@@ -195,3 +195,131 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
   loop broke at once because it ignored keys missing from the dump; it now needs G, DELETE and SEARCH all present.
 - Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.
+
+### 33.27: quick presses down in the player (2026-12-25, local build, NOT published)
+Owner asked to remove the pause that was left when Down is pressed quickly.
+- `PlayerRowsPager.prepareRows`: a stock of 6 empty cards is made one at a time (shared pool of all rows), then ONE row per step
+  (about 50 ms, before up to 290 ms for two rows in one go), three rows ahead. The reserve is 0 only during the move itself and is
+  set back in `onScrolled`, without a new layout (`setExtraLayoutSpaceQuietly`), or waiting rows are thrown away.
+- FIXED: at the last row the upper row stood 102 px too high and was cut off (`findRest`: the rows are drawn that much lower).
+- FIXED: after Home and back the rows stood too low, because Leanback sets its own places again in `onStart` (`keepPlaces`).
+- Tested on the Android 12 box: quick Down and Up in three videos, last row, Home and back. The first video right after an
+  install is still slower. NOT tested: phones, Android 5, Arabic.
+
+### 33.26: smooth player rows, skipping is a choice, endless rows, mouse (2026-12-25, local build, NOT published)
+Owner: going down to the suggestions was slow; the automatic skipping must be optional; everything like the YouTube app, rows
+without end, skeleton instead of a spinner, usable with a mouse.
+- PLAYER ROWS: `PlayerRowsPager` lets the rows glide (260 ms, real time even if the TV shortens animations) and builds the next
+  rows ahead, while nothing moves (`prepareRows`, `extraLayoutSpace`). The reserve MUST be dropped at the press
+  (`dropExtraLayoutSpace`, our Leanback copy), or the press itself builds two more rows. The first Down blocked the app for up to
+  0.7 s before; worst frame of a press now mostly 46 to 65 ms. Building ahead still takes 0.2 to 0.3 s after a slide.
+- SKIPPING (SponsorBlock) was on by default. Now OFF; button in the player and a switch in Settings > Player. The button only
+  switches (it used to jump when pressed inside a part). Long press: the list of categories.
+  NOTE: a build with the texture view forced on ignores parts under 10 s; test skipping with a longer part.
+- ENDLESS ROWS: `EndlessRows`. Own next page first, then related videos; Music, Gaming, News and Sports use a search with the topic
+  word (related videos drifted away from music), Live a live search. Not for playlists, history, channels, kids.
+- LOADING: no spinner over videos; skeleton for empty sections, channel page and uploads (`hasVideoRows`: the search bar is a row).
+- SECTIONS: Music and Gaming are on, added once to old layouts (`SidebarService.SECTIONS_VERSION`). History shows names and
+  pictures for videos that were opened by link, and no longer opens a sign-in window when passing by.
+- MOUSE: `MouseHelper`, hooked in `MotherActivity`: light under the pointer, arrows on rows (by whole cards), wheel line by line
+  (in the player the wheel is the volume), right button = card menu or Back. Leanback lists return to the chosen card when moved
+  by pixels, so always move them by position.
+- Tested on the Android 12 box: the above, search with results, Shorts, skipping on and off, a simulated mouse. NOT tested: a real
+  mouse, phones, Android 5, Arabic, a signed-in account, the long press on the skip button.
+
+### 33.25: faster start of videos, repeat / next button (2026-12-24, local build, NOT published)
+Owner asked for faster playing and opening, and a player button to repeat the same video or go on to the next.
+- WHERE THE TIME WENT (press to first picture, opened by link: 2.8 to 5 s; now 1.5 to 2.4 s):
+  - Link decoding took 1.2 s per video, because an engine was started and the solver loaded each time.
+    `TclChallengeProvider.solveWarm` keeps one engine with the ready function (0.08 s). Any failure falls back to the old way.
+    The player script is also no longer downloaded when its prepared form is cached.
+  - The first SABR request (formats) downloaded the whole first segment, threw it away and asked for it again: 0.5 s in HD,
+    2 s in 4K. `InitializationChunk.setStopWhenReady` stops once the formats are known. Then the adapters' `seek` MUST
+    dispose the input, or leftovers are read as the new answer and the video never starts (seen in a test build).
+  - The list of subtitle translation languages (0.8 s, first video after a start) is kept for a week in the "younew_client"
+    preferences by `VideoInfoService`, per app language.
+- AHEAD OF TIME: details of a card are fetched after 0.4 s of rest (also suggestions), those of the next video 5 s after a
+  start; `FormatInfoWrapper` keeps the last 5 videos (max 1 h). Token and player are prepared 1 s / 2.5 s after opening.
+  Playing starts with 1 s of buffer, 2.5 s after a stall.
+- OPENING: a baseline profile (`smarttubetv/src/main/baseline-prof.txt`). Android compiles with it later by itself; forced on
+  the box it gave 0.75 s once and 0.83 s another time (0.84 s without), so NO proven gain. Opening is still to be improved.
+- BUTTON: `PLAYER_BUTTON_REPEAT_MODE` beside Speed. OK goes next video -> repeat this video (coloured) -> stop; a long press
+  opens the list. The choice is kept.
+- FIXED: Home could show an error page (UnsupportedOperationException) when fresh rows repeated saved videos:
+  `BrowsePresenter.joinSavedRow` removed from the read-only `getVideos()`. In 33.23 and 33.24 too.
+- Tested on the Android 12 box: HD and 4K, jumping forward, a live video, the three choices with a 19 s video. NOT tested: phones, Android 5,
+  Arabic, a signed-in account, the long press.
+
+### 33.24: two fixed rows in the player, music player (2026-12-24, local build, NOT published)
+Owner: "the player should not pull me up, only two rows, and the two rows change"; and the music player of YouTube.
+- TWO ROWS: `PlayerRowsPager` (made in `PlaybackFragment`). The list still scrolls inside, but jumps
+  (`BaseGridView.setInstantScroll`, our Leanback copy) and hides every row except two with `clipBounds`, with a short
+  fade. Do not hide rows with alpha: the controls' own fade writes the alpha of the row views.
+- MUSIC PLAYER: Display button (eye) > "Music player" or "Video". `MusicArtworkView` shows cover, name and artist;
+  `TrackSelectorManager.setVideoOff` switches the video track off, so nothing is downloaded or decoded for it, and the
+  chosen quality is kept. The choice stays while the player is open; videos opened from the Music section start with
+  the last choice (preferences file `younew_music`). Shorts ignore it.
+- YouTube's TV player could not be photographed (its video screen comes out black), so its row movement was not
+  compared. YouTube also offers Lyrics there: not built.
+- Tested on the Android 12 box: rows down and up to the controls, music player on, next song, back to video, sound
+  without a video decoder, no crashes. Not tested: phones, Android 5, Arabic layout, the remembered choice from the
+  Music section, live videos in the music player.
+### 33.23: player like YouTube TV, skeleton loading, faster start (2026-12-24, local build, NOT published)
+Owner asked for a skeleton loading screen, the player "exactly the same" as YouTube's TV player, and more speed.
+- PLAYER: title and "channel • views • age" top left; time + chapter, thin white bar, then ONE button row under the bar:
+  channel picture, Description, Subscribe | Previous, Play, Next | pill (Like, Dislike, Comments, Save) + pill (Subtitles,
+  Speed, gear). `PlayerButtonsLayout` places the three groups, `PlayerButtonView` gives each button its shape, `ControlBar`
+  draws the pills. The middle group is a third adapter: `PlaybackTransportRowPresenter.setCenterActionsAdapter`.
+  Measured from published pictures of YouTube's player (its screenshots are blank while a video plays). The Speed button is
+  ours, YouTube keeps it in the gear. The colour of YouTube's bar while it is chosen is not known: white was used.
+- KEYS with hidden controls: Left/Right jump at once, Up/Down only show the controls (focus on Play), OK as set in Settings.
+- HIDDEN, not deleted: the big middle buttons (`PlayerOverlayView.MIDDLE_SHOWN`), Search in the player row, back arrow on TVs.
+- SKELETON: `SkeletonView` (rows, grid, Shorts), chosen in `BrowseFragment.chooseLoadingPicture`; only for an empty section.
+  Everywhere else the loading picture is now YouTube's ring of dots (`YouNewLoadingView`).
+- SPEED: `HomeRowsCache` keeps the first 4 Home rows (per account, 24 hours, cache folder). Home opens with them; fresh
+  videos join the row with the same name or come as new rows below. Do NOT replace the rows: the page then jumped under
+  the remote after 1.5 s. On the test box videos show about 2 s after opening (before: 5 to 6 s).
+- FIXED: the first press on Play could be lost, because the glue learns the playing state up to 2 s late
+  (`VideoPlayerGlue.onActionClicked` now asks the player itself). In the second a video starts the app hides the controls,
+  so OK pressed right then only shows them.
+- LESSON: for screenshots of the player, a TEST build can force `isTextureViewEnabled` to true. In that mode jumping
+  stalled for many seconds on the test box; without it jumping is immediate. Never ship it.
+- Tested on the Android 12 box: start, all skeletons but the grid one, every player button's focus, Description, gear, pause,
+  jumping. NOT tested: phones, Android 5, app set to Arabic, a signed-in account, long titles in other languages.
+
+### 33.22: Search like YouTube TV (2026-12-24, local build, NOT published)
+Owner asked to fix Search and to copy how YouTube TV's Search and its keyboard languages work.
+- ONE PAGE: a search from the Search section shows its results in the same place (`SearchPanelFragment` holds
+  `SearchPanelView` = keyboard and `SearchResultsView` + `SearchResultsFragment` = results). Back, or OK on the field, goes
+  back to the keyboard with the text kept. `SearchPresenter.searchInPanel` / `closePanelSearch` drive it; the filters are the
+  old search dialog. The separate `SearchTagsActivity` still serves the player's search button and other apps.
+- PAGE: mic beside the field, suggestions with an icon, "Watch again" (videos watched on this device) while nothing is typed.
+- LANGUAGES: the globe opens `KeyboardLanguageDialog` (Recent, All). `KeyboardLanguage` holds the letters. The choice is kept in
+  `SearchData` (fields 12, 13) and also used for suggestions (`SearchLanguage`, only when something is typed) and voice.
+  Arabic and the symbols follow YouTube's layout (so the hamza forms on alef, waw and ya have no key). The other layouts are
+  the plain alphabet plus accents, NOT compared with YouTube. Chinese, Japanese, Korean, Thai, Vietnamese are missing: they
+  need composed letters.
+- VOICE: `VoiceListener` listens inside the page; other recognizers chosen in Settings still open the old search screen.
+  A refused microphone now says so, instead of "not supported".
+- Tested on the Android 12 box: suggestions, results, playing and Back, filters, all special keys in English and Arabic,
+  language list by remote, French layout. The mic page showed "Listening", but NO spoken search was tested.
+  Not tested: phones, Android 5, an app set to Arabic, "Nothing found", the other layouts.
+### 33.21: YouTube TV look and a function check on a real TV box (2026-12-24, local build, NOT published)
+Owner asked for the look and behaviour of the YouTube TV app: compact top bar, sidebar and Settings with animation (this
+replaces the older "no animations" wish), same icons, every function pressed through, clear options and updates.
+Seen on an Android 12 box (32-bit, 1080p) with remote keys:
+- LIVE: live videos never started (only an unsupported stream type was offered). `VideoInfoService.addLiveStreamUrlIfNeeded`
+  asks other clients for an HLS address. Plays now.
+- SELECTED VIDEO: the white ring never showed. It is drawn in the overlay of `main_image_wrapper`
+  (`VideoCardPresenter.showFocusRing`). `layout_preview_card` belongs to another card class.
+- SETTINGS KEYS: Right always landed on "Accounts", so options could not be reached by remote:
+  `SettingsPanelView.focusSearch`. Pressing an option or a section switch jumped to "Accounts": the page holds the focus
+  while it is drawn again (`renderPage`), and `openAt` ignores focus-only page changes for 1.5 s. Back folds an open
+  list, then goes to the pages, then to the sidebar.
+- CLEAR: "Clear history" and "Clear search history" are in Settings > General; press twice within 6 s. Only the first
+  press was tested, nothing was really cleared. The device's search history is cleared before the account request.
+- UPDATES: the GitHub API allows 60 requests an hour per connection; `AppUpdater.fetchReleaseFromPage` reads the
+  "latest" page when it refuses. The file names in `ASSET_NAMES` must match the release files. A real update (download
+  and install) was not tested, there was no newer release.
+- SEARCH RESULTS: side margin; the rows use the search bar's place while you look at videos.
+- Not tested: anything with a signed-in account, voice search, Arabic layout, phones, the Android 5 box.

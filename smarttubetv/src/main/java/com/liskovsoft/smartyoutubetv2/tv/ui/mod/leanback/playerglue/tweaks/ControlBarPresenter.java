@@ -136,9 +136,8 @@ class ControlBarPresenter extends Presenter {
             // Includes margin between icons plus two times half the icon width.
             //return getChildMarginDefault(context) + getControlIconWidth(context);
 
-            // TODO: modified
-            // Decrease margin between player's buttons
-            return getChildMarginDefault(context) + getControlIconWidth(context) / 3;
+            // YouNew: 0 = the bar itself places the buttons (see ControlBar)
+            return 0;
         }
 
         void showControls(Presenter presenter) {

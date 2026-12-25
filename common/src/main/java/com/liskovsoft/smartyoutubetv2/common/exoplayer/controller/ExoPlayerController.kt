@@ -210,6 +210,9 @@ open class ExoPlayerController(context: Context?, eventListener: PlayerEventList
         }
     }
 
+    /** YouNew: sound only (music player), or video and sound again. */
+    open fun setVideoOff(isOff: Boolean) = mTrackSelectorManager.setVideoOff(isOff)
+
     open fun getVideoFormat(): FormatItem? = getSelectedFormat(TrackSelectorManager.RENDERER_INDEX_VIDEO)
 
     open fun getAudioFormat(): FormatItem? = getSelectedFormat(TrackSelectorManager.RENDERER_INDEX_AUDIO)

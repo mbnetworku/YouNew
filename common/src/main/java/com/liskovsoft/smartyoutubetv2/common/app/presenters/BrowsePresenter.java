@@ -10,9 +10,11 @@ import androidx.annotation.Nullable;
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.sharedutils.helpers.Helpers;
+import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.locale.LocaleUtility;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
+import com.liskovsoft.smartyoutubetv2.common.misc.HomeRowsCache;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
@@ -40,6 +42,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGrou
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.AppDataSourceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
+import com.liskovsoft.smartyoutubetv2.common.misc.EndlessRows;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.AccountChangeListener;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
@@ -215,7 +218,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mSectionsMapping.put(MediaGroup.TYPE_TRENDING, new BrowseSection(MediaGroup.TYPE_TRENDING, getContext().getString(R.string.header_trending), BrowseSection.TYPE_ROW, R.drawable.icon_trending));
         mSectionsMapping.put(MediaGroup.TYPE_KIDS_HOME, new BrowseSection(MediaGroup.TYPE_KIDS_HOME, getContext().getString(R.string.header_kids_home), BrowseSection.TYPE_ROW, R.drawable.icon_kids_home));
         mSectionsMapping.put(MediaGroup.TYPE_SPORTS, new BrowseSection(MediaGroup.TYPE_SPORTS, getContext().getString(R.string.header_sports), BrowseSection.TYPE_ROW, R.drawable.icon_sports));
-        mSectionsMapping.put(MediaGroup.TYPE_LIVE, new BrowseSection(MediaGroup.TYPE_LIVE, getContext().getString(R.string.badge_live), BrowseSection.TYPE_ROW, R.drawable.icon_live));
+        mSectionsMapping.put(MediaGroup.TYPE_LIVE, new BrowseSection(MediaGroup.TYPE_LIVE, getContext().getString(R.string.younew_header_live), BrowseSection.TYPE_ROW, R.drawable.icon_live));
         mSectionsMapping.put(MediaGroup.TYPE_MY_VIDEOS, new BrowseSection(MediaGroup.TYPE_MY_VIDEOS, getContext().getString(R.string.my_videos), BrowseSection.TYPE_GRID, R.drawable.icon_playlist));
         mSectionsMapping.put(MediaGroup.TYPE_GAMING, new BrowseSection(MediaGroup.TYPE_GAMING, getContext().getString(R.string.header_gaming), BrowseSection.TYPE_ROW, R.drawable.icon_gaming));
         if (!Helpers.equalsAny(country, "RU", "BY")) {
@@ -865,6 +868,12 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mGroupIndex = new AtomicInteger(-1);
         AtomicInteger groupIndex = mGroupIndex;
 
+        // YouNew: Home opens with the rows of the last time. They stay where they are (nothing jumps away under the
+        // remote); the fresh videos are added to the rows with the same name, or as new rows below.
+        boolean isHome = section.getId() == MediaGroup.TYPE_HOME;
+        List<VideoGroup> savedRows = isHome ? showSavedHomeRows(section, groupIndex) : Collections.emptyList();
+        List<VideoGroup> freshRows = new ArrayList<>();
+
         Disposable updateAction = groups
                 .subscribe(
                         mediaGroups -> {
@@ -885,10 +894,23 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                                     videoGroup.setTitle(getContext().getString(R.string.suggestions));
                                 }
 
+                                // YouNew: the first row of the music feed is called "Home" there
+                                if (isHome && Helpers.equals(videoGroup.getTitle(), section.getTitle())) {
+                                    videoGroup.setTitle(getContext().getString(R.string.header_music));
+                                }
+
+                                freshRows.add(VideoGroup.from(new ArrayList<>(videoGroup.getVideos()), null, -1));
+                                freshRows.get(freshRows.size() - 1).setTitle(videoGroup.getTitle());
+                                joinSavedRow(videoGroup, savedRows);
+
                                 getView().updateSection(videoGroup);
                                 mBrowseProcessor.process(videoGroup);
 
                                 continueGroupIfNeeded(videoGroup, false);
+                            }
+
+                            if (isHome && !freshRows.isEmpty()) {
+                                HomeRowsCache.save(getContext(), getAccountKey(), freshRows);
                             }
                         },
                         error -> {
@@ -897,6 +919,56 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                         }, () -> handleLoadError(null));
 
         mActions.add(updateAction);
+    }
+
+    /** YouNew: whose Home this is, null = nobody is signed in. */
+    private String getAccountKey() {
+        Account account = getSignInService().getSelectedAccount();
+        return account != null ? account.getName() + account.getEmail() : null;
+    }
+
+    /** YouNew: puts the Home rows of the last time on the screen (first Home after the start only). */
+    private List<VideoGroup> showSavedHomeRows(BrowseSection section, AtomicInteger groupIndex) {
+        List<VideoGroup> rows = HomeRowsCache.loadOnce(getContext(), getAccountKey(), section);
+
+        for (VideoGroup row : rows) {
+            groupIndex.incrementAndGet();
+            getView().updateSection(row);
+        }
+
+        if (!rows.isEmpty()) {
+            getView().showProgressBar(false);
+        }
+
+        return rows;
+    }
+
+    /** YouNew: a fresh row with the name of a saved one continues that row, without the videos it already has. */
+    private static void joinSavedRow(VideoGroup fresh, List<VideoGroup> savedRows) {
+        for (VideoGroup saved : savedRows) {
+            if (fresh.getTitle() != null && fresh.getTitle().equals(saved.getTitle())) {
+                fresh.setId(saved.getId());
+                // getVideos() is read only (removing through it broke Home): go through a copy, remove from the group
+                for (Video video : new ArrayList<>(fresh.getVideos())) {
+                    for (Video known : saved.getVideos()) {
+                        if (isSameCard(video, known)) {
+                            fresh.remove(video);
+                            break;
+                        }
+                    }
+                }
+                if (fresh.isEmpty()) { // nothing new to add: the saved row only learns where its next page is
+                    saved.setMediaGroup(fresh.getMediaGroup());
+                }
+                return;
+            }
+        }
+    }
+
+    /** YouNew: the same video, playlist or channel (Video.equals also compares server data that is not saved). */
+    private static boolean isSameCard(Video first, Video second) {
+        return Helpers.equals(first.videoId, second.videoId) && Helpers.equals(first.playlistId, second.playlistId) &&
+                (first.videoId != null || Helpers.equals(first.channelId, second.channelId));
     }
 
     private void updateVideoGrid(BrowseSection section, Observable<MediaGroup> group, int column) {
@@ -939,6 +1011,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                             appendLocalHistory(videoGroup);
                             getView().updateSection(videoGroup);
                             mBrowseProcessor.process(videoGroup);
+                            completeLocalHistory(videoGroup);
 
                             continueGroupIfNeeded(videoGroup);
                         },
@@ -995,7 +1068,11 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         //    continuation = getContentService().continueGroupObserve(mediaGroup);
         //}
 
-        continuation = getContentService().continueGroupObserve(mediaGroup);
+        // YouNew: the rows of Home, Music, News... never end (see EndlessRows)
+        BrowseSection section = getCurrentSection();
+        continuation = EndlessRows.isEndless(section) ?
+                EndlessRows.next(group, section, getContentService(), getMediaItemService()) :
+                getContentService().continueGroupObserve(mediaGroup);
 
         Disposable continueAction = continuation
                 .subscribe(
@@ -1048,12 +1125,13 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                 VideoGroup videoGroup = VideoGroup.from(getCurrentSection());
                 appendLocalHistory(videoGroup);
                 getView().updateSection(videoGroup);
+                completeLocalHistory(videoGroup);
 
-                // YouNew: without an account this is only what was watched in this app: say so, once per run, and offer
-                // the sign-in that brings the whole YouTube history of the account
+                // YouNew: without an account this is only what was watched in this app: say so, once per run. Only a short
+                // message: a window here stopped everybody who just went past History in the sidebar.
                 if (!sLocalHistoryNoticeShown) {
                     sLocalHistoryNoticeShown = true;
-                    Utils.postDelayed(() -> com.liskovsoft.smartyoutubetv2.common.misc.SignInPrompt.showLocalHistoryNotice(getContext()), 600);
+                    MessageHelpers.showMessage(getContext(), R.string.younew_history_local_only);
                 }
             } else if (isHistorySection()) {
                 // YouNew: nothing watched yet on this box. Explain History instead of asking to sign in.
@@ -1410,8 +1488,44 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         for (State state : stateService.getStates()) {
             if (lastHistoryItem == null || state.timestamp > stateService.getSessionStartTimeMs()) {
+                if (state.video.cardImageUrl == null) { // opened from a link: no picture was known then
+                    state.video.cardImageUrl = "https://i.ytimg.com/vi/" + state.video.videoId + "/mqdefault.jpg";
+                }
                 videoGroup.add(0, state.video);
             }
+        }
+    }
+
+    /**
+     * YouNew: a video that was opened from a link was saved without its name, so History showed an empty card. Asks for
+     * the missing names, one after the other, and writes them on the cards.
+     */
+    private void completeLocalHistory(VideoGroup history) {
+        if (!isHistorySection()) {
+            return;
+        }
+
+        List<Video> unnamed = new ArrayList<>();
+        for (Video video : history.getVideos()) {
+            if (video.videoId != null && TextUtils.isEmpty(video.getTitle()) && unnamed.size() < 12) {
+                unnamed.add(video);
+            }
+        }
+
+        for (Video video : unnamed) {
+            mActions.add(getMediaItemService().getMetadataObserve(video.videoId).subscribe(
+                    metadata -> {
+                        video.sync(metadata);
+                        video.title = metadata.getTitle(); // the cards show these two
+                        video.secondTitle = TextUtils.isEmpty(metadata.getSecondTitle()) ? metadata.getAuthor() : metadata.getSecondTitle();
+                        VideoStateService.instance(getContext()).persistNow();
+                        if (getView() != null && isHistorySection()) {
+                            VideoGroup change = VideoGroup.from(video);
+                            change.setAction(VideoGroup.ACTION_SYNC);
+                            getView().updateSection(change);
+                        }
+                    },
+                    error -> Log.e(TAG, "completeLocalHistory error: %s", error.getMessage())));
         }
     }
 }

@@ -779,6 +779,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         mDefaultVideoFormats.put("AFTMM", FormatItem.VIDEO_4K_VP9_60); // Stick 4K 2018
         mDefaultVideoFormats.put("AFTKA", FormatItem.VIDEO_4K_VP9_60); // Stick 4K Max 2021
         mDefaultVideoFormats.put("P1", FormatItem.VIDEO_FHD_AVC_60); // Chinese projector (see annoying emails)
+        mDefaultVideoFormats.put("HP40A", FormatItem.VIDEO_HD_AVC_30); // JAWWY-TV-2.0: 1080p VP9 stalled on this box
     }
 
     private void restoreState() {

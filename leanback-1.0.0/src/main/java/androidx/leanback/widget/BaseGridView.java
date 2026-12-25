@@ -1129,6 +1129,11 @@ public abstract class BaseGridView extends RecyclerView {
         mLayoutManager.setExtraLayoutSpace(extraLayoutSpace);
     }
 
+    /** MOD: sets the extra space without a new layout. With 0 the next move only builds what is visible. */
+    public void setExtraLayoutSpaceQuietly(int extraLayoutSpace) {
+        mLayoutManager.setExtraLayoutSpaceQuietly(extraLayoutSpace);
+    }
+
     /**
      * Returns pixels of extra space for layout child in invisible area.
      *
@@ -1222,5 +1227,10 @@ public abstract class BaseGridView extends RecyclerView {
      */
     public int getInitialPrefetchItemCount() {
         return mInitialPrefetchItemCount;
+    }
+
+    /** YouNew: jumps to the chosen child instead of sliding there (used under the player controls). */
+    public void setInstantScroll(boolean instantScroll) {
+        mLayoutManager.mInstantScroll = instantScroll;
     }
 }

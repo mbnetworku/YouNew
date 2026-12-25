@@ -43,6 +43,7 @@ public class PlayerTweaksData implements ProfileChangeListener {
     public static final int PLAYER_BUTTON_SOUND_OFF = 1 << 25;
     public static final int PLAYER_BUTTON_AFR = 1 << 26;
     public static final int PLAYER_BUTTON_VIDEO_FLIP = 1 << 27;
+    public static final int PLAYER_BUTTON_DISPLAY = 1 << 28; // YouNew: video or music player
     // YouNew: a short, YouTube TV-like button set. The rest can be switched on in Settings > Player > Setup player buttons.
     public static final int PLAYER_BUTTON_DEFAULT = PLAYER_BUTTON_PLAY_PAUSE | PLAYER_BUTTON_PREVIOUS | PLAYER_BUTTON_NEXT |
             PLAYER_BUTTON_OPEN_CHANNEL | PLAYER_BUTTON_SUBTITLES | PLAYER_BUTTON_LIKE | PLAYER_BUTTON_DISLIKE |
@@ -54,7 +55,9 @@ public class PlayerTweaksData implements ProfileChangeListener {
     // Open channel and Dislike were missing: there was no way to reach the channel from the player.
     public static final int PLAYER_BUTTON_YOUNEW = PLAYER_BUTTON_PLAY_PAUSE | PLAYER_BUTTON_NEXT | PLAYER_BUTTON_PREVIOUS |
             PLAYER_BUTTON_LIKE | PLAYER_BUTTON_DISLIKE | PLAYER_BUTTON_OPEN_CHANNEL | PLAYER_BUTTON_SUBSCRIBE |
-            PLAYER_BUTTON_VIDEO_SPEED | PLAYER_BUTTON_SUBTITLES | PLAYER_BUTTON_ADD_TO_PLAYLIST | PLAYER_BUTTON_SEARCH |
+            PLAYER_BUTTON_VIDEO_SPEED | PLAYER_BUTTON_SUBTITLES | PLAYER_BUTTON_ADD_TO_PLAYLIST |
+            // Same buttons as YouTube TV: Description and Comments are in, Search is hidden (YouNew: hidden, Search is in the sidebar)
+            PLAYER_BUTTON_REPEAT_MODE | PLAYER_BUTTON_CONTENT_BLOCK | PLAYER_BUTTON_DISPLAY | PLAYER_BUTTON_VIDEO_INFO | PLAYER_BUTTON_CHAT | /* PLAYER_BUTTON_SEARCH | */
             /* PLAYER_BUTTON_SEEK_INTERVAL | */ PLAYER_BUTTON_HIGH_QUALITY | PLAYER_BUTTON_SHARE;
     public static final int DNS_TYPE_SYSTEM = GlobalPreferences.DNS_TYPE_SYSTEM;
     public static final int DNS_TYPE_IPV4 = GlobalPreferences.DNS_TYPE_IPV4;
@@ -743,7 +746,8 @@ public class PlayerTweaksData implements ProfileChangeListener {
         mIsSectionPlaylistEnabled = Helpers.parseBoolean(split, 31, Utils.isEnoughRam());
         mIsScreenOffTimeoutEnabled = Helpers.parseBoolean(split, 32, false);
         mScreenOffTimeoutSec = Helpers.parseInt(split, 33, 0);
-        mIsUIAnimationsEnabled = Helpers.parseBoolean(split, 34, false);
+        // YouNew: on unless switched off in Settings. Saved as "on"/"off": an old "false" was only the former default
+        mIsUIAnimationsEnabled = !Helpers.equals(Helpers.parseStr(split, 34), "off");
         mIsLikesCounterEnabled = Helpers.parseBoolean(split, 35, true);
         mIsChapterNotificationEnabled = Helpers.parseBoolean(split, 36, false);
         mScreenOffDimmingPercents = Helpers.parseInt(split, 37, 100);
@@ -794,7 +798,7 @@ public class PlayerTweaksData implements ProfileChangeListener {
                 mIsAvcOverVp9Preferred, mIsChatPlacedLeft, mIsRealChannelIconEnabled, mPixelRatio, mIsQualityInfoBitrateEnabled,
                 mIsSpeedButtonOldBehaviorEnabled, mIsButtonLongClickEnabled, mIsLongSpeedListEnabled, mPlayerDataSource, mUnlockAllFormats,
                 mIsDashUrlStreamsForced, mIsSonyFrameDropFixEnabled, mIsBufferOnStreamsDisabled, mIsSectionPlaylistEnabled,
-                mIsScreenOffTimeoutEnabled, mScreenOffTimeoutSec, mIsUIAnimationsEnabled, mIsLikesCounterEnabled, mIsChapterNotificationEnabled,
+                mIsScreenOffTimeoutEnabled, mScreenOffTimeoutSec, mIsUIAnimationsEnabled ? "on" : "off", mIsLikesCounterEnabled, mIsChapterNotificationEnabled,
                 mScreenOffDimmingPercents, mIsBootScreenOffEnabled, mIsPlayerUiOnNextEnabled, mIsPlayerAutoVolumeEnabled, mIsSyncRowButtonIndexEnabled,
                 mIsUnsafeAudioFormatsEnabled, null, mIsLoopShortsEnabled, mIsQuickSkipShortsEnabled, mIsRememberPositionOfLiveVideosEnabled,
                 mIsOculusQuestFixEnabled, null, mIsExtraLongSpeedListEnabled, mIsQuickSkipVideosEnabled, mIsNetworkErrorFixingDisabled, mIsCommentsPlacedLeft,

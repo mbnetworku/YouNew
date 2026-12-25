@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
 import android.util.TypedValue
+import android.view.FocusFinder
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -91,6 +92,7 @@ class SettingsPanelView(
     private var vertical = false
     private var showingOptions = false
     private var currentPage = -1
+    private var holdPageUntil = 0L // until then the focus alone doesn't open another page
     private var loadId = 0
     private var pendingPage: Runnable? = null
     private var focusPage = -1
@@ -204,11 +206,72 @@ class SettingsPanelView(
 
     /** Goes back one step inside the panel. Returns false when there is nothing to go back to (the list of pages is shown). */
     fun onBack(): Boolean {
+        // An unfolded list folds first, then the options go back to the list of pages (like YouTube TV)
+        val openChoices = collapseOpenChoices
+        if (openChoices != null) {
+            openChoices.run()
+            return true
+        }
+        if (vertical && content?.hasFocus() == true) {
+            val page = pageViews.getOrNull(currentPage)
+            if (page != null && page.requestFocus()) {
+                return true
+            }
+        }
         if (!twoPane && showingOptions) {
             showOptions(false)
             return true
         }
 
+        return false
+    }
+
+    /**
+     * Where the remote's arrows go. Without this the Home screen answers first, and it sends Right to the first thing
+     * in the panel: from any page you landed on "Accounts" and never in the options of the page.
+     */
+    override fun focusSearch(focused: View?, direction: Int): View? {
+        val options = content
+        if (!vertical || focused == null || options == null) {
+            return super.focusSearch(focused, direction)
+        }
+
+        val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val toOptions = if (rtl) View.FOCUS_LEFT else View.FOCUS_RIGHT
+        val toPages = if (rtl) View.FOCUS_RIGHT else View.FOCUS_LEFT
+        val inOptions = isInside(focused, options)
+        val column: ViewGroup = if (inOptions) options else leftList ?: return super.focusSearch(focused, direction)
+        val next = FocusFinder.getInstance().findNextFocus(column, focused, direction)
+
+        return when {
+            next != null && (inOptions || direction != toOptions) -> next
+            inOptions && direction == toPages -> pageViews.getOrNull(currentPage) ?: focused
+            !inOptions && direction == toOptions -> rows.firstOrNull { it.isShown } ?: focused
+            !inOptions && direction == toPages -> super.focusSearch(focused, direction) // the sidebar
+            else -> focused // the end of the list: stay there
+        }
+    }
+
+    /**
+     * YouNew: coming from the sidebar, the remote lands on the page that is shown. Android chose the page next to the
+     * sidebar's "Settings" entry, at the bottom of the screen: always "About".
+     */
+    override fun onRequestFocusInDescendants(direction: Int, previouslyFocusedRect: android.graphics.Rect?): Boolean {
+        val page = pageViews.getOrNull(currentPage)
+        if (vertical && !hasFocus() && page != null && page.requestFocus()) {
+            return true
+        }
+        return super.onRequestFocusInDescendants(direction, previouslyFocusedRect)
+    }
+
+    private fun isInside(view: View, group: ViewGroup): Boolean {
+        var parent = view.parent
+        while (parent != null) {
+            if (parent === group) {
+                return true
+            }
+            parent = parent.parent
+        }
         return false
     }
 
@@ -357,7 +420,7 @@ class SettingsPanelView(
      */
     private fun buildVerticalScreen(): View {
         val windowWidth = WindowSize.width(this)
-        val leftWidth = maxOf(dp(220), minOf(dp(300), (windowWidth * 0.32f).toInt()))
+        val leftWidth = maxOf(dp(200), minOf(dp(236), (windowWidth * 0.25f).toInt()))
 
         val root = LinearLayout(context)
         root.orientation = LinearLayout.HORIZONTAL
@@ -370,27 +433,29 @@ class SettingsPanelView(
         val left = LinearLayout(context)
         leftList = left
         left.orientation = LinearLayout.VERTICAL
-        left.setPadding(dp(20), dp(12), dp(12), dp(20))
+        left.setPadding(dp(6), dp(8), dp(12), dp(20))
         leftScroll.addView(left, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(leftScroll, LinearLayout.LayoutParams(leftWidth, ViewGroup.LayoutParams.MATCH_PARENT))
 
         val titleRow = LinearLayout(context)
         titleRow.orientation = LinearLayout.HORIZONTAL
         titleRow.gravity = Gravity.CENTER_VERTICAL
-        titleRow.setPadding(0, 0, 0, dp(10))
-        titleRow.addView(backArrow())
-        val title = text(getString(R.string.header_settings), 26, TEXT, true)
-        title.setPadding(dp(6), 0, 0, 0)
+        titleRow.setPadding(0, 0, 0, dp(14))
+        if (takeFocus) { // the full screen only: on the Home screen the sidebar is always there to go back to
+            titleRow.addView(backArrow())
+        }
+        val title = text(getString(R.string.header_settings), 20, TEXT, true)
+        title.setPadding(dp(if (takeFocus) 6 else 10), 0, 0, 0)
         titleRow.addView(title)
         left.addView(titleRow)
 
-        val onPill = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()), intArrayOf(Color.BLACK, TEXT))
+        val onPill = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()), intArrayOf(Color.BLACK, TEXT))
 
         for (index in pages.indices) {
             val item = LinearLayout(context)
             item.orientation = LinearLayout.HORIZONTAL
             item.gravity = Gravity.CENTER_VERTICAL
-            item.setPadding(dp(16), 0, dp(12), 0)
+            item.setPadding(dp(10), 0, dp(10), 0)
             item.isFocusable = true
             item.isClickable = true
             // After a mouse click or a touch Android is in "touch mode", where only views that are focusable in touch
@@ -398,18 +463,20 @@ class SettingsPanelView(
             // and OK on it closed Settings. The pages can hold the focus now, and one click still opens a page.
             item.isFocusableInTouchMode = true
             ViewUtil.enableSingleClick(item)
-            item.background = pageBackground()
+            item.background = pageBarBackground()
 
-            val itemIcon = icon(pageIcon(index), 26)
+            val itemIcon = icon(pageIcon(index), 18)
             itemIcon.imageTintList = onPill // white on the black screen, black on the white chosen page
-            val iconLp = LinearLayout.LayoutParams(dp(26), dp(26))
-            iconLp.marginEnd = dp(14)
+            val iconLp = LinearLayout.LayoutParams(dp(18), dp(18))
+            iconLp.marginEnd = dp(12)
+            itemIcon.isDuplicateParentStateEnabled = true
             item.addView(itemIcon, iconLp)
 
-            val label = text(pages[index].title, 19, TEXT, false)
+            val label = text(pages[index].title, 14, TEXT, true)
             label.maxLines = 2
             label.ellipsize = TextUtils.TruncateAt.END
             label.setTextColor(onPill)
+            label.isDuplicateParentStateEnabled = true
             item.addView(label)
 
             item.setOnClickListener { showPage(index) }
@@ -420,8 +487,8 @@ class SettingsPanelView(
                 }
             }
 
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50))
-            lp.bottomMargin = dp(4)
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36))
+            lp.bottomMargin = dp(3)
             left.addView(item, lp)
             pageViews.add(item)
         }
@@ -442,7 +509,7 @@ class SettingsPanelView(
         val newContent = LinearLayout(context)
         content = newContent
         newContent.orientation = LinearLayout.VERTICAL
-        newContent.setPadding(dp(28), dp(16), dp(36), dp(32))
+        newContent.setPadding(dp(24), dp(8), dp(48), dp(32))
         newScroll.addView(newContent, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(newScroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
 
@@ -457,6 +524,10 @@ class SettingsPanelView(
     }
 
     private fun showPageDelayed(index: Int) {
+        if (android.os.SystemClock.uptimeMillis() < holdPageUntil) {
+            return // the focus was moved by the Home screen, not by the remote (see openAt)
+        }
+
         pendingPage?.let { mainHandler.removeCallbacks(it) }
 
         val task = Runnable { showPage(index) }
@@ -514,6 +585,29 @@ class SettingsPanelView(
         }
     }
 
+    /** Opens a page with the focus on one of its rows: the panel was made again right after that row was pressed. */
+    fun openAt(page: Int, row: Int) {
+        if (page < 0 || page >= pages.size) {
+            return
+        }
+
+        pendingPage?.let { mainHandler.removeCallbacks(it) }
+        holdPageUntil = android.os.SystemClock.uptimeMillis() + 1_500
+        currentPage = page
+        for (i in pageViews.indices) {
+            pageViews[i].isSelected = i == page
+        }
+        loadPage(page, row)
+        // The Home screen moves the focus to the sidebar or the first page while it finishes: take it back
+        for (delay in longArrayOf(300, 700, 1_200)) {
+            mainHandler.postDelayed({
+                if (currentPage == page && row >= 0 && row < rows.size && content?.hasFocus() != true) {
+                    rows[row].requestFocus()
+                }
+            }, delay)
+        }
+    }
+
     private fun reloadPage(focusRow: Int) {
         if (currentPage >= 0) {
             loadPage(currentPage, focusRow)
@@ -522,12 +616,21 @@ class SettingsPanelView(
 
     private fun renderPage(index: Int, categories: List<OptionCategory?>?, focusRow: Int) {
         val content = content ?: return
+        // Drawing the page again removes the row that was pressed. Android would then give the focus to the first page
+        // of the list, which opens it ("Accounts"). So the page itself holds the focus until its row is back.
+        val holdFocus = focusRow >= 0 && content.hasFocus()
+        val oldScroll = if (holdFocus) scroll?.scrollY ?: 0 else 0
+        if (holdFocus) {
+            content.isFocusable = true
+            content.isFocusableInTouchMode = true
+            content.requestFocus()
+        }
         content.removeAllViews()
         rows.clear()
         collapseOpenChoices = null
 
         pageIconRes = pageIcon(index)
-        val heading = text(pages[index].title, 26, TEXT, true)
+        val heading = text(pages[index].title, 20, TEXT, true)
         heading.setPadding(dp(20), 0, 0, dp(10))
         content.addView(heading)
 
@@ -554,8 +657,23 @@ class SettingsPanelView(
 
         scroll?.scrollTo(0, 0)
 
-        if (focusRow >= 0 && focusRow < rows.size) {
-            rows[focusRow].requestFocus()
+        // A new page slides in softly; a page drawn again after a change (focusRow) stays still
+        content.animate().cancel()
+        content.alpha = 1f
+        content.translationX = 0f
+        if (focusRow < 0) {
+            content.alpha = 0f
+            content.translationX = dp(12).toFloat()
+            content.animate().alpha(1f).translationX(0f).setDuration(180).start()
+        }
+
+        if (focusRow >= 0 && rows.isNotEmpty()) {
+            rows[minOf(focusRow, rows.size - 1)].requestFocus()
+        }
+        if (holdFocus) {
+            content.isFocusable = false
+            content.isFocusableInTouchMode = false
+            scroll?.let { scroll -> scroll.post { scroll.scrollTo(0, oldScroll) } } // the page doesn't jump under the focus
         }
     }
 
@@ -566,7 +684,7 @@ class SettingsPanelView(
             return
         }
 
-        val view = text(label.toString(), 18, MUTED, false)
+        val view = text(label.toString(), 13, MUTED, true)
         view.setPadding(dp(20), dp(16), 0, dp(6))
         content?.addView(view)
     }
@@ -584,6 +702,7 @@ class SettingsPanelView(
         row.setOnClickListener {
             val now = !toggle.isChecked
             toggle.isChecked = now
+            rememberPlace(currentPage, rows.indexOf(row)) // some switches rebuild the Home screen, this panel included
             item.onSelect(now)
         }
 
@@ -604,13 +723,13 @@ class SettingsPanelView(
         val row = newRow(category.title)
         row.addView(titleBlock(category.title, null), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
-        val value = text(if (selected >= 0) options[selected].title.toString() else "", 20, MUTED, false)
+        val value = text(if (selected >= 0) options[selected].title.toString() else "", 14, MUTED, false)
         value.setSingleLine(true)
         value.maxWidth = dp(280)
         value.gravity = Gravity.END or Gravity.CENTER_VERTICAL
         row.addView(value)
 
-        val arrow = text("›", 30, MUTED, true) // a chevron that turns down when unfolded
+        val arrow = text("›", 20, MUTED, true) // a chevron that turns down when unfolded
         arrow.setPadding(dp(12), 0, 0, dp(2))
         row.addView(arrow)
         wrapper.addView(row)
@@ -629,6 +748,7 @@ class SettingsPanelView(
             val box = buildChoiceList(options, value, rowIndex)
             list = box
             wrapper.addView(box)
+            box.focusChecked() // start on the current choice
             arrow.rotation = 90f
 
             collapseOpenChoices = Runnable {
@@ -637,6 +757,9 @@ class SettingsPanelView(
                 collapseOpenChoices = null
                 arrow.rotation = 0f
                 if (open != null) {
+                    if (open.hasFocus()) {
+                        row.requestFocus() // first, or the focus jumps to another page
+                    }
                     wrapper.removeView(open)
                 }
             }
@@ -666,7 +789,7 @@ class SettingsPanelView(
             val choice = LinearLayout(context)
             choice.orientation = LinearLayout.HORIZONTAL
             choice.gravity = Gravity.CENTER_VERTICAL
-            choice.setPadding(dp(16), dp(10), dp(16), dp(10))
+            choice.setPadding(dp(12), dp(3), dp(12), dp(3))
             choice.isFocusable = true
             choice.isClickable = true
             choice.background = rowBackground()
@@ -678,7 +801,7 @@ class SettingsPanelView(
             dots.add(dot)
             choice.addView(dot)
 
-            val name = text(option.title.toString(), 20, TEXT, false)
+            val name = text(option.title.toString(), 14, TEXT, false)
             name.setPadding(dp(12), 0, 0, 0)
             choice.addView(name)
 
@@ -699,6 +822,7 @@ class SettingsPanelView(
             items.addView(choice)
         }
 
+        box.checkedChoice = items.getChildAt(maxOf(checked, 0))
         return box
     }
 
@@ -724,7 +848,7 @@ class SettingsPanelView(
     }
 
     private fun addInfoRow(item: OptionItem) {
-        val view = text(item.title.toString(), 22, TEXT, false)
+        val view = text(item.title.toString(), 15, TEXT, false)
         view.setPadding(dp(20), dp(10), dp(20), dp(10))
         content?.addView(view)
     }
@@ -733,8 +857,8 @@ class SettingsPanelView(
         val row = LinearLayout(context)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(20), dp(14), dp(20), dp(14))
-        row.minimumHeight = dp(64)
+        row.setPadding(dp(20), dp(8), dp(20), dp(8))
+        row.minimumHeight = dp(44)
         row.isFocusable = true
         row.isClickable = true
         row.background = rowBackground()
@@ -759,10 +883,10 @@ class SettingsPanelView(
         val block = LinearLayout(context)
         block.orientation = LinearLayout.VERTICAL
 
-        block.addView(text(title?.toString() ?: "", 22, TEXT, false))
+        block.addView(text(title?.toString() ?: "", 15, TEXT, false))
 
         if (description != null && description.isNotEmpty()) {
-            val descView = text(description.toString(), 16, MUTED, false)
+            val descView = text(description.toString(), 12, MUTED, false)
             descView.setPadding(0, dp(2), 0, 0)
             block.addView(descView)
         }
@@ -781,7 +905,7 @@ class SettingsPanelView(
         box.orientation = LinearLayout.VERTICAL
         box.setPadding(dp(20), dp(6), dp(20), dp(14))
 
-        val status = text("", 18, TEXT, false)
+        val status = text("", 14, TEXT, false)
         box.addView(status)
 
         val track = FrameLayout(context)
@@ -789,7 +913,7 @@ class SettingsPanelView(
         val fill = View(context)
         fill.background = round(0xFF3EA6FF.toInt(), 6)
         track.addView(fill, FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT))
-        val trackParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(12))
+        val trackParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6))
         trackParams.topMargin = dp(8)
         box.addView(track, trackParams)
 
@@ -875,9 +999,9 @@ class SettingsPanelView(
 
     /** A rounded text button for the update question. */
     private fun pillButton(label: String): TextView {
-        val button = text(label, 18, TEXT, true)
+        val button = text(label, 14, TEXT, true)
         button.gravity = Gravity.CENTER
-        button.setPadding(dp(22), dp(10), dp(22), dp(10))
+        button.setPadding(dp(18), dp(8), dp(18), dp(8))
         button.isFocusable = true
         button.isClickable = true
         button.background = buttonBackground()
@@ -989,6 +1113,15 @@ class SettingsPanelView(
 
     /** A scroll box that stops growing at a maximum height (long lists scroll inside it). */
     private class MaxHeightScrollView(context: Context, private val maxHeight: Int) : ScrollView(context) {
+        var checkedChoice: View? = null
+
+        /** Moves the focus to the choice that is set now, for the remote only (a finger doesn't need it). */
+        fun focusChecked() {
+            if (!isInTouchMode) {
+                checkedChoice?.requestFocus()
+            }
+        }
+
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             super.onMeasure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST))
         }
@@ -1032,6 +1165,16 @@ class SettingsPanelView(
         return states
     }
 
+    /** The list of pages: white bar while the remote is on it, grey for the open page while the remote is elsewhere. */
+    private fun pageBarBackground(): StateListDrawable {
+        val states = StateListDrawable()
+        states.addState(intArrayOf(android.R.attr.state_focused), round(PILL, 9))
+        states.addState(intArrayOf(android.R.attr.state_selected), round(FOCUS, 9))
+        states.addState(intArrayOf(android.R.attr.state_hovered), round(0xFF2A2A2A.toInt(), 9))
+        states.addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
+        return states
+    }
+
     private fun rowBackground(): StateListDrawable {
         val states = StateListDrawable()
         states.addState(intArrayOf(android.R.attr.state_pressed), round(PRESSED))
@@ -1041,7 +1184,7 @@ class SettingsPanelView(
         return states
     }
 
-    private fun round(color: Int, radiusDp: Int = 28): GradientDrawable {
+    private fun round(color: Int, radiusDp: Int = 12): GradientDrawable {
         val drawable = GradientDrawable()
         drawable.setColor(color)
         drawable.cornerRadius = dp(radiusDp).toFloat()
@@ -1050,8 +1193,27 @@ class SettingsPanelView(
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
-    private companion object {
-        val TAG: String = SettingsPanelView::class.java.simpleName
+    companion object {
+        private const val PLACE_KEPT_MS = 4_000L
+        private var placePage = -1
+        private var placeRow = -1
+        private var placeTime = 0L
+
+        /** Keeps the page and row that were pressed, for the case that the panel is made again because of it. */
+        private fun rememberPlace(page: Int, row: Int) {
+            placePage = page
+            placeRow = row
+            placeTime = android.os.SystemClock.uptimeMillis()
+        }
+
+        /** In a panel that was just made: goes back to the row that was pressed a moment ago, if there was one. */
+        fun restorePlace(panel: SettingsPanelView) {
+            if (placePage >= 0 && android.os.SystemClock.uptimeMillis() - placeTime < PLACE_KEPT_MS) {
+                panel.openAt(placePage, placeRow)
+            }
+        }
+
+        private val TAG: String = SettingsPanelView::class.java.simpleName
         const val TEXT = 0xFFFFFFFF.toInt()
         const val MUTED = 0xFFAAAAAA.toInt()
         const val PILL = 0xFFF1F1F1.toInt()

@@ -19,6 +19,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.SponsorBlockData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
@@ -59,7 +60,8 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
         appendPlaybackModeCategory(settingsPresenter);
-        // YouNew: hidden (fewer settings) - appendVideoPresetsCategory(settingsPresenter);
+        appendSkipSponsorsSwitch(settingsPresenter);
+        appendVideoPresetsCategory(settingsPresenter);
         // YouNew: hidden (fixed set of player buttons) - appendPlayerButtonsCategory(settingsPresenter);
         // YouNew: hidden (fewer settings) - appendNetworkEngineCategory(settingsPresenter);
         // YouNew: hidden (fewer settings) - appendVideoBufferCategory(settingsPresenter);
@@ -83,6 +85,16 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
         // YouNew: hidden (fewer settings) - appendDeveloperCategory(settingsPresenter);
 
         settingsPresenter.showDialog(getContext().getString(R.string.settings_player), mOnFinish);
+    }
+
+    /** YouNew: the switch for jumping over sponsor parts, intros and endings by itself (also a button in the player). */
+    private void appendSkipSponsorsSwitch(AppDialogPresenter settingsPresenter) {
+        SponsorBlockData data = SponsorBlockData.instance(getContext());
+        settingsPresenter.appendSingleSwitch(UiOptionItem.from(
+                getContext().getString(R.string.younew_skip_sponsors),
+                getContext().getString(R.string.younew_skip_sponsors_desc),
+                option -> data.setSponsorBlockEnabled(option.isSelected()),
+                data.isSponsorBlockEnabled()));
     }
 
     private void appendOKButtonCategory(AppDialogPresenter settingsPresenter) {

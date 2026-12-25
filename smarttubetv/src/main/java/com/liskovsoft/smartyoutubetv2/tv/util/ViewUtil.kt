@@ -40,7 +40,8 @@ object ViewUtil {
 
     /** Scroll continue threshold */
     const val GRID_SCROLL_CONTINUE_NUM = 10
-    const val ROW_SCROLL_CONTINUE_NUM = 4
+    /** YouNew: was 4. The next videos are asked for early, so the row has them before the remote gets there. */
+    const val ROW_SCROLL_CONTINUE_NUM = 9
 
     /**
      * YouNew: one mouse click opens an item. Without this the first click only focuses a card

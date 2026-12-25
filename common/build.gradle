@@ -99,6 +99,7 @@ dependencies {
     implementation 'com.jakewharton:process-phoenix:' + phoenixVersion
 
     implementation project(':leanbackassistant')
+    compileOnly 'androidx.recyclerview:recyclerview:' + recyclerviewXVersion // MouseHelper; the app itself brings the library
 
     implementation project(':appupdatechecker2')
 

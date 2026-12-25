@@ -12,6 +12,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter.ChannelHeaderCallback
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.MultipleRowsFragment
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager
+import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.SkeletonView
 
 open class ChannelFragment : MultipleRowsFragment(), ChannelView {
     private var mChannelPresenter: ChannelPresenter? = null
@@ -100,7 +101,10 @@ open class ChannelFragment : MultipleRowsFragment(), ChannelView {
 
     override fun showProgressBar(show: Boolean) {
         if (show) {
-            mProgressBarManager?.show()
+            if (!hasVideoRows()) { // YouNew: grey shapes for the first videos; more videos come silently
+                mProgressBarManager?.setSkeleton(SkeletonView.ROWS, activity?.findViewById(android.R.id.content))
+                mProgressBarManager?.show()
+            }
         } else {
             mProgressBarManager?.hide()
         }

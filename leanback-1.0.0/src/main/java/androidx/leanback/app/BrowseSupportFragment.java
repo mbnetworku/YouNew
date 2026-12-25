@@ -1086,7 +1086,9 @@ public class BrowseSupportFragment extends BaseSupportFragment {
             }
             if (DEBUG) Log.v(TAG, "onFocusSearch focused " + focused + " + direction " + direction);
 
+            // YouNew: Settings and Search have no top bar (GONE): Up then stays inside the section
             if (getTitleView() != null && focused != getTitleView()
+                    && getTitleView().getVisibility() != View.GONE
                     && direction == View.FOCUS_UP) {
                 return getTitleView();
             }

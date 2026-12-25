@@ -85,6 +85,11 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     public void onFinish() {
         super.onFinish();
 
+        resetSearch();
+    }
+
+    /** Forgets the last search and its filters. */
+    private void resetSearch() {
         mSearchText = null;
         mUploadDateOptions = 0;
         mDurationOptions = 0;
@@ -92,6 +97,22 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         mFeatureOptions = 0;
         mSortingOptions = 0;
         mIsVoice = false;
+    }
+
+    /** YouNew: searches and shows the results inside the given panel (Search in the Home screen), no new screen. */
+    public void searchInPanel(SearchView panel, String searchText) {
+        setView(panel);
+        mIsVoice = false;
+        mStartPlay = false;
+        onSearch(searchText);
+    }
+
+    /** YouNew: the panel hides its results: stop loading and forget the filters. Ignored when another screen took over. */
+    public void closePanelSearch(SearchView panel) {
+        if (getView() == panel) {
+            disposeActions();
+            resetSearch();
+        }
     }
 
     @Override
@@ -229,8 +250,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
 
         Log.d(TAG, "continueGroup: start continue group: " + group.getTitle());
 
-        getView().showProgressBar(true);
-
+        // YouNew: no turning picture here: the row already has videos, the next ones just appear at its end
         MediaGroup mediaGroup = group.getMediaGroup();
 
         ContentService contentService = getContentService();
