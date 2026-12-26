@@ -108,7 +108,7 @@ public final class AppUpdater {
         }
 
         Context app = context.getApplicationContext();
-        if (askForInstallPermission(app)) { // ask before the download, not after it
+        if (askForInstallPermission(app, R.string.younew_update_allow)) { // ask before the download, not after it
             setProgress(STATE_IDLE, -1);
             return;
         }
@@ -388,7 +388,7 @@ public final class AppUpdater {
 
         dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.younew_update_now, version), option -> {
             dialog.closeDialog();
-            if (askForInstallPermission(context)) {
+            if (askForInstallPermission(context, R.string.younew_update_allow)) {
                 return; // ask before the download, not after it (the file would be fetched for nothing)
             }
             download(context, version, url);
@@ -445,6 +445,11 @@ public final class AppUpdater {
     }
 
     private static File updateFile(Context context) {
+        return downloadFile(context, "YouTvPlus-update.apk");
+    }
+
+    /** Where a downloaded APK is kept until it is installed. Also used by {@link MoreApps}. */
+    static File downloadFile(Context context, String name) {
         File base = context.getExternalCacheDir(); // readable by the installer on Android 5-6
         if (base == null) {
             base = context.getCacheDir();
@@ -452,7 +457,7 @@ public final class AppUpdater {
 
         File dir = new File(base, "updates");
         dir.mkdirs();
-        return new File(dir, "YouTvPlus-update.apk");
+        return new File(dir, name);
     }
 
     private static void downloadTo(Context context, String url, File target) throws Exception {
@@ -527,8 +532,10 @@ public final class AppUpdater {
     /**
      * Android 8+: the user must allow this app to install apps, once.
      * Returns true when the permission is missing and Android's page for it was opened.
+     *
+     * @param message what the user should do on that page
      */
-    private static boolean askForInstallPermission(Context context) {
+    static boolean askForInstallPermission(Context context, int message) {
         if (Build.VERSION.SDK_INT < 26 || context.getPackageManager().canRequestPackageInstalls()) {
             return false;
         }
@@ -542,25 +549,30 @@ public final class AppUpdater {
             return false;
         }
 
-        MessageHelpers.showLongMessage(context, R.string.younew_update_allow);
+        MessageHelpers.showLongMessage(context, message);
         return true;
+    }
+
+    /** Hands an APK file to Android's installer, which asks the user. Also used by {@link MoreApps}. */
+    static void openInstaller(Context context, File apk) {
+        Uri uri = Build.VERSION.SDK_INT >= 24
+                ? FileProvider.getUriForFile(context, context.getPackageName() + ".updates", apk)
+                : Uri.fromFile(apk);
+
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setDataAndType(uri, "application/vnd.android.package-archive");
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        context.startActivity(intent);
     }
 
     private static void install(Context context, File apk) {
         try {
-            if (askForInstallPermission(context)) {
+            if (askForInstallPermission(context, R.string.younew_update_allow)) {
                 setProgress(STATE_IDLE, -1);
                 return;
             }
 
-            Uri uri = Build.VERSION.SDK_INT >= 24
-                    ? FileProvider.getUriForFile(context, context.getPackageName() + ".updates", apk)
-                    : Uri.fromFile(apk);
-
-            Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setDataAndType(uri, "application/vnd.android.package-archive");
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            context.startActivity(intent);
+            openInstaller(context, apk);
         } catch (Exception e) {
             Log.e(TAG, "Install error: %s", e.getMessage());
             setProgress(STATE_FAILED, -1);

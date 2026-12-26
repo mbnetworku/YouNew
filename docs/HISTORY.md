@@ -2,6 +2,13 @@
 
 The newest version is first. Older versions stay on the [Releases page](https://github.com/mbnetworku/YouNew/releases).
 
+**33.36**
+
+- New in Settings: **More apps**. It lists our other free apps: File Manager Plus, Music Player, Apple TV Home and AirPlay TV.
+  Press one to download it. If you have it already, you can open, update or uninstall it there. Android always asks you first.
+- Settings stays on its page when you come back from another window.
+- Leaving the app from Settings no longer ends with an error.
+
 **33.35**
 
 - A new red logo with the name in the play button, for the launcher and inside the app.

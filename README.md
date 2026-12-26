@@ -69,11 +69,12 @@ Please leave out your name, e-mail and other private things.
 
 ## What's new
 
-**Version 33.35**
+**Version 33.36**
 
-- A new red logo.
-- The search box and the buttons look like glass.
-- Smaller steps when you move through a video: 5 seconds for one press.
+- **More apps:** get our other free apps in **Settings > More apps**: File Manager Plus, Music Player, Apple TV Home and AirPlay TV.
+  You can open, update or uninstall them there too.
+- Settings stays on its page when you come back to it.
+- Closing the app from Settings works without an error.
 
 See [all changes](docs/HISTORY.md) and [all downloads](https://github.com/mbnetworku/YouNew/releases).
 

@@ -1168,7 +1168,9 @@ public class BrowseSupportFragment extends BaseSupportFragment {
             }
             // Make sure not changing focus when requestFocus() is called.
             if (mCanShowHeaders && mShowingHeaders) {
+                // YouNew: the list is null while the screen closes (leaving the app from Settings crashed here)
                 if (mHeadersSupportFragment != null && mHeadersSupportFragment.getView() != null
+                        && mHeadersSupportFragment.getVerticalGridView() != null
                         && mHeadersSupportFragment.getVerticalGridView().requestFocus( // YouNew: the entries, not the account above them
                                 direction, previouslyFocusedRect)) {
                     return true;

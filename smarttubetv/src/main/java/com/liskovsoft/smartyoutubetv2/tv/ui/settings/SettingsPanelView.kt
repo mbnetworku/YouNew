@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
@@ -16,6 +17,7 @@ import android.view.FocusFinder
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -33,6 +35,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter
 import com.liskovsoft.smartyoutubetv2.common.misc.AppDataSourceManager
 import com.liskovsoft.smartyoutubetv2.common.misc.AppUpdater
+import com.liskovsoft.smartyoutubetv2.common.misc.MoreApps
 import com.liskovsoft.smartyoutubetv2.tv.R
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil
 import com.liskovsoft.smartyoutubetv2.tv.util.WindowSize
@@ -276,10 +279,15 @@ class SettingsPanelView(
     /**
      * YouNew: coming from the sidebar, the remote lands on the page that is shown. Android chose the page next to the
      * sidebar's "Settings" entry, at the bottom of the screen: always "About".
+     * The Home screen also asks when the app comes back from another window (Android's installer, for one). The remote is
+     * in the panel already then and must stay where it was: Android chose the first page, "Often used".
      */
     override fun onRequestFocusInDescendants(direction: Int, previouslyFocusedRect: android.graphics.Rect?): Boolean {
+        if (vertical && hasFocus()) {
+            return true
+        }
         val page = pageViews.getOrNull(currentPage)
-        if (vertical && !hasFocus() && page != null && page.requestFocus()) {
+        if (vertical && page != null && page.requestFocus()) {
             return true
         }
         return super.onRequestFocusInDescendants(direction, previouslyFocusedRect)
@@ -844,6 +852,11 @@ class SettingsPanelView(
     }
 
     private fun addButtonRow(item: OptionItem) {
+        (item.data as? MoreApps.App)?.let {
+            addAppRow(it)
+            return
+        }
+
         val row = newRow(item.title)
         row.addView(titleBlock(item.title, item.description), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
@@ -864,13 +877,134 @@ class SettingsPanelView(
         }
     }
 
+    /**
+     * Settings > More apps: the app's picture, its name, what it does, and on the right its state (Download, Update,
+     * Installed). A press downloads the app; an installed one unfolds Open, Update and Uninstall under its row. The row
+     * follows the download itself, so the page is not drawn again and the focus stays.
+     */
+    private fun addAppRow(app: MoreApps.App) {
+        val row = newRow(app.name, false)
+        row.setPaddingRelative(dp(16), dp(10), dp(20), dp(10))
+
+        val picture = icon(app.icon, 44)
+        picture.clipToOutline = true
+        picture.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, view.width * 0.23f)
+            }
+        }
+        val pictureParams = LinearLayout.LayoutParams(dp(44), dp(44))
+        pictureParams.marginEnd = dp(16)
+        row.addView(picture, pictureParams)
+
+        val names = LinearLayout(context)
+        names.orientation = LinearLayout.VERTICAL
+        names.addView(text(app.name, 15, textColor, true))
+        val line = text("", 12, mutedColor, false)
+        line.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+        line.setPaddingRelative(0, dp(2), 0, 0)
+        names.addView(line)
+        row.addView(names, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+        val action = text("", 14, textColor, true)
+        action.setSingleLine(true)
+        action.setPaddingRelative(dp(16), 0, 0, 0)
+        row.addView(action)
+
+        val wrapper = LinearLayout(context)
+        wrapper.orientation = LinearLayout.VERTICAL
+        wrapper.addView(row)
+        var choices: View? = null
+
+        /** Writes the texts that fit the app's state now. */
+        fun show() {
+            val state = MoreApps.state(context, app)
+            val canPress = state != MoreApps.State.TOO_OLD && state != MoreApps.State.PART_OF_HOME
+            line.text = MoreApps.line(context, app)
+            action.text = MoreApps.action(context, app)
+            action.setTextColor(if (canPress && state != MoreApps.State.OPEN) textColor else mutedColor)
+            if (choices != null && !MoreApps.isInstalled(context, app)) {
+                collapseOpenChoices?.run() // it was uninstalled, or its update is being downloaded
+            }
+        }
+
+        /** Unfolds the choices of an installed app under its row. Back or another press folds them again. */
+        fun unfold() {
+            collapseOpenChoices?.run() // only one is open at a time
+            val box = appChoices(app)
+            choices = box
+            wrapper.addView(box)
+            box.getChildAt(0).requestFocus()
+            collapseOpenChoices = Runnable {
+                choices = null
+                collapseOpenChoices = null
+                if (box.hasFocus()) {
+                    row.requestFocus() // first, or the focus jumps to another page
+                }
+                wrapper.removeView(box)
+            }
+        }
+
+        val listener = MoreApps.Listener { show() }
+        val onWindowFocus = ViewTreeObserver.OnWindowFocusChangeListener { if (it) MoreApps.onBack() }
+        row.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                MoreApps.addListener(listener)
+                v.viewTreeObserver.addOnWindowFocusChangeListener(onWindowFocus)
+                show()
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                MoreApps.removeListener(listener)
+                v.viewTreeObserver.removeOnWindowFocusChangeListener(onWindowFocus)
+            }
+        })
+
+        show()
+        row.setOnClickListener {
+            when {
+                choices != null -> collapseOpenChoices?.run()
+                MoreApps.isInstalled(context, app) -> unfold()
+                else -> MoreApps.press(context, app)
+            }
+        }
+
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.bottomMargin = dp(4)
+        content?.addView(wrapper, lp)
+        rows.add(row)
+    }
+
+    /** The buttons of an installed app: Update when there is one, Open, and Uninstall (Android asks before it removes the app). */
+    private fun appChoices(app: MoreApps.App): LinearLayout {
+        val box = LinearLayout(context)
+        box.orientation = LinearLayout.HORIZONTAL
+        box.setPaddingRelative(dp(76), dp(4), 0, dp(10)) // under the name
+
+        if (MoreApps.state(context, app) == MoreApps.State.UPDATE) {
+            val update = pillButton(getString(R.string.younew_apps_update))
+            update.setOnClickListener { MoreApps.get(context, app) }
+            box.addView(update)
+        }
+
+        val open = pillButton(getString(R.string.younew_apps_open))
+        open.setOnClickListener { MoreApps.launch(context, app) }
+        box.addView(open)
+
+        val uninstall = pillButton(getString(R.string.younew_apps_uninstall))
+        uninstall.setOnClickListener { MoreApps.uninstall(context, app) }
+        box.addView(uninstall)
+        return box
+    }
+
     private fun addInfoRow(item: OptionItem) {
         val view = text(item.title.toString(), 15, textColor, false)
         view.setPaddingRelative(dp(20), dp(10), dp(20), dp(10))
         content?.addView(view)
     }
 
-    private fun newRow(iconTitle: CharSequence?): LinearLayout {
+    /** An empty row that can hold the focus. [withIcon]: starts with the icon that fits the setting's name. */
+    private fun newRow(iconTitle: CharSequence?, withIcon: Boolean = true): LinearLayout {
         val row = LinearLayout(context)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
@@ -880,7 +1014,7 @@ class SettingsPanelView(
         row.isClickable = true
         row.background = rowBackground()
 
-        if (!vertical) { // the YouTube TV look has no icon in front of an option
+        if (withIcon && !vertical) { // the YouTube TV look has no icon in front of an option
             val icon = icon(iconFor(iconTitle), 36)
             val iconParams = LinearLayout.LayoutParams(dp(36), dp(36))
             iconParams.marginEnd = dp(16)
@@ -1044,7 +1178,7 @@ class SettingsPanelView(
         return resources.getIdentifier("younew_ic_$name", "drawable", context.packageName)
     }
 
-    /** The pages are always in this order (Often used, Accounts, General, Player, Language, Subtitles, Appearance, About). */
+    /** The pages are always in this order (see AppDataSourceManager.getSettingItems and PAGE_ICONS). */
     private fun pageIcon(index: Int): Int {
         return if (index >= 0 && index < PAGE_ICONS.size) drawableId(PAGE_ICONS[index]) else 0
     }
@@ -1243,7 +1377,7 @@ class SettingsPanelView(
         private val TAG: String = SettingsPanelView::class.java.simpleName
         const val FOCUS_DELAY_MS = 150L
 
-        val PAGE_ICONS = arrayOf("sparkle", "accounts", "general", "player", "language", "subtitles", "appearance", "cast", "about")
+        val PAGE_ICONS = arrayOf("sparkle", "accounts", "general", "player", "language", "subtitles", "appearance", "cast", "grid", "about")
 
         val ICON_WORDS = arrayOf(
             "update" to "sparkle", "shorts" to "shorts", "watched" to "history", "history" to "history",

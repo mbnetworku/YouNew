@@ -609,3 +609,19 @@ Seen on an Android 12 box (32-bit, 1080p) with remote keys:
   and install) was not tested, there was no newer release.
 - SEARCH RESULTS: side margin; the rows use the search bar's place while you look at videos.
 - Not tested: anything with a signed-in account, voice search, Arabic layout, phones, the Android 5 box.
+
+### 33.36: More apps in Settings (2026-12-26, published)
+Owner: every app should offer the owner's other apps for download, and an optional uninstall. Same list in the launcher, AirPlay TV, File
+Manager Plus and Music Player (each project has its own `MoreApps.kt`).
+- PAGE: Settings > More apps, before About. `MoreApps` (common/misc) = list, states, download, check, install, uninstall. A row downloads the
+  app; an installed app unfolds Update (only when there is one), Open and Uninstall under its row (`SettingsPanelView.addAppRow`, `appChoices`).
+- A file is installed only when its package name and certificate match the list. Android's own question always comes first. Release file
+  names and certificates of the other apps are written in the list: change them there when they change.
+- An update is offered only when the installed copy has the public certificate (test copies with another key could not be updated).
+- FOUND BY THE TEST: coming back from Android's window, Settings jumped to "Often used": the Home screen asks the panel for the focus on every
+  start, and the panel already had it. `SettingsPanelView.onRequestFocusInDescendants` now keeps it.
+- FOUND BY THE TEST: a crash while the app closes from Settings (the sidebar's list is null then): `BrowseSupportFragment`. Not new in 33.36.
+- Tested on the Android 12 box with remote keys: the page, unfold and fold, Open, Uninstall up to Android's question (then cancelled), Update up to
+  Android's permission page (the owner has not allowed this app to install apps there), closing from Settings. Same list code idea in File Manager
+  Plus: real download, install and uninstall passed there.
+- Not tested: a download from inside YouTV Plus, Arabic layout, phones, Android 5.

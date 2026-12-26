@@ -77,6 +77,10 @@ Requires a public repository.
 - History section (local, works without an account), Subscriptions without an account, topic buttons on Home.
 - Google sign-in: `SignInFragment` (QR code drawn with ZXing 3.3.3, "Sign in on this TV" through
   `WebBrowserActivity`, "pop-up window" with a `Dialog` + `WebView`; the app never sees the password).
+- Settings > More apps: `MoreApps` (common/misc) holds the list, the state of each app, the download, the check and the install;
+  `MoreAppsSettingsPresenter` makes the page and `SettingsPanelView.addAppRow` draws its rows. The newest version comes from the
+  redirect of `releases/latest`, the file from `releases/latest/download/<file>`. A file is installed only if its package name and
+  its certificate match the list. The launcher, File Manager Plus and Music Player have the same list in their own code.
 - Fewer settings: many pages and options are hidden in code (search for `YouNew: hidden`), not deleted.
 - Strings for new features: `younew_*` in `common/src/main/res/values/strings.xml` and `values-ar/strings.xml`
   (English and Arabic). Keep both in step.
