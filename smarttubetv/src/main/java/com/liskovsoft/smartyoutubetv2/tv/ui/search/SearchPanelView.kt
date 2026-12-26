@@ -64,7 +64,8 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var query: TextView? = null
+    private var query: SearchField? = null
+    private var help: TextView? = null
     private var chips: LinearLayout? = null
     private var keyboard: OnScreenKeyboard? = null
     // Follows the setting that turns the search history off
@@ -232,6 +233,10 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
      * first suggestion each time. Only the way to the sidebar is left to the Home screen.
      */
     override fun focusSearch(focused: View?, direction: Int): View? {
+        if (focused != null && focused === query && direction == View.FOCUS_DOWN) {
+            return keyboard?.getLastKey() ?: focused // from the words back to the letters, not to the suggestions
+        }
+
         val next = if (focused != null) FocusFinder.getInstance().findNextFocus(this, focused, direction) else null
         if (next != null) {
             return next
@@ -251,6 +256,7 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
         narrow = isNarrow
         removeAllViews()
         body = null
+        help = null
         watchBox = null
         watchAdapter = null
 
@@ -264,11 +270,19 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
         side = newSide
 
         // The mic and the typed text
-        val searchBox = GlassSearchBox(context)
-        val newQuery = searchBox.field
+        val newQuery = SearchField(context)
+        val searchBox = GlassSearchBox(context, newQuery)
         query = newQuery
         newQuery.setTextColor(ContextCompat.getColor(context, R.color.yn_text_strong))
-        newQuery.ellipsize = TextUtils.TruncateAt.START
+        newQuery.setListener(object : SearchField.Listener {
+            override fun onEdited(words: String) = onWordsChanged(words)
+
+            override fun onEmptied() {
+                keyboard?.getLastKey()?.requestFocus()
+            }
+
+            override fun onModeChanged() = showHelp()
+        })
         showQuery()
 
         // Suggestions (chips)
@@ -283,12 +297,15 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
         val newKeyboard = OnScreenKeyboard(context, object : OnScreenKeyboard.Listener {
             override fun getText(): String? = text
 
-            override fun onTextChanged(text: String) {
-                this@SearchPanelView.text = text
-                showQuery()
-                showWatchAgain()
-                mainHandler.removeCallbacks(suggest)
-                mainHandler.postDelayed(suggest, SUGGEST_DELAY_MS.toLong())
+            override fun onTextChanged(text: String) = onWordsChanged(text)
+
+            // where the cursor of the search box is
+            override fun onType(letters: String) {
+                query?.insert(letters)
+            }
+
+            override fun onDelete() {
+                query?.delete()
             }
 
             override fun onSearch(text: String) {
@@ -330,9 +347,15 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
         } else {
             // Like YouTube TV: the mic and the field on one line, below them the suggestions and the keyboard side by
             // side, and at the bottom the videos to watch again
-            val boxLp = LinearLayout.LayoutParams(GlassSearchBox.width(context, visibleOrScreenWidth() - 2 * newSide), -2)
-            boxLp.bottomMargin = dp(12)
-            newRoot.addView(searchBox, boxLp)
+            val line = LinearLayout(context)
+            line.gravity = Gravity.CENTER_VERTICAL
+            line.addView(searchBox, LinearLayout.LayoutParams(GlassSearchBox.width(context, visibleOrScreenWidth() - 2 * newSide), -2))
+            val helpLp = LinearLayout.LayoutParams(0, -2, 1f)
+            helpLp.marginStart = dp(18)
+            line.addView(buildHelp(), helpLp)
+            val lineLp = LinearLayout.LayoutParams(-1, -2)
+            lineLp.bottomMargin = dp(12)
+            newRoot.addView(line, lineLp)
 
             val newBody = LinearLayout(context)
             body = newBody
@@ -345,6 +368,40 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
             newRoot.addView(buildWatchAgain(), LinearLayout.LayoutParams(-1, -2))
             showWatchAgain()
         }
+    }
+
+    /** The words were changed with the keyboard or in the box itself. */
+    private fun onWordsChanged(words: String) {
+        text = words
+        showQuery()
+        showWatchAgain()
+        mainHandler.removeCallbacks(suggest)
+        mainHandler.postDelayed(suggest, SUGGEST_DELAY_MS.toLong())
+    }
+
+    /** The short help beside the box: which keys move, delete and mark. */
+    private fun buildHelp(): View {
+        val view = TextView(context)
+        help = view
+        view.textSize = 13f
+        view.setTextColor(ContextCompat.getColor(context, R.color.yn_muted))
+        view.typeface = AppLook.typeface(context, false)
+        view.maxLines = 2
+        view.ellipsize = TextUtils.TruncateAt.END
+        view.visibility = View.INVISIBLE
+        return view
+    }
+
+    /** Shows the help only while the cursor is in the words. */
+    private fun showHelp() {
+        val help = help ?: return
+        val query = query ?: return
+        help.visibility = if (query.isFocused) View.VISIBLE else View.INVISIBLE
+        help.setText(when {
+            query.isInTouchMode -> R.string.younew_edit_help_mouse
+            query.isMarking -> R.string.younew_edit_help_marking
+            else -> R.string.younew_edit_help
+        })
     }
 
     /** The visible width, or before the first layout the screen's without the collapsed sidebar. */
@@ -476,7 +533,7 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
             showQuery()
             return
         }
-        query?.text = heard.ifEmpty { context.getString(R.string.younew_listening) }
+        query?.showHint(heard.ifEmpty { context.getString(R.string.younew_listening) })
         query?.setTextColor(ContextCompat.getColor(context, R.color.yn_text_strong))
     }
 
@@ -486,11 +543,11 @@ class SearchPanelView(context: Context, private val host: Host) : FrameLayout(co
             // In the language of the keyboard; the full hint when that is the language of the app
             val language = KeyboardLanguage.current(context)
             val isAppLanguage = language.code.substringBefore('-') == resources.configuration.locale.language
-            query.text = if (isAppLanguage) context.getString(R.string.younew_search_hint)
-                else language.search.lowercase().replaceFirstChar { it.uppercase() }
+            query.showHint(if (isAppLanguage) context.getString(R.string.younew_search_hint)
+                else language.search.lowercase().replaceFirstChar { it.uppercase() })
             query.setTextColor(ContextCompat.getColor(context, R.color.yn_hint))
         } else {
-            query.text = text
+            query.showWords(text ?: "")
             query.setTextColor(ContextCompat.getColor(context, R.color.yn_text_strong))
         }
     }

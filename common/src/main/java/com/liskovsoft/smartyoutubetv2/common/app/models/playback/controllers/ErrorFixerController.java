@@ -14,6 +14,9 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.listener.Player
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.misc.BufferingDetector;
 import com.liskovsoft.smartyoutubetv2.common.misc.BufferingDetector.OnLongBuffering;
+import com.liskovsoft.smartyoutubetv2.common.misc.InternetStatus;
+import com.liskovsoft.smartyoutubetv2.common.misc.LoadingStatus;
+import com.liskovsoft.smartyoutubetv2.common.misc.NoInternetDialog;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
@@ -49,6 +52,9 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     private int mSabrErrorFixAttempts;
     /** YouNew: the video that didn't start in time and was tried once more (see onLongBuffering). */
     private String mSlowStartVideoId;
+    private final Runnable mOnOnline = this::onOnline;
+    /** YouNew: goes on by itself when the player is not on the screen (sound only, small window). */
+    private final InternetStatus.Watch mInternetWatch = new InternetStatus.Watch(mOnOnline);
 
     @Override
     public void onInit() {
@@ -65,6 +71,45 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         runEngineErrorAction(type, rendererIndex, error);
     }
 
+    /**
+     * YouNew: without internet the player says so in plain words, offers the Wi-Fi settings and goes on by itself when the device
+     * is online again. Before, it tried eight times, showed the error of the network code and changed its network settings.
+     * Returns false when something else is wrong.
+     */
+    private boolean waitForInternet(Throwable error) {
+        if (getPlayer() == null || !InternetStatus.isOffline(getContext(), error)) {
+            return false;
+        }
+
+        Log.e(TAG, "No internet connection: waiting");
+        Utils.removeCallbacks(mOnPlaysWell);
+        mReloadAttempts = 0;
+        LoadingStatus.clear();
+        getPlayer().showProgressBar(false);
+
+        if (getPlayer().isInPIPMode() || getPlayer().isEngineBlocked()) {
+            mInternetWatch.start(getContext());
+        } else {
+            NoInternetDialog.show(mOnOnline);
+        }
+
+        return true;
+    }
+
+    /** YouNew: the device is online again, or the user pressed "Try again". */
+    private void onOnline() {
+        if (getPlayer() != null && getVideo() != null) {
+            getPlayer().showProgressBar(true);
+            mVideoLoaderController.reloadVideo(0);
+        }
+    }
+
+    /** YouNew: the video plays, or the player is left: nothing to wait for. */
+    private void stopWaitingForInternet() {
+        mInternetWatch.stop();
+        NoInternetDialog.stopWaiting();
+    }
+
     @Override
     public void onLongBuffering() {
         if (getPlayer() == null) {
@@ -73,6 +118,8 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
         if (isStreamEnded()) {
             getMainController().onPlayEnd();
+        } else if (waitForInternet(null)) {
+            Log.e(TAG, "Long loading: no internet");
         } else if (isOfflineVideo() && isSubtitlesEnabled()) {
             // Long loading subtitles cause hangs
             disableSubtitles();
@@ -88,10 +135,11 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             boolean isCustomEngineEnabled = getPlayerTweaksData().getPlayerDataSource() == requiredEngine;
             boolean isCustomDnsEnabled = getPlayerTweaksData().getPreferredDnsType() == customDns;
             boolean isCustomDnsActive = isCustomEngineEnabled && isCustomDnsEnabled;
-            if (!isCustomDnsActive && !getPlayerTweaksData().isNetworkErrorFixingDisabled()) {
+            // YouNew: only when the device is online, see Utils.fixRetrofitErrors
+            if (!isCustomDnsActive && !getPlayerTweaksData().isNetworkErrorFixingDisabled() && InternetStatus.isOnline(getContext())) {
                 // Wrong DNS resolving could cause hanging at start
                 // Do switch to only engine that respects custom DNS settings
-                MessageHelpers.showLongMessage(getContext(), "Fixing incorrect DNS resolution. App restart needed...");
+                MessageHelpers.showLongMessage(getContext(), R.string.younew_fixing_connection);
                 getPlayerTweaksData().setPlayerDataSource(requiredEngine);
                 getPlayerTweaksData().setPreferredDnsType(customDns);
                 if (!isCustomDnsEnabled) {
@@ -102,7 +150,6 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
                 }
             } else {
                 // Also, some clients like ANDROID_REEL may just hang at start
-                MessageHelpers.showLongMessage(getContext(), "Fixing stalled client...");
                 YouTubeServiceManager.instance().switchNextClientNow();
                 reloadVideoLimited();
             }
@@ -134,7 +181,8 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     @Override
     public void onPlay() {
         mBufferingDetector.onStopBuffering();
-        com.liskovsoft.smartyoutubetv2.common.misc.LoadingStatus.clear();
+        LoadingStatus.clear();
+        stopWaitingForInternet();
         stopPlayTimers();
         Utils.postDelayed(mOnPlaysWell, PLAYS_WELL_MS);
         Utils.postDelayed(mOnSourceWorks, SOURCE_WORKS_MS);
@@ -193,7 +241,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             MessageHelpers.showLongMessage(getContext(), R.string.younew_playback_gave_up);
         }
 
-        com.liskovsoft.smartyoutubetv2.common.misc.LoadingStatus.clear();
+        LoadingStatus.clear();
 
         if (getPlayer() != null) {
             getPlayer().showProgressBar(false);
@@ -224,7 +272,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     /** The loading picture says "Trying again... (2 of 8)" while the reloads go on. */
     private void showRetryStatus() {
-        com.liskovsoft.smartyoutubetv2.common.misc.LoadingStatus.set(
+        LoadingStatus.set(
                 getContext().getString(R.string.younew_loading_retry, mReloadAttempts, MAX_RELOAD_ATTEMPTS));
     }
 
@@ -244,7 +292,8 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     public void onFinish() {
         stopPlayTimers();
         mBufferingDetector.reset();
-        com.liskovsoft.smartyoutubetv2.common.misc.LoadingStatus.clear();
+        LoadingStatus.clear();
+        stopWaitingForInternet();
     }
 
     @Override
@@ -263,6 +312,10 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         if (isStreamEnded()) {
             // Url no longer works (e.g. live stream ended)
             getMainController().onPlayEnd();
+            return;
+        }
+
+        if (waitForInternet(error)) {
             return;
         }
 
@@ -303,7 +356,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             return false;
         }
 
-        MessageHelpers.showLongMessage(getContext(), "%s. Attempt: %s", reloadError.getMessage(), mSabrErrorFixAttempts);
+        showSabrStatus(reloadError);
 
         YouTubeServiceManager.instance().reloadPlayerResponse(video.videoId, reloadError.reloadPlaybackToken);
         mVideoLoaderController.reloadVideo();
@@ -338,12 +391,18 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             return false;
         }
 
-        MessageHelpers.showLongMessage(getContext(), "%s. Attempt: %s", backoffError.getMessage(), mSabrErrorFixAttempts);
+        showSabrStatus(backoffError);
 
         // SABR may hang if the server issues a high backoffTime
         mVideoLoaderController.reloadVideo();
 
         return true;
+    }
+
+    /** YouNew: "Trying again... (1 of 3)" in the loading picture; the words of the server are in the log only. */
+    private void showSabrStatus(Throwable error) {
+        Log.e(TAG, "%s. Attempt: %s", error.getMessage(), mSabrErrorFixAttempts);
+        LoadingStatus.set(getContext().getString(R.string.younew_loading_retry, mSabrErrorFixAttempts, MAX_SABR_ERROR_FIX_ATTEMPTS));
     }
 
     private void applyEngineErrorAction(int type, int rendererIndex, Throwable error) {
@@ -434,11 +493,10 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             }
         }
 
+        // YouNew: hidden (a technical text for the user) - a message and the title of the video with errorMessage.
+        // The loading picture says "Trying again... (2 of 8)", and after the last try the player says that it gave up.
         if (showMessage) {
-            MessageHelpers.showLongMessage(getContext(), errorMessage);
-            if (getPlayer() != null) {
-                getPlayer().setTitle(errorContent);
-            }
+            Log.e(TAG, errorMessage);
         }
 
         if (restartEngine) {
@@ -515,11 +573,9 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         String fullMsg = String.format("loadFormatInfo error: %s: %s", className, Utils.getStackTraceAsString(error));
         Log.e(TAG, fullMsg);
 
-        if (!Helpers.containsAny(message, "fromNullable result is null")) {
-            MessageHelpers.showLongMessage(getContext(), fullMsg);
-            if (getPlayer() != null) {
-                getPlayer().setTitle(fullMsg);
-            }
+        // YouNew: hidden (a technical text for the user) - a message and the title of the video with fullMsg
+        if (waitForInternet(error)) {
+            return;
         }
 
         if (Utils.fixRetrofitErrors(getContext(), error)) {

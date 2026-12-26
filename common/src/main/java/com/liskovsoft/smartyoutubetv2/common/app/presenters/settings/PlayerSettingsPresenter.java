@@ -59,7 +59,8 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
     public void show() {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
-        appendPlaybackModeCategory(settingsPresenter);
+        appendAutoplaySwitch(getContext(), settingsPresenter);
+        // YouNew: hidden (the switch above; "Repeat this video" is on the button in the player) - appendPlaybackModeCategory(settingsPresenter);
         appendSkipSponsorsSwitch(getContext(), settingsPresenter);
         settingsPresenter.appendCategory(AppDialogUtil.createVideoQualityCategory(getContext()));
         // YouNew: hidden (the list above says the same in plain words) - appendVideoPresetsCategory(settingsPresenter);
@@ -89,6 +90,17 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
     }
 
     /** YouNew: the switch for jumping over sponsor parts, intros and endings by itself (also a button in the player). */
+    /** YouNew: does the next video start by itself? Off: the video stays on its last picture and the suggestions come up. */
+    static void appendAutoplaySwitch(Context context, AppDialogPresenter settingsPresenter) {
+        PlayerData data = PlayerData.instance(context);
+        dropRemovedModes(data);
+        settingsPresenter.appendSingleSwitch(UiOptionItem.from(
+                context.getString(R.string.younew_autoplay),
+                context.getString(R.string.younew_autoplay_desc),
+                option -> data.setPlaybackMode(option.isSelected() ? PlayerConstants.PLAYBACK_MODE_ALL : PlayerConstants.PLAYBACK_MODE_CLOSE),
+                data.getPlaybackMode() == PlayerConstants.PLAYBACK_MODE_ALL));
+    }
+
     static void appendSkipSponsorsSwitch(Context context, AppDialogPresenter settingsPresenter) {
         SponsorBlockData data = SponsorBlockData.instance(context);
         settingsPresenter.appendSingleSwitch(UiOptionItem.from(
@@ -331,12 +343,16 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
         settingsPresenter.appendRadioCategory(getContext().getString(R.string.player_pixel_ratio), options);
     }
 
-    private void appendPlaybackModeCategory(AppDialogPresenter settingsPresenter) {
-        // YouNew: three modes are left. A box that had one of the removed modes goes back to "continuous".
-        int mode = mPlayerData.getPlaybackMode();
+    /** YouNew: three modes are left. A box that had one of the removed modes goes back to "continuous". */
+    private static void dropRemovedModes(PlayerData data) {
+        int mode = data.getPlaybackMode();
         if (mode != PlayerConstants.PLAYBACK_MODE_ALL && mode != PlayerConstants.PLAYBACK_MODE_ONE && mode != PlayerConstants.PLAYBACK_MODE_CLOSE) {
-            mPlayerData.setPlaybackMode(PlayerConstants.PLAYBACK_MODE_ALL);
+            data.setPlaybackMode(PlayerConstants.PLAYBACK_MODE_ALL);
         }
+    }
+
+    private void appendPlaybackModeCategory(AppDialogPresenter settingsPresenter) {
+        dropRemovedModes(mPlayerData);
 
         OptionCategory category = AppDialogUtil.createPlaybackModeCategory(getContext());
         settingsPresenter.appendCategory(category);

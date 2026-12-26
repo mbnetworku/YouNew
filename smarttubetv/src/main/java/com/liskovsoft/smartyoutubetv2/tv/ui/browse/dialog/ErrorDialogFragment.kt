@@ -4,11 +4,13 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
+import android.os.SystemClock
 import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.util.TypedValue
+import android.view.KeyEvent
 import android.view.View
 import android.widget.Button
 import android.widget.ImageView
@@ -21,10 +23,12 @@ import com.liskovsoft.sharedutils.helpers.Helpers
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.CategoryEmptyError
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.NoHistoryError
+import com.liskovsoft.smartyoutubetv2.common.app.models.errors.NoInternetError
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.NoSubscriptionsError
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.SignInError
 import com.liskovsoft.smartyoutubetv2.common.misc.AppLook
 import com.liskovsoft.smartyoutubetv2.tv.R
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseActivity
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.fragments.ErrorSupportFragment
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil
 
@@ -36,6 +40,13 @@ open class ErrorDialogFragment(private val mDialogData: ErrorFragmentData?) : Er
             //setEntranceTransitionState(state);
         }
     }
+
+    /** YouNew: what this page says. */
+    val data: ErrorFragmentData?
+        get() = mDialogData
+
+    /** YouNew: the first button gets the focus as soon as it is on the screen. */
+    var takesFocus = false
 
     // "could not find Fragment constructor" fix
     constructor() : this(null)
@@ -65,13 +76,14 @@ open class ErrorDialogFragment(private val mDialogData: ErrorFragmentData?) : Er
         var badge = true
         when (dialogData) {
             is NoHistoryError -> icon = R.drawable.icon_history
+            is NoInternetError -> icon = R.drawable.younew_ic_no_internet
             is NoSubscriptionsError -> icon = R.drawable.icon_subscriptions
             is SignInError -> icon = R.drawable.younew_ic_accounts
             is CategoryEmptyError -> badge = false
         }
 
         if (dialogData is CategoryEmptyError || dialogData is SignInError || dialogData is NoSubscriptionsError ||
-            dialogData is NoHistoryError) {
+            dialogData is NoHistoryError || dialogData is NoInternetError) {
             imageDrawable = ContextCompat.getDrawable(activity, icon)
         }
 
@@ -110,18 +122,68 @@ open class ErrorDialogFragment(private val mDialogData: ErrorFragmentData?) : Er
             if (button != null) {
                 button.isFocusableInTouchMode = true
                 ViewUtil.enableSingleClick(button)
-
-                // YouNew: a glass button
-                val density = resources.displayMetrics.density
-                button.setBackgroundResource(R.drawable.empty_state_button)
-                button.isAllCaps = false
-                button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-                button.typeface = AppLook.typeface(button.context, true)
-                button.setPadding((28 * density).toInt(), (10 * density).toInt(), (28 * density).toInt(), (10 * density).toInt())
-                button.setTextColor(ContextCompat.getColor(button.context, R.color.yn_text_strong))
+                makeGlass(button)
+                showSecondButton(button, dialogData)
+                if (takesFocus) {
+                    takesFocus = false
+                    takeFocus(button)
+                }
             }
         } else {
             (Helpers.getField(this, "mButton") as Button?)?.visibility = View.GONE
+        }
+    }
+
+    /**
+     * YouNew: gives the button the focus now, and once more when the side menu has finished moving, because that takes the focus
+     * for itself. Not when the user has pressed a key meanwhile.
+     */
+    private fun takeFocus(button: Button) {
+        val startMs = SystemClock.uptimeMillis()
+        val take = Runnable {
+            val lastKeyMs = (activity as? BrowseActivity)?.lastKeyMs ?: 0
+            if (isAdded && lastKeyMs <= startMs && view?.hasFocus() != true) {
+                button.requestFocus()
+            }
+        }
+        button.post(take)
+        button.postDelayed(take, MENU_MOVES_MS)
+    }
+
+    /** YouNew: a glass button with the letters of the app. */
+    private fun makeGlass(button: Button) {
+        val density = resources.displayMetrics.density
+        button.setBackgroundResource(R.drawable.empty_state_button)
+        button.isAllCaps = false
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+        button.typeface = AppLook.typeface(button.context, true)
+        button.setPadding((28 * density).toInt(), (10 * density).toInt(), (28 * density).toInt(), (10 * density).toInt())
+        button.setTextColor(ContextCompat.getColor(button.context, R.color.yn_text_strong))
+    }
+
+    /** YouNew: the second button beside the first one, when this page has one ("Open Wi-Fi settings" and "Try again"). */
+    private fun showSecondButton(first: Button, dialogData: ErrorFragmentData) {
+        val second = view?.findViewById<Button>(R.id.button_second) ?: return
+        second.visibility = if (dialogData.secondActionText != null) View.VISIBLE else View.GONE
+        if (dialogData.secondActionText == null) {
+            return
+        }
+
+        second.text = dialogData.secondActionText
+        second.setOnClickListener { dialogData.onSecondAction() }
+        second.isFocusableInTouchMode = true
+        ViewUtil.enableSingleClick(second)
+        makeGlass(second)
+
+        // Left and Right between the two: the page of the sections sends Right back to the first button by itself
+        val isRtl = first.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val toSecond = if (isRtl) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+        val toFirst = if (isRtl) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+        first.setOnKeyListener { _, key, event -> key == toSecond && (event.action != KeyEvent.ACTION_DOWN || second.requestFocus()) }
+        second.setOnKeyListener { _, key, event ->
+            // Up and Down stay here, as on the first button (see its nextFocus... in the layout)
+            key == KeyEvent.KEYCODE_DPAD_DOWN || key == toSecond ||
+                    (key == toFirst && (event.action != KeyEvent.ACTION_DOWN || first.requestFocus()))
         }
     }
 
@@ -150,6 +212,7 @@ open class ErrorDialogFragment(private val mDialogData: ErrorFragmentData?) : Er
     companion object {
         private const val TRANSLUCENT = true
         private const val TIMER_DELAY = 1000
+        private const val MENU_MOVES_MS = 700L
         // Override style value 'lb_error_message_max_lines'
         private const val NORMAL_MAX_LINES = 7
         private const val EXPANDED_MAX_LINES = 15

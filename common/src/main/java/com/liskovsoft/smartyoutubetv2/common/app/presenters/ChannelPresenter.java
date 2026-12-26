@@ -19,6 +19,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMe
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelView;
 import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
+import com.liskovsoft.smartyoutubetv2.common.misc.NoInternetDialog;
 import com.liskovsoft.smartyoutubetv2.common.misc.SignInPrompt;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadingManager;
@@ -206,7 +207,18 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                         this::updateRows,
                         error -> {
                             Log.e(TAG, "updateRows error: %s", error.getMessage());
+                            if (getView() == null) {
+                                return;
+                            }
                             getView().showProgressBar(false);
+                            // YouNew: before, the page stayed empty and said nothing
+                            if (!NoInternetDialog.showIfOffline(getContext(), error, () -> {
+                                if (getView() != null) {
+                                    updateRows(group);
+                                }
+                            })) {
+                                MessageHelpers.showLongMessage(getContext(), R.string.younew_load_error);
+                            }
                         }
                  );
     }

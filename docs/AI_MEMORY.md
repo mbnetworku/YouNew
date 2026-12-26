@@ -625,3 +625,26 @@ Manager Plus and Music Player (each project has its own `MoreApps.kt`).
   Android's permission page (the owner has not allowed this app to install apps there), closing from Settings. Same list code idea in File Manager
   Plus: real download, install and uninstall passed there.
 - Not tested: a download from inside YouTV Plus, Arabic layout, phones, Android 5.
+
+### 33.37: no internet, up next, autoplay switch, cursor in the search words, larger suggestions (2026-12-26, local build, NOT published)
+Owner: a normal message without internet and a way to the Wi-Fi settings; a suggestion in the last 5 seconds like YouTube; autoplay can be turned
+off; letters in the middle of the search words can be chosen and deleted, also by dragging; the suggestions in the player as large as YouTube's.
+- NO INTERNET: see `InternetStatus`, `NoInternetError`, `NoInternetDialog` in TECHNICAL. Technical error texts go to the log only. The app no longer changes its
+  own network settings or restarts because of a missing connection.
+- UP NEXT: not for live videos, Shorts, very short videos, or when nothing starts by itself. Back or Cancel: the video ends, the suggestions come up.
+- AUTOPLAY: off = the video stays open on its last picture and shows the suggestions (before: the player closed). A queue still goes on.
+- SEARCH WORDS: `SearchField`. A plain EditText was not used: it opens the system keyboard and has no remote-control marking.
+- LARGER SUGGESTIONS: this replaces the two complete small rows of 33.24/33.30. One complete row and the top of the next one; every row, the last one too,
+  stands in the same place. `lb_playback_controls_padding_bottom` is larger, so more of the first row shows under the buttons.
+- FOUND BY THE TEST: (1) after Try again the selection went to the search box, because a section is emptied first and the page was made anew; the page
+  stays now. (2) Back online, the page stayed for up to 30 s, the card in the player until a key was pressed: Android still called the network good, so
+  nothing was watching. `InternetStatus.Watch` now asks YouTube itself. (3) When the videos came back, the selection went to the search box or the side
+  menu: `BrowseFragment.replaceMainFragment` asked "has the page the focus?" after it had put the new page in its field, so the answer was always no.
+  It asks before that now (this helps every error page), and `startOnFirstVideo` looks for one second, until the videos are drawn.
+- LESSONS: the internet can be taken away without cutting ADB (a private DNS name that does not exist), but the TV remembers addresses for about five
+  minutes, so wait that long, or the app is still online. `uiautomator dump` gives nothing while a video plays, also one in the background; views can be
+  watched with `dumpsys activity`. YouTube's own app gives blank pictures too; a published picture was measured.
+- TESTED on the Android 12 box with the remote: the page without internet from the start of the app (selection on the first button, Try again keeps it,
+  the Wi-Fi page opens, about 10 s after the internet is back the first video is chosen); a video opened without internet (card, goes on by itself);
+  up next (countdown, Play now, Cancel); autoplay off and on; the cursor (delete, insert, mark, drag); all rows under the player, also the last one.
+- NOT TESTED: Wi-Fi switched off completely, the card in Search and on channel pages, the app in Arabic, a real mouse, phones, Android 5 and 8.

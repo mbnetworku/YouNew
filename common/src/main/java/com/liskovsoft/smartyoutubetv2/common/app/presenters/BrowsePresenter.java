@@ -24,6 +24,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.CategoryEmptyError;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.NoHistoryError;
+import com.liskovsoft.smartyoutubetv2.common.app.models.errors.NoInternetError;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.NoSubscriptionsError;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.PasswordError;
@@ -43,6 +44,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.AppDataSourceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.EndlessRows;
+import com.liskovsoft.smartyoutubetv2.common.misc.InternetStatus;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.AccountChangeListener;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
@@ -79,7 +81,9 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     /** YouNew: lists whose next page is being loaded right now (compared by identity). */
     private final java.util.Set<VideoGroup> mContinuing =
             java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-    private final Runnable mRefreshSection = this::refresh;
+    private final Runnable mRefreshSection = () -> refresh(false); // YouNew: by itself: the focus stays where the user is
+    /** YouNew: loads the section as soon as the device is online again. */
+    private final InternetStatus.Watch mInternetWatch = new InternetStatus.Watch(mRefreshSection);
     // YouNew: endless Home
     private AtomicInteger mGroupIndex = new AtomicInteger(-1);
     private boolean mLoadingMoreRows;
@@ -1184,6 +1188,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mContinuing.clear(); // a disposed request never reports back
         Utils.removeCallbacks(mRefreshSection);
         Utils.removeCallbacks(mProgressWatchdog);
+        mInternetWatch.stop();
         mLoadingMoreRows = false;
         mLastUpdateTimeMs = -1;
         mBrowseProcessor.dispose();
@@ -1475,6 +1480,22 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         Utils.removeCallbacks(mProgressWatchdog);
         getView().showProgressBar(false);
+
+        if (error != null) {
+            Log.e(TAG, "Can't load the section: %s", Utils.getStackTraceAsString(error)); // the page says it in plain words
+        }
+
+        // YouNew: no internet. Before, the page showed the error of the network code and the app changed its own network
+        // settings and started again, which helps against a wrong address book of the provider only.
+        if ((getView().isEmpty() || error != null) && InternetStatus.isLikelyOffline(getContext(), error)) {
+            if (Utils.fixRetrofitErrors(getContext(), error)) {
+                return;
+            }
+
+            getView().showError(new NoInternetError(getContext(), mRefreshSection));
+            mInternetWatch.start(getContext());
+            return;
+        }
 
         if (getView().isEmpty() || error != null) {
             boolean isNothingFound = error == null || Helpers.containsAny(error.getMessage(), "fromNullable result is null");

@@ -33,7 +33,7 @@ public class QuickSettingsPresenter extends BasePresenter<Void> {
 
         appendAccountButton(settingsPresenter);
         settingsPresenter.appendCategory(AppDialogUtil.createVideoQualityCategory(getContext()));
-        settingsPresenter.appendCategory(AppDialogUtil.createPlaybackModeCategory(getContext()));
+        PlayerSettingsPresenter.appendAutoplaySwitch(getContext(), settingsPresenter);
         PlayerSettingsPresenter.appendSkipSponsorsSwitch(getContext(), settingsPresenter);
         GeneralSettingsPresenter.appendPreviews(getContext(), settingsPresenter);
         settingsPresenter.appendCategory(AppDialogUtil.createAudioLanguageCategory(getContext()));

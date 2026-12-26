@@ -81,6 +81,15 @@ Requires a public repository.
   `MoreAppsSettingsPresenter` makes the page and `SettingsPanelView.addAppRow` draws its rows. The newest version comes from the
   redirect of `releases/latest`, the file from `releases/latest/download/<file>`. A file is installed only if its package name and
   its certificate match the list. The launcher, File Manager Plus and Music Player have the same list in their own code.
+- No internet: `InternetStatus` (common/misc) tells if the device is offline, opens the Wi-Fi settings, and `InternetStatus.Watch` looks every
+  2 s whether YouTube answers again (Android itself needs minutes to notice a fault). `NoInternetError` is the page in Home, which stays
+  while the section is loaded again (`BrowseFragment.shownOfflinePage`); `NoInternetDialog` is the card in the player, Search and channel pages.
+- Up next: `UpNextController` decides when (last 5 s, only if the next video starts by itself), `UpNextCard` draws it. "Autoplay" is one switch over the
+  playback modes (`PlayerSettingsPresenter.appendAutoplaySwitch`); the old list of modes is hidden.
+- Search words: `SearchField` is a text view with its own cursor and marking, for remote, mouse and finger. The keyboard types and deletes through it
+  (`OnScreenKeyboard.Listener.onType`, `onDelete`).
+- Rows under the player: `PlayerRowsPager` keeps the chosen row in one place, the top of the next one shows below it. Sizes: `player_*` in `dimens.xml`
+  (264 x 148.5 dp, measured from a published picture of YouTube's TV player).
 - Fewer settings: many pages and options are hidden in code (search for `YouNew: hidden`), not deleted.
 - Strings for new features: `younew_*` in `common/src/main/res/values/strings.xml` and `values-ar/strings.xml`
   (English and Arabic). Keep both in step.

@@ -457,7 +457,9 @@ public class VideoLoaderController extends BasePlayerController {
             case PlayerConstants.PLAYBACK_MODE_PAUSE:
                 // Stop player after each video.
                 // Except when playing from queue
-                if (mPlaylist.getNext() != null && !getPlayerTweaksData().isQueueRespectsPlaybackMode()) {
+                UpNextController upNext = getController(UpNextController.class);
+                if (mPlaylist.getNext() != null && !getPlayerTweaksData().isQueueRespectsPlaybackMode() &&
+                        (upNext == null || !upNext.isCancelled())) {
                     loadNext();
                 } else {
                     stopPlayback();
@@ -600,6 +602,13 @@ public class VideoLoaderController extends BasePlayerController {
 
     private int getPlaybackMode() {
         int playbackMode = getPlayerData().getPlaybackMode();
+
+        // YouNew: autoplay is off, or the user pressed Cancel on the "Up next" card: the player stays open and shows the
+        // suggestions. Before, it closed.
+        UpNextController upNext = getController(UpNextController.class);
+        if (playbackMode == PlayerConstants.PLAYBACK_MODE_CLOSE || (upNext != null && upNext.isCancelled())) {
+            playbackMode = PlayerConstants.PLAYBACK_MODE_PAUSE;
+        }
 
         Video video = getVideo();
         if (video != null && video.finishOnEnded) {

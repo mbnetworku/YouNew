@@ -40,9 +40,9 @@ class PlaybackModeAction
 
         // Note, labels denote the action taken when clicked
         val labels = arrayOfNulls<String>(drawables.size)
-        labels[INDEX_NONE] = context.getString(R.string.repeat_mode_none)
+        labels[INDEX_NONE] = context.getString(R.string.younew_autoplay_off)
         labels[INDEX_ONE] = context.getString(R.string.repeat_mode_one)
-        labels[INDEX_ALL] = context.getString(R.string.repeat_mode_all)
+        labels[INDEX_ALL] = context.getString(R.string.younew_autoplay_on)
         labels[INDEX_PAUSE] = context.getString(R.string.repeat_mode_pause)
         labels[INDEX_LIST] = context.getString(R.string.repeat_mode_pause_alt)
         labels[INDEX_SHUFFLE] = context.getString(R.string.repeat_mode_shuffle)

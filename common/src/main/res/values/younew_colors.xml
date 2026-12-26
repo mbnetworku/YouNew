@@ -62,6 +62,8 @@
     <!-- the name of the app -->
     <color name="yn_logo">#FFFFFF</color>
     <color name="yn_logo_plus">#FF4B55</color>
+    <!-- Letters that are marked in the search box -->
+    <color name="yn_text_mark">#99FF4B55</color>
     <color name="yn_hint">#9A9A9A</color>
     <color name="yn_veil">#33FFFFFF</color>
     <color name="yn_text_shadow_soft">#99000000</color>

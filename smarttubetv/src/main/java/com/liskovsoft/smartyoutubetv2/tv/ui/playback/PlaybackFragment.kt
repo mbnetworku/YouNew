@@ -10,12 +10,14 @@ import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import android.text.TextUtils
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewStub
+import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.leanback.app.RowsSupportFragment
@@ -109,6 +111,7 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
     // YouNew: the music player (cover and sound only), chosen with the Display button
     private var mMusicView: MusicArtworkView? = null
     private var mIsArtwork = false
+    private var mUpNextCard: UpNextCard? = null
     private var mPagedGrid: View? = null // the list that already has its PlayerRowsPager
     // YouNew: YouTube-like layer (back arrow, title, big play/pause/prev/next) and swipe/hold gestures
     private var mPlayerOverlay: PlayerOverlayView? = null
@@ -216,6 +219,7 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
             override fun isOverlaySuggestionsRow(): Boolean = isControlsOverlayVisible && getPlayerRowIndex() != 0
         })
         root.addView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        addUpNextCard(overlay)
 
         mGestures = PlayerGestures(requireContext(), object : PlayerGestures.Host {
             override fun getGestureActivity(): Activity? = activity
@@ -239,7 +243,7 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
             }
 
             override fun isOnOverlayButton(rawX: Float, rawY: Float): Boolean =
-                mPlayerOverlay?.hitsControl(rawX, rawY) == true
+                mPlayerOverlay?.hitsControl(rawX, rawY) == true || mUpNextCard?.hits(rawX, rawY) == true
 
             override fun showGesturePill(text: String?, autoHideMs: Long) {
                 mPlayerOverlay?.showPill(text, autoHideMs)
@@ -256,6 +260,30 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
             override fun getSpeedText(speed: Float): String? =
                 getString(R.string.younew_gesture_speed, Math.round(speed).toString())
         })
+    }
+
+    /** YouNew: the card with the next video, in the corner over the video. */
+    private fun addUpNextCard(overlay: PlayerOverlayView) {
+        val density = resources.displayMetrics.density
+        val card = UpNextCard(requireContext())
+        val lp = FrameLayout.LayoutParams((UpNextCard.WIDTH_DP * density).toInt(), -2, Gravity.BOTTOM or Gravity.END)
+        lp.marginEnd = (UpNextCard.MARGIN_DP * density).toInt()
+        lp.bottomMargin = (UpNextCard.MARGIN_DP * density).toInt()
+        overlay.addView(card, lp)
+        mUpNextCard = card
+    }
+
+    /** YouNew: not on the Shorts screen, not over the cover of a song, and not while the suggestions are open. */
+    override fun showUpNext(next: Video, leftMs: Long, fromMs: Long, onPlay: Runnable, onCancel: Runnable) {
+        if (isShortsMode() || mIsArtwork || isSuggestionsShown()) {
+            hideUpNext()
+        } else {
+            mUpNextCard?.show(next, leftMs, fromMs, isOverlayShown(), onPlay, onCancel)
+        }
+    }
+
+    override fun hideUpNext() {
+        mUpNextCard?.hide()
     }
 
     /**
@@ -629,9 +657,10 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
     }
 
     /**
-     * @return true if the key was used by the Shorts screen and must not go further
+     * @return true if the key was used by the Shorts screen or by the "Up next" card and must not go further
      */
-    fun onDispatchKeyEvent(event: KeyEvent): Boolean = isShortsMode() && onShortsKey(event)
+    fun onDispatchKeyEvent(event: KeyEvent): Boolean =
+        if (isShortsMode()) onShortsKey(event) else !isOverlayShown() && mUpNextCard?.onKey(event) == true
 
     /**
      * @return true if the touch/click was used by the Shorts screen and must not go further
@@ -1097,7 +1126,7 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
 
         setAdapter(rowsAdapter)
 
-        // YouNew: two rows of videos in fixed places instead of a page that is pulled up
+        // YouNew: the rows of videos have fixed places instead of a page that is pulled up
         val grid = mRowsSupportFragment?.verticalGridView
         if (grid != null && mPagedGrid !== grid) {
             mPagedGrid = grid
@@ -1143,7 +1172,7 @@ open class PlaybackFragment : SeekModePlaybackFragment(), PlaybackView {
         mRowPresenter = rowPresenter
         rowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS))
 
-        // YouNew: small cards, so that two rows leave the video in sight
+        // YouNew: little room around the rows, so that they leave the video in sight
         rowPresenter.setExpandedRowPadding(resources.getDimensionPixelSize(R.dimen.player_row_top_padding),
             resources.getDimensionPixelSize(R.dimen.player_row_bottom_padding))
         mCardPresenter = PlayerCardPresenter(false)

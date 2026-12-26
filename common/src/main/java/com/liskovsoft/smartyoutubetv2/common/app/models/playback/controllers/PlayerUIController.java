@@ -1089,6 +1089,10 @@ public class PlayerUIController extends BasePlayerController {
 
         getPlayerData().setPlaybackMode(nextMode);
         getPlayer().setButtonState(R.id.action_repeat, nextMode);
+
+        // YouNew: say what is on now, the picture on the button alone was not clear
+        MessageHelpers.showMessage(getContext(), nextMode == PlayerConstants.PLAYBACK_MODE_ALL ? R.string.younew_autoplay_on :
+                nextMode == PlayerConstants.PLAYBACK_MODE_ONE ? R.string.repeat_mode_one : R.string.younew_autoplay_off);
     }
 
     private void showPlaybackModeDialog() {

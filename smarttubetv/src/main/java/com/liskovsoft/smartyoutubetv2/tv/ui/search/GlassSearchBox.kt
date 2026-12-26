@@ -15,11 +15,13 @@ import com.liskovsoft.smartyoutubetv2.tv.R
  * YouNew: the microphone and the search words on one small piece of dark glass. The same place, size and look as the search
  * box of the Home screen, so it seems to stay where it is when the Search page opens.
  */
-class GlassSearchBox(context: Context) : FrameLayout(context) {
+class GlassSearchBox(
+    context: Context,
+    /** The search words. */
+    val field: TextView = TextView(context)
+) : FrameLayout(context) {
     private val glass = GlassPanelView(context)
     internal val mic = SearchPanelView.MicButton(context)
-    /** The search words. */
-    val field = TextView(context)
 
     init {
         val edge = resources.getDimensionPixelSize(R.dimen.younew_top_glass_edge)

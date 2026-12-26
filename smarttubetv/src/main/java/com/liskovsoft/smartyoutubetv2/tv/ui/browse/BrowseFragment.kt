@@ -8,6 +8,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -26,6 +27,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData
+import com.liskovsoft.smartyoutubetv2.common.app.models.errors.NoInternetError
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView
 import com.liskovsoft.smartyoutubetv2.common.misc.CrashRestorer
@@ -52,6 +54,11 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
     private lateinit var mProgressBarManager: ProgressBarManager
     private var mIsFragmentCreated = false
     private var mFocusOnContent = false
+    private var mHeldGroup: VideoGroup? = null // see updateSection
+    private var mOfflineSection = -1 // the section that shows the page without internet
+    private var mContentFocusMs = 0L // when the page that was in the content the last time had the focus and was replaced
+    private var mFocusLooks = 0 // see startOnFirstVideo
+    private val mFocusLook = Runnable { lookAtFocus() }
     private lateinit var mCrashRestorer: CrashRestorer
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -282,8 +289,21 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
     }
 
     override fun showError(data: ErrorFragmentData?) {
+        if (data is NoInternetError) {
+            val shown = shownOfflinePage()
+            if (shown != null) {
+                shown.onStillOffline() // YouNew: the same page again: it stays, and the selection stays on its button
+                return
+            }
+            mOfflineSection = getSelectedHeaderId()
+        }
+
         replaceMainFragment(ErrorDialogFragment(data))
     }
+
+    /** YouNew: the page without internet, if the chosen section shows it now. */
+    private fun shownOfflinePage(): NoInternetError? =
+        if (mOfflineSection == getSelectedHeaderId()) (mainFragment as? ErrorDialogFragment)?.data as? NoInternetError else null
 
     private fun showErrorIfEmpty(data: ErrorFragmentData?) {
         if (isEmpty()) {
@@ -296,16 +316,35 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
         val mainFragment = mainFragment
 
         if (mainFragment != null && fragment != null && mainFragment !== fragment) {
+            val hadFocus = hasFocus() // YouNew: asked before the next line, because after it the new page would be asked
             Helpers.setField(this, "mMainFragment", fragment as Any)
 
             val ft = childFragmentManager.beginTransaction()
             ft.replace(R.id.scale_frame, fragment)
             //mFocusOnContent = !isShowingHeaders(); // Fix focus lost when error fragment shown and sidebar is hidden
-            mFocusOnContent = hasFocus() // Maintain focus
-            ft.runOnCommit { focusOnContentIfNeeded() }
+            // Maintain focus. YouNew: and a page with buttons gets it when the app has just been opened
+            mFocusOnContent = hadFocus || isFocusOnLoan() || (fragment is ErrorDialogFragment && isUntouched())
+            if (mFocusOnContent) {
+                (fragment as? ErrorDialogFragment)?.takesFocus = true // its buttons are not there yet
+                mContentFocusMs = SystemClock.uptimeMillis()
+            }
+            ft.runOnCommit {
+                focusOnContentIfNeeded()
+                startOnFirstVideo() // the old page has gone only now, and the search box or the side menu got the focus
+            }
             ft.commitAllowingStateLoss() // FIX: "Can not perform this action after onSaveInstanceState"
         }
     }
+
+    /** YouNew: no key was pressed since the app was opened, so the focus is only where Android has put it. */
+    private fun isUntouched(): Boolean = (activity as? BrowseActivity)?.isRemoteUsed == false
+
+    /**
+     * YouNew: a page that is loaded again is empty for a moment, and the focus went to the search box or the side menu and stayed
+     * there ("Try again" without internet). It comes back, unless a key or the mouse was used meanwhile.
+     */
+    private fun isFocusOnLoan(): Boolean =
+        !hasFocus() && mContentFocusMs > 0 && mContentFocusMs >= ((activity as? BrowseActivity)?.lastKeyMs ?: Long.MAX_VALUE)
 
     override fun addSection(index: Int, section: BrowseSection?) {
         if (section == null) {
@@ -337,8 +376,17 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
     }
 
     override fun updateSection(group: VideoGroup?) {
+        // YouNew: the page without internet looks for new videos ("Try again", or by itself). A page that is loaded again is emptied
+        // first; then nothing could hold the selection and it went to the search box. So the message stays until there are videos.
+        if (shownOfflinePage() != null && group?.isEmpty == true) {
+            mHeldGroup = group
+            return
+        }
+
         restoreMainFragment()
 
+        mHeldGroup?.takeIf { it !== group && it.section === group?.section }?.let { mSectionFragmentFactory?.updateCurrentFragment(it) }
+        mHeldGroup = null
         mSectionFragmentFactory?.updateCurrentFragment(group)
 
         fixInvisibleSearchOrb()
@@ -347,19 +395,25 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
 
     /**
      * YouNew: when the first videos come late, nothing but the top bar can hold the focus until then, and it stayed
-     * there. The first video gets it now, unless a key was pressed already.
+     * there. The first video gets it now, unless a key was pressed already. The videos need a moment to be drawn and the side menu
+     * a moment to close, so it is looked at for about a second.
      */
     private fun startOnFirstVideo() {
-        if ((activity as? BrowseActivity)?.isRemoteUsed != false || titleView?.hasFocus() != true) {
-            return
+        mFocusLooks = FOCUS_LOOKS
+        view?.removeCallbacks(mFocusLook)
+        view?.post(mFocusLook)
+    }
+
+    /** YouNew: one look of [startOnFirstVideo]. */
+    private fun lookAtFocus() {
+        val isLost = !hasFocus() && (isFocusOnLoan() || (titleView?.hasFocus() == true && isUntouched()))
+
+        if (isLost && mainFragment?.view?.hasFocusable() == true) {
+            focusOnContent()
         }
 
-        view?.post {
-            val content = mainFragment?.view
-
-            if (titleView?.hasFocus() == true && content?.hasFocusable() == true) {
-                content.requestFocus()
-            }
+        if (--mFocusLooks > 0) {
+            view?.postDelayed(mFocusLook, FOCUS_LOOK_EVERY_MS)
         }
     }
 
@@ -614,5 +668,10 @@ open class BrowseFragment : BrowseSupportFragment(), BrowseView {
         paint.color = ContextCompat.getColor(context, R.color.yn_logo_plus)
         canvas.drawText(nameEnd, textStart + paint.measureText(name), textBase, paint)
         badgeDrawable = BitmapDrawable(context.resources, bitmap)
+    }
+
+    private companion object {
+        const val FOCUS_LOOKS = 10
+        const val FOCUS_LOOK_EVERY_MS = 100L
     }
 }

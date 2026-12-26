@@ -34,6 +34,17 @@ class OnScreenKeyboard(context: Context, private val listener: Listener) : Linea
         fun onTextChanged(text: String)
         fun onSearch(text: String)
 
+        /** A letter was pressed. */
+        fun onType(letters: String) = onTextChanged((getText() ?: "") + letters)
+
+        /** DELETE was pressed: one whole character, also when it is stored as two (emoji). */
+        fun onDelete() {
+            val text = getText() ?: ""
+            if (text.isNotEmpty()) {
+                onTextChanged(text.substring(0, text.offsetByCodePoints(text.length, -1)))
+            }
+        }
+
         /** Another search language was picked: new suggestions are needed. */
         fun onLanguageChanged() = Unit
     }
@@ -80,6 +91,17 @@ class OnScreenKeyboard(context: Context, private val listener: Listener) : Linea
         val first = firstFocusable(this)
         return first != null && first.requestFocus()
     }
+
+    private var lastKey: View? = null
+
+    /** Remembers the key that had the focus (see getLastKey). */
+    override fun requestChildFocus(child: View?, focused: View?) {
+        super.requestChildFocus(child, focused)
+        lastKey = focused
+    }
+
+    /** Back to the key the user came from, or to the first one. */
+    fun getLastKey(): View? = lastKey?.takeIf { it.isAttachedToWindow } ?: firstFocusable(this)
 
     /** Draws all keys for the language in use, or the symbols. */
     private fun build() {
@@ -158,15 +180,11 @@ class OnScreenKeyboard(context: Context, private val listener: Listener) : Linea
     private fun currentText(): String = listener.getText() ?: ""
 
     private fun type(s: String) {
-        listener.onTextChanged(currentText() + s)
+        listener.onType(s)
     }
 
     private fun backspace() {
-        val text = currentText()
-        if (text.isNotEmpty()) {
-            // one whole character, also when it is stored as two (emoji)
-            listener.onTextChanged(text.substring(0, text.offsetByCodePoints(text.length, -1)))
-        }
+        listener.onDelete()
     }
 
     private fun clear() {

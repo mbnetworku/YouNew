@@ -9,8 +9,8 @@ import android.widget.TextView
 import com.liskovsoft.smartyoutubetv2.tv.R
 
 /**
- * YouNew: the small cards in the rows under the player. Two rows of them fit into the lower part of the screen, so the
- * video stays in sight above them. A Shorts card is a tall picture with its title and as high as the other cards.
+ * YouNew: the cards in the rows under the player, as large as in YouTube's player on a TV. One row and the top of the next one
+ * fit into the lower part of the screen, so the video stays in sight above them. A Shorts card is a tall picture with its title and as high as the other cards.
  */
 class PlayerCardPresenter(private val mIsShorts: Boolean) : VideoCardPresenter() {
     /** Makes a usual card and takes the size out of its text. */
@@ -34,7 +34,7 @@ class PlayerCardPresenter(private val mIsShorts: Boolean) : VideoCardPresenter()
         view?.includeFontPadding = false
     }
 
-    /** Always the same size: with larger cards two rows would cover the whole video again. */
+    /** Always the same size: with larger cards the rows would cover the whole video. */
     override fun getCardDimensPx(context: Context): Pair<Int, Int> {
         val resources = context.resources
 
@@ -49,7 +49,7 @@ class PlayerCardPresenter(private val mIsShorts: Boolean) : VideoCardPresenter()
     override fun isContentEnabled(): Boolean = !mIsShorts
 
     private companion object {
-        const val TITLE_SP = 13f
-        const val DETAILS_SP = 11f
+        const val TITLE_SP = 15f
+        const val DETAILS_SP = 12f
     }
 }

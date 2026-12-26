@@ -889,4 +889,22 @@
     <string name="younew_apps_not_genuine">لم ينجح ملف %s في الفحص، لذلك لم يُثبَّت.</string>
     <string name="younew_apps_no_installer">تعذّر فتح مثبّت أندرويد.</string>
     <string name="younew_apps_not_opened">تعذّر فتح %s.</string>
+    <string name="younew_no_internet_title">لا يوجد اتصال بالإنترنت</string>
+    <string name="younew_no_internet_text">تحقق من شبكة Wi-Fi أو من الكابل. يتابع التطبيق وحده عندما يعود الاتصال.</string>
+    <string name="younew_still_no_internet">لا يوجد إنترنت بعد. تحقق من شبكة Wi-Fi أو من الكابل.</string>
+    <string name="younew_open_wifi">فتح إعدادات Wi-Fi</string>
+    <string name="younew_try_again">إعادة المحاولة</string>
+    <string name="younew_load_error">تعذّر تحميل هذه الصفحة\nيُرجى المحاولة مرة أخرى بعد قليل.</string>
+    <string name="younew_load_error_signin">يُرجى تسجيل الدخول مرة أخرى\nيحتاج حسابك إلى تسجيل دخول جديد لعرض هذه الصفحة.</string>
+    <string name="younew_fixing_connection">يُعاد تشغيل التطبيق لإصلاح الاتصال…</string>
+    <string name="younew_up_next">الفيديو التالي بعد %1$d</string>
+    <string name="younew_play_now">تشغيل الآن</string>
+    <string name="younew_up_next_cancel">إلغاء</string>
+    <string name="younew_autoplay">التشغيل التلقائي</string>
+    <string name="younew_autoplay_desc">عند انتهاء الفيديو يبدأ الفيديو التالي وحده</string>
+    <string name="younew_autoplay_on">التشغيل التلقائي مفعّل</string>
+    <string name="younew_autoplay_off">التشغيل التلقائي متوقف</string>
+    <string name="younew_edit_help">◀ ▶ تحريك   ·   OK لحذف حرف   ·   اضغط مطوّلًا على OK لتحديد جزء</string>
+    <string name="younew_edit_help_marking">◀ ▶ تحديد   ·   OK لحذف الجزء المحدّد   ·   رجوع للإلغاء</string>
+    <string name="younew_edit_help_mouse">اسحب فوق الحروف لتحديدها، ثم اضغط زر الحذف في لوحة المفاتيح</string>
 </resources>

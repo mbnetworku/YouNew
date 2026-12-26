@@ -898,4 +898,22 @@
     <string name="younew_apps_not_genuine">The file for %s did not pass the check, so it was not installed.</string>
     <string name="younew_apps_no_installer">Could not open Android\'s installer.</string>
     <string name="younew_apps_not_opened">Could not open %s.</string>
+    <string name="younew_no_internet_title">No internet connection</string>
+    <string name="younew_no_internet_text">Check your Wi-Fi or cable. The app goes on by itself when you are online again.</string>
+    <string name="younew_still_no_internet">Still no internet. Check your Wi-Fi or cable.</string>
+    <string name="younew_open_wifi">Open Wi-Fi settings</string>
+    <string name="younew_try_again">Try again</string>
+    <string name="younew_load_error">Could not load this page\nPlease try again in a moment.</string>
+    <string name="younew_load_error_signin">Please sign in again\nYour account needs a new sign-in to show this page.</string>
+    <string name="younew_fixing_connection">The app starts again to repair the connection…</string>
+    <string name="younew_up_next">Up next in %1$d</string>
+    <string name="younew_play_now">Play now</string>
+    <string name="younew_up_next_cancel">Cancel</string>
+    <string name="younew_autoplay">Autoplay</string>
+    <string name="younew_autoplay_desc">When a video ends, the next one starts by itself</string>
+    <string name="younew_autoplay_on">Autoplay is on</string>
+    <string name="younew_autoplay_off">Autoplay is off</string>
+    <string name="younew_edit_help">◀ ▶ move   ·   OK deletes a letter   ·   hold OK to mark a part</string>
+    <string name="younew_edit_help_marking">◀ ▶ mark   ·   OK deletes the marked part   ·   Back lets it go</string>
+    <string name="younew_edit_help_mouse">Drag over the letters to mark them, then press delete on the keyboard</string>
 </resources>

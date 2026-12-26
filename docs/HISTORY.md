@@ -2,6 +2,19 @@
 
 The newest version is first. Older versions stay on the [Releases page](https://github.com/mbnetworku/YouNew/releases).
 
+**33.37**
+
+- No internet? The app now says so in plain words, with a button to the **Wi-Fi settings** and one to try again. When you are
+  online again it goes on by itself, also in the middle of a video.
+- **Up next**: in the last five seconds of a video a small card shows the next one and counts down. Press *Play now* to start it
+  at once, or *Cancel* to stay.
+- **Autoplay** has its own switch in Settings, under *Often used* and *Player*. When it is off, the video stays on its last
+  picture and the suggestions come up. The repeat button in the player says what is on.
+- **Fix a typing mistake anywhere in the search words.** Go up from the keyboard to the words, move the red cursor with Left and
+  Right, and press OK to delete a letter or type new ones there. Hold OK to mark a part. With a mouse or a finger, click between
+  two letters, or drag over a part.
+- **Larger suggestions in the player**, as in YouTube's own TV app. More of them shows under the buttons, too.
+
 **33.36**
 
 - New in Settings: **More apps**. It lists our other free apps: File Manager Plus, Music Player, Apple TV Home and AirPlay TV.

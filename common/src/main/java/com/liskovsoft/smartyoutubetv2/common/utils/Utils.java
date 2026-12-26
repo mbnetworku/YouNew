@@ -140,6 +140,7 @@ public class Utils {
     private static final int GLOBAL_VOLUME_TYPE = AudioManager.STREAM_MUSIC;
     private static final String GLOBAL_VOLUME_SERVICE = Context.AUDIO_SERVICE;
     public static final Handler sHandler = new Handler(Looper.getMainLooper());
+    private static long sNoAddressSinceMs; // see fixRetrofitErrors
     public static final float[] SPEED_LIST_LONG =
             new float[]{0.25f, 0.5f, 0.75f, 0.80f, 0.85f, 0.90f, 0.95f, 1.0f, 1.05f, 1.1f, 1.15f, 1.2f, 1.25f, 1.3f, 1.35f, 1.4f, 1.45f, 1.5f, 1.6f, 1.75f, 1.8f, 2.0f, 2.25f, 2.5f, 2.75f, 3.0f, 3.25f, 3.5f, 3.75f, 4.0f};
     public static final float[] SPEED_LIST_EXTRA_LONG = Helpers.range(0.05f, 4f, 0.05f);
@@ -1330,8 +1331,22 @@ public class Utils {
         return AppInfoHelpers.getRealSdkVersion(context) > 29;
     }
 
+    /**
+     * YouNew: only when the device is online and the address could not be found for a while: without internet the message is the
+     * same, and starting the app again does not help then.
+     */
     public static boolean fixRetrofitErrors(@NonNull Context context, Throwable error) {
         if (error != null && Helpers.contains(error.getMessage(), "No address associated with hostname")) {
+            long now = System.currentTimeMillis();
+            boolean isOnline = com.liskovsoft.smartyoutubetv2.common.misc.InternetStatus.isOnline(context);
+            if (!isOnline || sNoAddressSinceMs == 0 || now - sNoAddressSinceMs > 5 * 60_000) {
+                sNoAddressSinceMs = isOnline ? now : 0;
+                return false;
+            }
+            if (now - sNoAddressSinceMs < 20_000) {
+                return false;
+            }
+
             // java.net.UnknownHostException: Unable to resolve host "www.youtube.com": No address associated with hostname
             PlayerTweaksData playerTweaksData = PlayerTweaksData.instance(context);
             int customDns = PlayerTweaksData.DNS_TYPE_IPV4;
