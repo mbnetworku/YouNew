@@ -196,7 +196,7 @@ code; built and tested only by the CI emulators (cannot show touch scrolling or 
 - Not done (needs the owner): the player's gear menu (quality, audio language, zoom, sleep timer) is still the old
   right-side panel, not the Settings look; asked the owner what "player settings different on every screen" means.
 
-### 33.35: small glass search box, glass buttons, time bar in small steps (2026-12-25, on the work branch and on `main`, no release yet)
+### 33.35: small glass search box, glass buttons, time bar in small steps (2026-12-25, published 2026-12-26)
 Owner: glass for the top like the side menu; a first version as a long bar was refused ("I need only the search area, the mic area, not that
 big"). Then: the Search page must look the same, the box a little wider, the time bar must not jump 10 seconds, the buttons must stay in sight.
 - SEARCH BOX: `GlassPanelView` under the microphone and the search words only (`NavigateTitleView.setGlass`, `placeGlass`); the logo has no glass.
@@ -227,6 +227,11 @@ big"). Then: the Search page must look the same, the box a little wider, the tim
   remote, questions, one line of news. The version history moved to `docs/HISTORY.md` (add new versions there); files for one kind of device, ADB and
   building are in a closed "advanced users" part. The "no ad" wording says only what our tests showed (no ad came up) and that we can't promise it.
   Pictures in `docs/readme/` come from the signed-out copy, so no account or e-mail is on them. Four pictures without a use were removed.
+  The owner then took out the questions and the last line (independent project) on GitHub: do not put them back unasked.
+- RELEASE (2026-12-26): v33.35 built and signed on the PC with the published key, four files, no Action. Checked: key, version, alignment, same
+  permissions as 33.34, no private data, all four files downloaded without a login and equal. The public files themselves were not installed on a device.
+- DOWNLOADER CODE (2026-12-26, made by the owner): 4516194 leads to `releases/latest/download/YouTvPlus.apk`, so it always gives the newest release.
+  Keep that file name on every release, or the code stops working. It is in the README (`docs/readme/code.svg`, next to `download.svg` and `downloader.svg`, which opens Downloader in the Play Store).
 - LOGO (2026-12-26): red tile, a big white play button with the name YouTV in it, a plus badge. The TV frame of the first red version was left out: with
   it the name was too small to read. The letters are drawn as lines, no font. Files: `drawable/younew_icon_front.xml` and `younew_icon_back.xml`
   (adaptive icon, everything inside the centre 66 of 108 units), `mipmap-nodpi/app_icon.png`, `app_icon_alt.png`, `app_banner.png`, `app_logo*.png`,

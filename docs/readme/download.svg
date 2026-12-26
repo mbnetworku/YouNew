@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 128" width="420" height="128" role="img" aria-label="Download YouTV Plus">
+  <defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF545E"/><stop offset="1" stop-color="#BE0E1E"/></linearGradient></defs>
+  <rect width="420" height="128" rx="30" fill="url(#b)"/>
+  <rect x="1.5" y="1.5" width="417" height="125" rx="28.5" fill="none" stroke="#FFF" stroke-opacity="0.26" stroke-width="3"/>
+  <circle cx="66" cy="64" r="37" fill="#FFF"/><path d="M66 43 V74 M52 61 L66 75 L80 61 M51 86 H81" fill="none" stroke="#D01424" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"><text x="122" y="65" font-size="42" font-weight="700" fill="#FFF">Download</text><text x="123" y="98" font-size="23" fill="#FFF">YouTV Plus, free</text></g>
+</svg>

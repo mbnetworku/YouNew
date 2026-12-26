@@ -2,9 +2,14 @@
   <img src="docs/readme/header.svg" alt="YouTV Plus: YouTube on your TV, made simple" width="100%">
 </p>
 
-<h3 align="center"><a href="https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus.apk">⬇ Download YouTV Plus</a></h3>
+<p align="center">
+  <a href="https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus.apk"><img src="docs/readme/download.svg" alt="Download YouTV Plus" width="270"></a>
+  <a href="https://play.google.com/store/apps/details?id=com.esaba.downloader"><img src="docs/readme/downloader.svg" alt="Get the Downloader app from the Play Store" width="270"></a>
+  <a href="#install-on-your-tv"><img src="docs/readme/code.svg" alt="Downloader code: 4516194" width="270"></a>
+</p>
 
-<p align="center">Free. For Android TV boxes, Android TVs, tablets and phones.</p>
+<p align="center">For Android TV boxes, Android TVs, tablets and phones.<br>
+On the TV, open the <b>Downloader</b> app and type <b>4516194</b>.</p>
 
 YouTV Plus lets you watch YouTube on your TV. It looks good, it is easy to use with the remote, and you don't need an account.
 
@@ -31,14 +36,22 @@ YouTV Plus lets you watch YouTube on your TV. It looks good, it is easy to use w
   </tr>
 </table>
 
-## Install in 3 steps
+## Install on your TV
 
-1. **Get the file.** Open this page on your TV and press [Download](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus.apk). Or download it on a computer and copy it
-   to the TV with a USB stick.
-2. **Open the file** on the TV. If Android asks, allow it to install apps.
-3. **Press Install, then Open.** That's it.
+**The easy way: with the code**
 
-The app tells you when a new version is ready. You can also check yourself: **Settings > About > Check for updates now**.
+1. On your TV, get the free app [Downloader by AFTVnews](https://play.google.com/store/apps/details?id=com.esaba.downloader) from the Play Store and open it.
+2. Type **4516194** and press **Go**. The TV now downloads YouTV Plus.
+3. Press **Install**, then **Open**. If Android asks, allow Downloader to install apps.
+
+The code always gives you the newest version from this page.
+
+**Other ways**
+
+- **Phone or tablet:** press [Download](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus.apk) on this page, open the file and press **Install**.
+- **USB stick:** [download](https://github.com/mbnetworku/YouNew/releases/latest/download/YouTvPlus.apk) the file on a computer, copy it to the stick and open it on the TV.
+
+**Updates:** the app tells you when a new version is ready. You can also look yourself: **Settings > About > Check for updates now**.
 
 ## Use the remote
 
@@ -49,16 +62,20 @@ The app tells you when a new version is ready. You can also check yourself: **Se
 | **Down** | Goes to the buttons, then to the next videos |
 | **Back** | Goes back, or closes the video |
 
+## Need help?
 
-**I need help.**<br>
 [Write to us here](https://github.com/mbnetworku/YouNew/issues). Tell us your device and the app version (**Settings > About**).
 Please leave out your name, e-mail and other private things.
 
 ## What's new
 
-**Version 33.35:** a new red logo, a search box and buttons that look like glass, and smaller steps when you move through a video.
+**Version 33.35**
 
-The download can be one version behind this page. See [all changes](docs/HISTORY.md) and [all downloads](https://github.com/mbnetworku/YouNew/releases).
+- A new red logo.
+- The search box and the buttons look like glass.
+- Smaller steps when you move through a video: 5 seconds for one press.
+
+See [all changes](docs/HISTORY.md) and [all downloads](https://github.com/mbnetworku/YouNew/releases).
 
 <details>
 <summary><b>For advanced users and developers</b></summary>
@@ -97,4 +114,3 @@ How the app is built is described in [docs/TECHNICAL.md](docs/TECHNICAL.md). Ski
 
 MIT, see [LICENSE](LICENSE). Included libraries and some single files have their own licences, named in their folders or at the
 top of the file.
-

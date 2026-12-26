@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 128" width="420" height="128" role="img" aria-label="Downloader code 4516194">
+  <defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2B2E38"/><stop offset="1" stop-color="#121419"/></linearGradient></defs>
+  <rect width="420" height="128" rx="30" fill="url(#b)"/>
+  <rect x="1.5" y="1.5" width="417" height="125" rx="28.5" fill="none" stroke="#FFF" stroke-opacity="0.26" stroke-width="3"/>
+  <rect x="28" y="33" width="76" height="52" rx="9" fill="none" stroke="#FF4B55" stroke-width="7"/><path d="M49 100 H83" fill="none" stroke="#FF4B55" stroke-width="7" stroke-linecap="round"/><path d="M47 59 H48 M65.5 59 H66.5 M84 59 H85" fill="none" stroke="#FFF" stroke-width="9" stroke-linecap="round"/>
+  <g font-family="Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"><text x="129" y="46" font-size="23" fill="#C9CDD6">Downloader code</text><text x="127" y="97" font-size="50" font-weight="700" letter-spacing="3" fill="#FFF">4516194</text></g>
+</svg>
