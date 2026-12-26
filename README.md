@@ -49,25 +49,6 @@ The app tells you when a new version is ready. You can also check yourself: **Se
 | **Down** | Goes to the buttons, then to the next videos |
 | **Back** | Goes back, or closes the video |
 
-## Questions
-
-**Do I need a Google account?**<br>
-No. Sign in only if you want to see your own subscriptions and playlists. You can do it with your phone: just scan the code on the TV.
-
-**Will I never see an ad?**<br>
-We can't promise that. We saw none in our tests, but YouTube can change things at any time.
-
-**Google Play Protect shows a message. Why?**<br>
-The app is not in the Play Store, so Android may ask first. Install it only if you trust this page.
-
-**It says "App not installed". What can I do?**<br>
-Remove the old copy of the app first, then install again. This also removes the history and settings saved in the app.
-
-**Nothing loads. What can I do?**<br>
-Check the date and time of your TV box. If they are wrong, the app can't connect.
-
-**Does it work on my device?**<br>
-It is made for Android 5.0 and newer. We test it on an Android 12 TV box. On a phone, hold it sideways.
 
 **I need help.**<br>
 [Write to us here](https://github.com/mbnetworku/YouNew/issues). Tell us your device and the app version (**Settings > About**).
@@ -117,4 +98,3 @@ How the app is built is described in [docs/TECHNICAL.md](docs/TECHNICAL.md). Ski
 MIT, see [LICENSE](LICENSE). Included libraries and some single files have their own licences, named in their folders or at the
 top of the file.
 
-YouTV Plus is an independent project. It is not made, checked or supported by Google or YouTube.
