@@ -69,12 +69,15 @@ Please leave out your name, e-mail and other private things.
 
 ## What's new
 
-**Version 33.36**
+**Version 33.37**
 
-- **More apps:** get our other free apps in **Settings > More apps**: File Manager Plus, Music Player, Apple TV Home and AirPlay TV.
-  You can open, update or uninstall them there too.
-- Settings stays on its page when you come back to it.
-- Closing the app from Settings works without an error.
+- **No internet?** The app tells you in plain words and opens the Wi-Fi settings for you. When you are online again, it goes on by itself.
+- **Up next:** in the last 5 seconds of a video you see the next one. Press **Play now** or **Cancel**.
+- **Autoplay on or off:** in **Settings > Often used**.
+- **Fix your search words:** go up from the keyboard to the words, move the red cursor, and delete or add letters anywhere.
+- **Bigger suggestions** under the video, easier to see from the sofa.
+
+New in 33.36: get our other free apps in **Settings > More apps**.
 
 See [all changes](docs/HISTORY.md) and [all downloads](https://github.com/mbnetworku/YouNew/releases).
 

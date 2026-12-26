@@ -626,7 +626,7 @@ Manager Plus and Music Player (each project has its own `MoreApps.kt`).
   Plus: real download, install and uninstall passed there.
 - Not tested: a download from inside YouTV Plus, Arabic layout, phones, Android 5.
 
-### 33.37: no internet, up next, autoplay switch, cursor in the search words, larger suggestions (2026-12-26, local build, NOT published)
+### 33.37: no internet, up next, autoplay switch, cursor in the search words, larger suggestions (2026-12-26, published)
 Owner: a normal message without internet and a way to the Wi-Fi settings; a suggestion in the last 5 seconds like YouTube; autoplay can be turned
 off; letters in the middle of the search words can be chosen and deleted, also by dragging; the suggestions in the player as large as YouTube's.
 - NO INTERNET: see `InternetStatus`, `NoInternetError`, `NoInternetDialog` in TECHNICAL. Technical error texts go to the log only. The app no longer changes its
@@ -647,4 +647,6 @@ off; letters in the middle of the search words can be chosen and deleted, also b
 - TESTED on the Android 12 box with the remote: the page without internet from the start of the app (selection on the first button, Try again keeps it,
   the Wi-Fi page opens, about 10 s after the internet is back the first video is chosen); a video opened without internet (card, goes on by itself);
   up next (countdown, Play now, Cancel); autoplay off and on; the cursor (delete, insert, mark, drag); all rows under the player, also the last one.
+- RELEASE (2026-12-26): v33.37 built and signed on the PC with the published key, four files, no Action. The public files themselves were not installed
+  on a device; the box has the same build with the local key.
 - NOT TESTED: Wi-Fi switched off completely, the card in Search and on channel pages, the app in Arabic, a real mouse, phones, Android 5 and 8.
